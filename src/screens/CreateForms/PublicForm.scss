@@ -11,6 +11,89 @@
   background: $white;
 }
 
+.form-image-empty {
+  width: 100%;
+  min-height: 8rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border: 0.08rem dashed $border;
+  border-radius: 10px;
+  color: $text-muted;
+  background: $background;
+}
+
+.form-image-block {
+  width: 100%;
+  display: flex;
+
+  &.is-left {
+    justify-content: flex-start;
+  }
+
+  &.is-center {
+    justify-content: center;
+  }
+
+  &.is-right {
+    justify-content: flex-end;
+  }
+}
+
+.form-image-frame {
+  position: relative;
+  max-width: 100%;
+
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 10px;
+  }
+
+  &.is-resizable {
+    outline: 1px dashed $primary;
+    outline-offset: 3px;
+  }
+}
+
+.form-image-handle {
+  position: absolute;
+  padding: 0;
+  border: 1px solid $primary;
+  background: $white;
+  z-index: 2;
+
+  &.is-east {
+    top: 50%;
+    right: -6px;
+    width: 10px;
+    height: 28px;
+    margin-top: -14px;
+    cursor: ew-resize;
+  }
+
+  &.is-south {
+    left: 50%;
+    bottom: -6px;
+    width: 28px;
+    height: 10px;
+    margin-left: -14px;
+    cursor: ns-resize;
+  }
+
+  &.is-corner {
+    right: -7px;
+    bottom: -7px;
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    cursor: nwse-resize;
+  }
+}
+
 .preview-close-btn {
   position: fixed;
   top: 16px;

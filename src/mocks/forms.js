@@ -15,6 +15,7 @@ export const FORM_FIELD_TYPES = [
   { value: "date", label: "Date Picker", group: "Basic Fields", icon: "bi-calendar-event" },
   { value: "time", label: "Time Picker", group: "Basic Fields", icon: "bi-clock" },
   { value: "file_upload", label: "File Upload", group: "Advanced Fields", icon: "bi-upload" },
+  { value: "image", label: "Image", group: "Advanced Fields", icon: "bi-image" },
   { value: "rating", label: "Rating", group: "Advanced Fields", icon: "bi-star" },
   { value: "linear_scale", label: "Slider", group: "Advanced Fields", icon: "bi-sliders" },
 ];
@@ -115,6 +116,10 @@ function normalizeField(field) {
     fileTypes: field.fileTypes || "",
     fileMaxSizeMb: field.fileMaxSizeMb ?? 10,
     fileMaxCount: field.fileMaxCount ?? 1,
+    imageSrc: field.imageSrc || "",
+    imageWidth: field.imageWidth ?? 100,
+    imageHeight: field.imageHeight ?? 0,
+    imageAlign: field.imageAlign || "center",
   };
 }
 
@@ -125,10 +130,18 @@ function normalizePage(page, index) {
   };
 }
 
-export function getFormFields(form) {
+function getFormFields(form) {
   return Array.isArray(form?.pages)
     ? form.pages.flatMap((page) => page.fields || [])
     : [];
+}
+
+export function isDisplayField(field) {
+  return field?.type === "image";
+}
+
+export function getAnswerFields(form) {
+  return getFormFields(form).filter((field) => !isDisplayField(field));
 }
 
 function normalizeForm(form) {
@@ -200,6 +213,7 @@ export function createEmptyField(type) {
     date: "Date Picker",
     time: "Time Picker",
     file_upload: "File Upload",
+    image: "Image",
     rating: "Rating",
     linear_scale: "Slider",
   };
@@ -218,6 +232,10 @@ export function createEmptyField(type) {
     fileTypes: "",
     fileMaxSizeMb: 10,
     fileMaxCount: 1,
+    imageSrc: "",
+    imageWidth: 100,
+    imageHeight: 0,
+    imageAlign: "center",
   };
 }
 

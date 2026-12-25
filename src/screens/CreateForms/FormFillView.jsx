@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
-import { getFormFields } from "../../mocks/forms.js";
+import { getAnswerFields, isDisplayField } from "../../mocks/forms.js";
 import logoMark from "../../assets/8am-mark.png";
+import FormImage from "./FormImage.jsx";
 import "./PublicForm.scss";
 
 const CHOICE_TYPES = new Set(["multiple_choice", "dropdown"]);
@@ -26,6 +27,7 @@ function hasValue(value) {
 }
 
 function validateField(field, value) {
+  if (isDisplayField(field)) return "";
   if (!field.required) {
     if (field.type === "file_upload") {
       const files = Array.isArray(value) ? value : [];
@@ -96,7 +98,7 @@ function ValidationPill({ message }) {
 
 export default function FormFillView({ form, preview = false, onClose, onSubmit }) {
   const pages = form?.pages || [];
-  const fields = getFormFields(form || {});
+  const fields = getAnswerFields(form || {});
   const totalPages = pages.length;
   const isSinglePage = totalPages <= 1;
   const [currentStep, setCurrentStep] = useState(1);
@@ -190,6 +192,11 @@ export default function FormFillView({ form, preview = false, onClose, onSubmit 
 
   const renderQuestionBody = (field) => {
     const value = values[field.id];
+
+    if (field.type === "image") {
+      if (!field.imageSrc && !preview) return null;
+      return <FormImage field={field} />;
+    }
 
     if (field.type === "paragraph") {
       return (
@@ -374,7 +381,7 @@ export default function FormFillView({ form, preview = false, onClose, onSubmit 
         .filter((row) => row.value);
 
       return (
-        <div className="welcome-step thank-you-step">
+        <div className="welcome-step">
           <div className="welcome-content">
             <div className="thank-you-check" aria-hidden="true">
               <i className="bi bi-check-lg"></i>
@@ -402,7 +409,7 @@ export default function FormFillView({ form, preview = false, onClose, onSubmit 
             <div className="welcome-actions">
               <button
                 type="button"
-                className="hero-register-btn welcome-cta"
+                className="hero-register-btn"
                 onClick={resetForm}
               >
                 Submit another response
@@ -427,16 +434,23 @@ export default function FormFillView({ form, preview = false, onClose, onSubmit 
           )}
         </div>
         <div className="page-field-list">
-          {visibleFields.map((field) => (
-            <div className="page-field-block" key={field.id}>
-              <h2 className="question-title">
-                {field.label}
-                {field.required && <span className="required-mark"> *</span>}
-              </h2>
-              {field.helpText && <p className="page-field-help">{field.helpText}</p>}
-              <div className="question-body">{renderQuestionBody(field)}</div>
-            </div>
-          ))}
+          {visibleFields.map((field) => {
+            if (isDisplayField(field) && !field.imageSrc && !preview) return null;
+            return (
+              <div className="page-field-block" key={field.id}>
+                {field.label && (
+                  <h2 className="question-title">
+                    {field.label}
+                    {field.required && !isDisplayField(field) && (
+                      <span className="required-mark"> *</span>
+                    )}
+                  </h2>
+                )}
+                {field.helpText && <p className="page-field-help">{field.helpText}</p>}
+                <div className="question-body">{renderQuestionBody(field)}</div>
+              </div>
+            );
+          })}
           <ValidationPill message={error} />
         </div>
         {submitError && (

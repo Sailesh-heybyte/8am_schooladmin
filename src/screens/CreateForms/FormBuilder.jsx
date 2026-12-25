@@ -20,32 +20,52 @@ import {
   createForm,
   getFieldTypeLabel,
   getForm,
+  isDisplayField,
   publishForm,
   updateForm,
 } from "../../mocks/forms.js";
+import { readFormImage } from "../../utils/readFormImage.js";
 import logoMark from "../../assets/8am-mark.png";
 import FormFillView from "./FormFillView.jsx";
+import FormImage from "./FormImage.jsx";
 import "./FormBuilder.scss";
 
 const CHOICE_TYPES = new Set(["multiple_choice", "checkboxes", "dropdown"]);
+const PLACEHOLDER_TYPES = new Set([
+  "short_answer",
+  "paragraph",
+  "number",
+  "phone",
+  "dropdown",
+  "date",
+  "time",
+]);
 
-function OptionEditor({ label, values, onChange }) {
+function stopCardClick(event) {
+  event.stopPropagation();
+}
+
+function OptionEditor({ values, onChange }) {
   return (
-    <div className="builder-config-block">
-      <label>{label}</label>
+    <div className="builder-option-editor">
       {values.map((value, index) => (
-        <div className="builder-option-row" key={`${label}-${index}`}>
+        <div className="builder-option-row" key={`option-${index}`}>
           <input
             type="text"
             value={value}
+            onClick={stopCardClick}
             onChange={(event) =>
               onChange(values.map((item, itemIndex) => (itemIndex === index ? event.target.value : item)))
             }
           />
           <button
             type="button"
-            className="action-icon danger"
-            onClick={() => onChange(values.filter((_, itemIndex) => itemIndex !== index))}
+            className="builder-option-remove"
+            title="Remove option"
+            onClick={(event) => {
+              event.stopPropagation();
+              onChange(values.filter((_, itemIndex) => itemIndex !== index));
+            }}
             disabled={values.length === 1}
           >
             <i className="bi bi-x"></i>
@@ -55,9 +75,12 @@ function OptionEditor({ label, values, onChange }) {
       <button
         type="button"
         className="secondary-button"
-        onClick={() => onChange([...values, `${label.slice(0, -1)} ${values.length + 1}`])}
+        onClick={(event) => {
+          event.stopPropagation();
+          onChange([...values, `Option ${values.length + 1}`]);
+        }}
       >
-        Add {label.slice(0, -1).toLowerCase()}
+        Add option
       </button>
     </div>
   );
@@ -66,28 +89,6 @@ function OptionEditor({ label, values, onChange }) {
 function FieldPreview({ field }) {
   if (field.type === "paragraph") {
     return <textarea readOnly placeholder={field.placeholder || "Enter text"} />;
-  }
-  if (field.type === "dropdown") {
-    return (
-      <select disabled>
-        <option>{field.placeholder || "Select an option"}</option>
-        {field.options.map((option) => (
-          <option key={option}>{option}</option>
-        ))}
-      </select>
-    );
-  }
-  if (field.type === "multiple_choice" || field.type === "checkboxes") {
-    return (
-      <div className="builder-choice-preview">
-        {field.options.map((option) => (
-          <label key={option}>
-            <input type={field.type === "checkboxes" ? "checkbox" : "radio"} disabled />
-            {option}
-          </label>
-        ))}
-      </div>
-    );
   }
   if (field.type === "rating") {
     return (
@@ -124,7 +125,178 @@ function FieldPreview({ field }) {
   return <input type={inputType} readOnly placeholder={field.placeholder || "Enter your answer"} />;
 }
 
-function SortableFieldCard({ field, selected, onSelect, onDuplicate, onRemove }) {
+function FieldEditor({ field, selected, onChange, onImageError }) {
+  return (
+    <div className="builder-field-editor">
+      <input
+        className="builder-inline-label"
+        value={field.label}
+        onClick={stopCardClick}
+        onChange={(event) => onChange({ label: event.target.value })}
+        placeholder={isDisplayField(field) ? "Caption" : "Question"}
+      />
+      <input
+        className="builder-inline-help"
+        value={field.helpText}
+        onClick={stopCardClick}
+        onChange={(event) => onChange({ helpText: event.target.value })}
+        placeholder="Help text"
+      />
+
+      {field.type === "image" ? (
+        <div className="builder-image-preview">
+          <FormImage field={field} resizable={selected} onResize={onChange} />
+          <label className="builder-image-upload">
+            {field.imageSrc ? "Replace image" : "Upload image or map"}
+            <input
+              type="file"
+              accept="image/*"
+              onClick={stopCardClick}
+              onChange={async (event) => {
+                const file = event.target.files?.[0];
+                event.target.value = "";
+                if (!file) return;
+                try {
+                  const imageSrc = await readFormImage(file);
+                  onChange({ imageSrc });
+                } catch (err) {
+                  onImageError(err.message);
+                }
+              }}
+            />
+          </label>
+          <div className="builder-inline-settings">
+            <label>
+              Width (%)
+              <input
+                type="number"
+                min="20"
+                max="100"
+                value={field.imageWidth}
+                onClick={stopCardClick}
+                onChange={(event) =>
+                  onChange({
+                    imageWidth: Math.min(100, Math.max(20, Number(event.target.value) || 100)),
+                  })
+                }
+              />
+            </label>
+            <label>
+              Height (px)
+              <input
+                type="number"
+                min="0"
+                max="900"
+                value={field.imageHeight}
+                onClick={stopCardClick}
+                onChange={(event) =>
+                  onChange({
+                    imageHeight: Math.min(900, Math.max(0, Number(event.target.value) || 0)),
+                  })
+                }
+              />
+            </label>
+          </div>
+          <div className="builder-image-align">
+            {["left", "center", "right"].map((align) => (
+              <button
+                type="button"
+                key={align}
+                className={field.imageAlign === align ? "is-active" : ""}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onChange({ imageAlign: align });
+                }}
+              >
+                {align}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <>
+          {CHOICE_TYPES.has(field.type) ? (
+            <OptionEditor
+              values={field.options}
+              onChange={(options) => onChange({ options })}
+            />
+          ) : (
+            <FieldPreview field={field} />
+          )}
+          {PLACEHOLDER_TYPES.has(field.type) && (
+            <input
+              value={field.placeholder}
+              onClick={stopCardClick}
+              onChange={(event) => onChange({ placeholder: event.target.value })}
+              placeholder="Placeholder"
+            />
+          )}
+          {field.type === "rating" && (
+            <label className="builder-inline-setting">
+              Maximum rating
+              <input
+                type="number"
+                min="3"
+                max="10"
+                value={field.ratingMax}
+                onClick={stopCardClick}
+                onChange={(event) => onChange({ ratingMax: event.target.value })}
+              />
+            </label>
+          )}
+          {field.type === "linear_scale" && (
+            <div className="builder-inline-settings">
+              <label>
+                From
+                <input
+                  type="number"
+                  value={field.scaleMin}
+                  onClick={stopCardClick}
+                  onChange={(event) => onChange({ scaleMin: event.target.value })}
+                />
+              </label>
+              <label>
+                To
+                <input
+                  type="number"
+                  value={field.scaleMax}
+                  onClick={stopCardClick}
+                  onChange={(event) => onChange({ scaleMax: event.target.value })}
+                />
+              </label>
+            </div>
+          )}
+          {field.type === "file_upload" && (
+            <input
+              value={field.fileTypes}
+              onClick={stopCardClick}
+              onChange={(event) => onChange({ fileTypes: event.target.value })}
+              placeholder="Allowed file types, e.g. pdf, jpg, png"
+            />
+          )}
+          <label className="builder-required-row">
+            Required
+            <input
+              type="checkbox"
+              checked={field.required}
+              onClick={stopCardClick}
+              onChange={(event) => onChange({ required: event.target.checked })}
+            />
+          </label>
+        </>
+      )}
+    </div>
+  );
+}
+
+function SortableFieldCard({
+  field,
+  selected,
+  onSelect,
+  onRemove,
+  onChange,
+  onImageError,
+}) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: field.id,
   });
@@ -143,38 +315,29 @@ function SortableFieldCard({ field, selected, onSelect, onDuplicate, onRemove })
       <button type="button" className="builder-drag-handle" {...attributes} {...listeners}>
         <i className="bi bi-grip-vertical"></i>
       </button>
-      <div className="builder-field-card-body">
-        <div className="builder-field-card-label">
-          {field.label || getFieldTypeLabel(field.type)}
-          {field.required && <span>*</span>}
+      <div>
+        <div className="builder-field-card-type">
+          {getFieldTypeLabel(field.type)}
+          {field.required && !isDisplayField(field) && <span>*</span>}
         </div>
-        {field.helpText && <p>{field.helpText}</p>}
-        <FieldPreview field={field} />
+        <FieldEditor
+          field={field}
+          selected={selected}
+          onChange={onChange}
+          onImageError={onImageError}
+        />
       </div>
-      <div className="builder-field-card-actions">
-        <button
-          type="button"
-          className="action-icon"
-          title="Duplicate field"
-          onClick={(event) => {
-            event.stopPropagation();
-            onDuplicate();
-          }}
-        >
-          <i className="bi bi-copy"></i>
-        </button>
-        <button
-          type="button"
-          className="action-icon danger"
-          title="Remove field"
-          onClick={(event) => {
-            event.stopPropagation();
-            onRemove();
-          }}
-        >
-          <i className="bi bi-trash"></i>
-        </button>
-      </div>
+      <button
+        type="button"
+        className="action-icon danger"
+        title="Remove field"
+        onClick={(event) => {
+          event.stopPropagation();
+          onRemove();
+        }}
+      >
+        <i className="bi bi-trash"></i>
+      </button>
     </div>
   );
 }
@@ -188,7 +351,6 @@ export default function FormBuilder({ formId, onClose, onPublished }) {
   const [pages, setPages] = useState([createEmptyPage()]);
   const [activePageIndex, setActivePageIndex] = useState(0);
   const [selectedFieldId, setSelectedFieldId] = useState("");
-  const [configTab, setConfigTab] = useState("form");
   const [fieldSearch, setFieldSearch] = useState("");
   const [previewOpen, setPreviewOpen] = useState(false);
   const [loading, setLoading] = useState(isEdit);
@@ -197,7 +359,6 @@ export default function FormBuilder({ formId, onClose, onPublished }) {
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
   const activePage = pages[activePageIndex] || pages[0];
-  const selectedField = activePage?.fields.find((field) => field.id === selectedFieldId) || null;
 
   const groupedFields = useMemo(() => {
     const query = fieldSearch.trim().toLowerCase();
@@ -239,8 +400,11 @@ export default function FormBuilder({ formId, onClose, onPublished }) {
       ...page,
       fields: page.fields.map((field) => ({
         ...field,
-        label: field.label.trim() || getFieldTypeLabel(field.type),
+        label: isDisplayField(field)
+          ? field.label.trim()
+          : field.label.trim() || getFieldTypeLabel(field.type),
         options: field.options.map((option) => option.trim()).filter(Boolean),
+        required: isDisplayField(field) ? false : field.required,
       })),
     }));
     const filledPages = normalizedPages.filter((page) => page.fields.length > 0);
@@ -278,14 +442,6 @@ export default function FormBuilder({ formId, onClose, onPublished }) {
     const field = createEmptyField(type);
     updateActivePageFields((fields) => [...fields, field]);
     setSelectedFieldId(field.id);
-    setConfigTab("field");
-  };
-
-  const updateSelectedField = (patch) => {
-    if (!selectedField) return;
-    updateActivePageFields((fields) =>
-      fields.map((field) => (field.id === selectedField.id ? { ...field, ...patch } : field)),
-    );
   };
 
   const handleDragEnd = ({ active, over }) => {
@@ -318,11 +474,18 @@ export default function FormBuilder({ formId, onClose, onPublished }) {
     setError("");
     if (!title.trim()) {
       setError("Form title is required.");
-      setConfigTab("form");
       return;
     }
     if (pages.every((page) => page.fields.length === 0)) {
       setError("Add at least one field before publishing.");
+      return;
+    }
+    if (
+      pages.some((page) =>
+        page.fields.some((field) => isDisplayField(field) && !field.imageSrc),
+      )
+    ) {
+      setError("Upload an image for every Image field before publishing.");
       return;
     }
 
@@ -380,11 +543,7 @@ export default function FormBuilder({ formId, onClose, onPublished }) {
 
       <div className="form-builder-layout">
         <aside className="form-builder-sidebar">
-          <div className="form-builder-tabs">
-            <button type="button" className="is-active">
-              Add Fields
-            </button>
-          </div>
+          <h2 className="builder-sidebar-title">Add Fields</h2>
           <label className="builder-search">
             <i className="bi bi-search"></i>
             <input
@@ -482,31 +641,21 @@ export default function FormBuilder({ formId, onClose, onPublished }) {
                         key={field.id}
                         field={field}
                         selected={field.id === selectedFieldId}
-                        onSelect={() => {
-                          setSelectedFieldId(field.id);
-                          setConfigTab("field");
-                        }}
-                        onDuplicate={() => {
-                          const copy = {
-                            ...field,
-                            id: crypto.randomUUID(),
-                            options: [...field.options],
-                          };
-                          updateActivePageFields((fields) => {
-                            const index = fields.findIndex((item) => item.id === field.id);
-                            const next = [...fields];
-                            next.splice(index + 1, 0, copy);
-                            return next;
-                          });
-                          setSelectedFieldId(copy.id);
-                          setConfigTab("field");
-                        }}
+                        onSelect={() => setSelectedFieldId(field.id)}
                         onRemove={() => {
                           updateActivePageFields((fields) =>
                             fields.filter((item) => item.id !== field.id),
                           );
                           if (selectedFieldId === field.id) setSelectedFieldId("");
                         }}
+                        onChange={(patch) => {
+                          updateActivePageFields((fields) =>
+                            fields.map((item) =>
+                              item.id === field.id ? { ...item, ...patch } : item,
+                            ),
+                          );
+                        }}
+                        onImageError={(message) => setError(message)}
                       />
                     ))}
                   </div>
@@ -529,120 +678,6 @@ export default function FormBuilder({ formId, onClose, onPublished }) {
             </div>
           </div>
         </main>
-
-        <aside className="form-builder-config">
-          <div className="form-builder-tabs">
-            <button
-              type="button"
-              className={configTab === "field" ? "is-active" : ""}
-              onClick={() => setConfigTab("field")}
-            >
-              Field Config
-            </button>
-            <button
-              type="button"
-              className={configTab === "form" ? "is-active" : ""}
-              onClick={() => setConfigTab("form")}
-            >
-              Form Config
-            </button>
-          </div>
-
-          {configTab === "form" ? (
-            <div className="builder-config-block">
-              <label htmlFor="builder-config-title">Title</label>
-              <input
-                id="builder-config-title"
-                value={title}
-                onChange={(event) => setTitle(event.target.value)}
-                placeholder="Enter form title"
-              />
-              <label htmlFor="builder-config-description">Description</label>
-              <textarea
-                id="builder-config-description"
-                rows={4}
-                value={description}
-                onChange={(event) => setDescription(event.target.value)}
-                placeholder="Enter form description"
-              />
-            </div>
-          ) : selectedField ? (
-            <div className="builder-config-block">
-              <h3>{getFieldTypeLabel(selectedField.type)}</h3>
-              <label>Label</label>
-              <input
-                value={selectedField.label}
-                onChange={(event) => updateSelectedField({ label: event.target.value })}
-              />
-              <label>Placeholder</label>
-              <input
-                value={selectedField.placeholder}
-                onChange={(event) => updateSelectedField({ placeholder: event.target.value })}
-              />
-              <label>Help Text</label>
-              <input
-                value={selectedField.helpText}
-                onChange={(event) => updateSelectedField({ helpText: event.target.value })}
-              />
-              <label className="builder-required-row">
-                Required
-                <input
-                  type="checkbox"
-                  checked={selectedField.required}
-                  onChange={(event) => updateSelectedField({ required: event.target.checked })}
-                />
-              </label>
-
-              {CHOICE_TYPES.has(selectedField.type) && (
-                <OptionEditor
-                  label="Options"
-                  values={selectedField.options}
-                  onChange={(options) => updateSelectedField({ options })}
-                />
-              )}
-              {selectedField.type === "rating" && (
-                <>
-                  <label>Maximum rating</label>
-                  <input
-                    type="number"
-                    min="3"
-                    max="10"
-                    value={selectedField.ratingMax}
-                    onChange={(event) => updateSelectedField({ ratingMax: event.target.value })}
-                  />
-                </>
-              )}
-              {selectedField.type === "linear_scale" && (
-                <>
-                  <label>From</label>
-                  <input
-                    type="number"
-                    value={selectedField.scaleMin}
-                    onChange={(event) => updateSelectedField({ scaleMin: event.target.value })}
-                  />
-                  <label>To</label>
-                  <input
-                    type="number"
-                    value={selectedField.scaleMax}
-                    onChange={(event) => updateSelectedField({ scaleMax: event.target.value })}
-                  />
-                </>
-              )}
-              {selectedField.type === "file_upload" && (
-                <>
-                  <label>Allowed file types</label>
-                  <input
-                    value={selectedField.fileTypes}
-                    onChange={(event) => updateSelectedField({ fileTypes: event.target.value })}
-                    placeholder="pdf, jpg, png"
-                  />
-                </>
-              )}
-            </div>
-          ) : (
-            <p className="builder-config-empty">Select a field to edit its settings.</p>
-          )}
-        </aside>
       </div>
 
       {previewOpen && (

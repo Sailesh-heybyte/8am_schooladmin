@@ -53,7 +53,7 @@ export default function PublicForm() {
               <p>Loading form...</p>
             </div>
           ) : notFound ? (
-            <div className="schema-state-card is-empty-state" role="status">
+            <div className="schema-state-card" role="status">
               <i className="bi bi-file-earmark-x schema-state-icon" aria-hidden="true" />
               <h2 className="schema-state-title">Form does not exist</h2>
               <p>The link may be invalid or no longer accepting responses.</p>

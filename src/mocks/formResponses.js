@@ -1,6 +1,8 @@
 // Local mock storage for public form responses.
 // Other files in src/api call real backend endpoints.
 
+import { getAnswerFields } from "./forms.js";
+
 const STORAGE_KEY = "school_custom_form_responses";
 
 function readStoredResponses() {
@@ -39,9 +41,9 @@ export const submitPublicForm = async (form, values) => {
     publicId: form.publicId,
     submittedAt: new Date().toISOString(),
     answers: Object.fromEntries(
-      Object.entries(values).map(([fieldId, value]) => [
-        fieldId,
-        serializeAnswer(value),
+      getAnswerFields(form).map((field) => [
+        field.id,
+        serializeAnswer(values[field.id]),
       ]),
     ),
   };
