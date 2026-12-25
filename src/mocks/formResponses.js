@@ -27,10 +27,6 @@ function serializeAnswer(value) {
     );
   }
 
-  if (value && typeof value === "object") {
-    return { ...value };
-  }
-
   return value ?? "";
 }
 

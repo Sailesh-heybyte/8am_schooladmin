@@ -1472,11 +1472,7 @@ function FormBuilder({ formId, onClose, onPublished }) {
   );
 }
 
-function FormShareModal({
-  form,
-  heading = "Form published",
-  onClose,
-}) {
+function FormShareModal({ form, onClose }) {
   const publicUrl = getPublicFormUrl(form);
   const [qrSrc, setQrSrc] = useState("");
   const [copied, setCopied] = useState(false);
@@ -1534,7 +1530,7 @@ function FormShareModal({
       >
         <div className="add-user-header">
           <div>
-            <h2>{heading}</h2>
+            <h2>Form published</h2>
             <p>{form.title || DEFAULT_FORM_TITLE}</p>
           </div>
           <button type="button" className="add-user-close" onClick={onClose}>
@@ -1543,7 +1539,7 @@ function FormShareModal({
         </div>
 
         <div className="add-user-body is-padded">
-          {publicUrl ? (
+          {publicUrl && (
             <>
               <div className="form-share-link">
                 <label>Public link</label>
@@ -1568,10 +1564,6 @@ function FormShareModal({
                 )}
               </div>
             </>
-          ) : (
-            <p className="form-share-draft-note">
-              This form is still a draft. Publish it to create a public link and QR code.
-            </p>
           )}
 
           {error && <div className="add-user-error is-inline">{error}</div>}
@@ -1675,7 +1667,6 @@ export default function CreateForms() {
   const [isBuilderOpen, setIsBuilderOpen] = useState(false);
   const [formIdToEdit, setFormIdToEdit] = useState(null);
   const [shareForm, setShareForm] = useState(null);
-  const [shareHeading, setShareHeading] = useState("Form published");
   const [viewForm, setViewForm] = useState(null);
   const [formToDelete, setFormToDelete] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -1738,11 +1729,6 @@ export default function CreateForms() {
     setIsBuilderOpen(true);
   };
 
-  const openShare = (form, heading) => {
-    setShareForm(form);
-    setShareHeading(heading);
-  };
-
   const handleView = (form) => {
     setActionError("");
     setViewForm(form);
@@ -1788,16 +1774,10 @@ export default function CreateForms() {
   const handlePublished = async (savedForm) => {
     setIsBuilderOpen(false);
     setFormIdToEdit(null);
-    setForms((prev) => {
-      const withoutSaved = prev.filter(
-        (form) => String(form.id) !== String(savedForm.id),
-      );
-      return [savedForm, ...withoutSaved];
-    });
     setError(null);
     setSelectedFormId("");
     await loadForms();
-    openShare(savedForm, "Form published");
+    setShareForm(savedForm);
   };
 
   const handleBuilderClose = async () => {
@@ -1991,7 +1971,6 @@ export default function CreateForms() {
       {shareForm && (
         <FormShareModal
           form={shareForm}
-          heading={shareHeading}
           onClose={() => setShareForm(null)}
         />
       )}

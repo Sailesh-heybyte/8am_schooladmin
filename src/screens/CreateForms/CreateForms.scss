@@ -1,11 +1,5 @@
 @use "../../styles/colors" as *;
 
-.form-share-draft-note {
-  margin: 0 0 1rem;
-  color: $text-secondary;
-  font-size: max(0.7rem, 10px);
-}
-
 .form-share-link {
   display: flex;
   flex-direction: column;
@@ -763,9 +757,6 @@
 }
 
 .question-step.is-page-stack {
-  align-items: stretch;
-  text-align: left;
-  width: 100%;
   max-width: min(608px, 100%);
   margin: 0 auto;
   padding: 1.25rem 1.75rem 2rem;
@@ -1033,7 +1024,6 @@
 
 .builder-canvas-help {
   margin-top: 8px;
-  resize: none;
   color: $text-light;
   font-size: clamp(15px, 2.3vw, 17px);
   line-height: 24px;
@@ -1071,14 +1061,17 @@
   &:hover,
   &:focus-within {
     .builder-required-row,
-    .builder-inline-settings {
+    .builder-inline-setting {
       display: flex;
+    }
+
+    .builder-inline-settings {
+      display: grid;
     }
 
     .builder-add-option,
     .builder-image-upload,
     .builder-image-align,
-    .builder-inline-setting,
     .builder-file-types {
       display: flex;
     }
@@ -1134,7 +1127,6 @@
   padding: 0.2rem 0;
 }
 
-.builder-inline-settings,
 .builder-inline-setting {
   display: flex;
   flex-direction: column;
@@ -1149,6 +1141,10 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.5rem;
+  width: 100%;
+  color: $text-light;
+  font-size: max(0.68rem, 10px);
+  font-weight: 600;
 }
 
 .builder-inline-setting input,
