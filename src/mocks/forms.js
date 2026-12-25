@@ -106,7 +106,10 @@ function normalizeField(field) {
     id: field.id,
     type: field.type,
     label: field.label || "",
-    placeholder: field.placeholder || getDefaultPlaceholder(field.type),
+    placeholder:
+      field.placeholder && field.placeholder !== "12-digit mobile number"
+        ? field.placeholder
+        : getDefaultPlaceholder(field.type),
     helpText: field.helpText || "",
     required: Boolean(field.required),
     options: Array.isArray(field.options) ? field.options : [],

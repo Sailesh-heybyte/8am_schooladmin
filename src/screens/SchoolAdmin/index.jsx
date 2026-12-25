@@ -42,12 +42,6 @@ const menuItems = [
     label: "Forms",
   },
   {
-    id: "form-responses",
-    path: "/form-responses",
-    icon: <i className="bi bi-inbox"></i>,
-    label: "Form Responses",
-  },
-  {
     id: "drivers",
     path: "/drivers",
     icon: <i className="bi bi-person-badge"></i>,
@@ -125,10 +119,14 @@ function getGroupForItem(itemId) {
   return sidebarGroups.find((group) => group.itemIds.has(itemId));
 }
 
+function pathMatchesMenu(itemPath, pathname) {
+  return pathname === itemPath || pathname.startsWith(`${itemPath}/`);
+}
+
 function getGroupForPath(pathname) {
   return sidebarGroups.find((group) =>
     menuItems.some(
-      (item) => group.itemIds.has(item.id) && item.path === pathname,
+      (item) => group.itemIds.has(item.id) && pathMatchesMenu(item.path, pathname),
     ),
   );
 }
@@ -168,7 +166,12 @@ function SchoolAdmin({ onLogout }) {
   const [loadError, setLoadError] = useState("");
   const [me, setMe] = useState(null);
 
-  const activeMenu = menuItems.find((item) => item.path === location.pathname);
+  const activeMenu = menuItems.find((item) =>
+    pathMatchesMenu(item.path, location.pathname),
+  );
+  const hidePlatformSubtitle = /^\/create-forms\/[^/]+\/responses\/?$/.test(
+    location.pathname,
+  );
 
   if (location.pathname !== prevPathname) {
     setPrevPathname(location.pathname);
@@ -287,7 +290,7 @@ function SchoolAdmin({ onLogout }) {
           </button>
           <div>
             <h1>{activeMenu?.label}</h1>
-            <p>8AM school transport platform</p>
+            {!hidePlatformSubtitle && <p>8AM school transport platform</p>}
           </div>
         </div>
       </header>
@@ -303,8 +306,8 @@ function SchoolAdmin({ onLogout }) {
               if (item.id !== groupItems[0].id) return null;
 
               const groupOpen = Boolean(openGroups[group.id]);
-              const hasActiveChild = groupItems.some(
-                (groupItem) => groupItem.path === location.pathname,
+              const hasActiveChild = groupItems.some((groupItem) =>
+                pathMatchesMenu(groupItem.path, location.pathname),
               );
 
               return (

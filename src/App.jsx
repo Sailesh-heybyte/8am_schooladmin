@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useParams } from "react-router-dom";
 import Login from "./screens/Login/index.jsx";
 import ChangePassword from "./screens/ChangePassword/index.jsx";
 import SchoolAdmin from "./screens/SchoolAdmin/index.jsx";
@@ -20,6 +20,16 @@ import CreateForms, { PublicForm } from "./screens/CreateForms/index.jsx";
 import FormResponses from "./screens/FormResponses/index.jsx";
 
 const Placeholder = ({ name }) => <p>{name} screen coming soon.</p>;
+
+function RedirectOldFormResponses() {
+  const { formId } = useParams();
+  return (
+    <Navigate
+      to={formId ? `/create-forms/${formId}/responses` : "/create-forms"}
+      replace
+    />
+  );
+}
 
 export default function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(
@@ -76,7 +86,15 @@ export default function App() {
           <Route path="/announcements" element={<Announcements />} />
           <Route path="/complaints" element={<Complaints />} />
           <Route path="/create-forms" element={<CreateForms />} />
-          <Route path="/form-responses" element={<FormResponses />} />
+          <Route
+            path="/create-forms/:formId/responses"
+            element={<FormResponses />}
+          />
+          <Route path="/form-responses" element={<RedirectOldFormResponses />} />
+          <Route
+            path="/form-responses/:formId"
+            element={<RedirectOldFormResponses />}
+          />
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="*" element={<NotFound />} />
         </Route>

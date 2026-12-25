@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import QRCode from "qrcode";
 import {
   DndContext,
@@ -65,6 +65,69 @@ function usePhoneScreen() {
   return isPhoneScreen;
 }
 
+const PHONE_PREVIEW_WIDTH = 336.6;
+const PHONE_PREVIEW_HEIGHT = 687.7;
+
+function usePhonePreviewScale(enabled) {
+  const [scale, setScale] = useState(1);
+
+  useEffect(() => {
+    if (!enabled) return undefined;
+
+    const updateScale = () => {
+      const next = Math.min(
+        1,
+        (window.innerWidth - 48) / PHONE_PREVIEW_WIDTH,
+        (window.innerHeight - 96) / PHONE_PREVIEW_HEIGHT,
+      );
+      setScale(Number.isFinite(next) && next > 0 ? next : 1);
+    };
+
+    updateScale();
+    window.addEventListener("resize", updateScale);
+    return () => window.removeEventListener("resize", updateScale);
+  }, [enabled]);
+
+  return enabled ? scale : 1;
+}
+
+function PhoneStatusBar() {
+  return (
+    <div className="preview-phone-status" aria-hidden="true">
+      <span className="preview-phone-time">9:19</span>
+      <span className="preview-phone-trailing">
+        <svg className="preview-phone-wifi" viewBox="0 0 12 12" width="12" height="12">
+          <path
+            d="M1.2 4.35c2.7-2.45 6.9-2.45 9.6 0"
+            fill="none"
+            stroke="#000"
+            strokeWidth="1.25"
+            strokeLinecap="round"
+          />
+          <path
+            d="M2.85 6.15c1.75-1.55 4.55-1.55 6.3 0"
+            fill="none"
+            stroke="#000"
+            strokeWidth="1.25"
+            strokeLinecap="round"
+          />
+          <path
+            d="M4.5 7.9c.85-.75 2.15-.75 3 0"
+            fill="none"
+            stroke="#000"
+            strokeWidth="1.25"
+            strokeLinecap="round"
+          />
+          <circle cx="6" cy="9.55" r="0.7" fill="#000" />
+        </svg>
+        <span className="preview-phone-battery">
+          <span className="preview-phone-battery-level"></span>
+        </span>
+      </span>
+    </div>
+  );
+}
+
 function ViewModeToggle({ value, onChange }) {
   return (
     <div className="view-mode-toggle" role="group" aria-label="Form view">
@@ -72,19 +135,21 @@ function ViewModeToggle({ value, onChange }) {
         type="button"
         className={value === "desktop" ? "is-active" : ""}
         aria-pressed={value === "desktop"}
+        aria-label="Desktop"
+        title="Desktop"
         onClick={() => onChange("desktop")}
       >
         <i className="bi bi-display" aria-hidden="true"></i>
-        Desktop
       </button>
       <button
         type="button"
         className={value === "mobile" ? "is-active" : ""}
         aria-pressed={value === "mobile"}
+        aria-label="Mobile"
+        title="Mobile"
         onClick={() => onChange("mobile")}
       >
         <i className="bi bi-phone" aria-hidden="true"></i>
-        Mobile
       </button>
     </div>
   );
@@ -211,8 +276,26 @@ function hasValue(value) {
   return String(value ?? "").trim() !== "";
 }
 
+const PHONE_DIGIT_COUNT = 10;
+
+function sanitizePhoneValue(raw) {
+  return String(raw || "").replace(/\D/g, "").slice(0, PHONE_DIGIT_COUNT);
+}
+
 function validateField(field, value) {
   if (isDisplayField(field)) return "";
+
+  if (field.type === "phone") {
+    const digits = sanitizePhoneValue(value);
+    if (!digits) {
+      return field.required ? `${field.label || "This field"} is required` : "";
+    }
+    if (digits.length !== PHONE_DIGIT_COUNT) {
+      return "Enter a 10-digit phone number";
+    }
+    return "";
+  }
+
   if (!field.required) {
     if (field.type === "file_upload") {
       const files = Array.isArray(value) ? value : [];
@@ -675,6 +758,8 @@ function FormFillView({
     getIsPhoneScreen() ? "mobile" : "desktop",
   );
   const activeViewMode = isPhoneScreen ? "mobile" : viewMode;
+  const showPhoneFrame = preview && !isPhoneScreen && activeViewMode === "mobile";
+  const phoneScale = usePhonePreviewScale(showPhoneFrame);
 
   const visibleFields = pages[currentStep - 1]?.fields || [];
   const renderedFields = visibleFields.filter(
@@ -818,11 +903,30 @@ function FormFillView({
       );
     }
 
-    if (field.type === "number" || field.type === "phone") {
+    if (field.type === "phone") {
       return (
         <input
           className="typeform-input"
-          type={field.type === "phone" ? "tel" : "number"}
+          type="tel"
+          inputMode="numeric"
+          autoComplete="tel"
+          maxLength={PHONE_DIGIT_COUNT}
+          value={sanitizePhoneValue(value)}
+          placeholder={field.placeholder || getDefaultPlaceholder(field.type)}
+          onChange={(event) => {
+            const nextValue = sanitizePhoneValue(event.target.value);
+            event.target.value = nextValue;
+            updateValue(field.id, nextValue);
+          }}
+        />
+      );
+    }
+
+    if (field.type === "number") {
+      return (
+        <input
+          className="typeform-input"
+          type="number"
           value={value ?? ""}
           placeholder={field.placeholder || getDefaultPlaceholder(field.type)}
           onChange={(event) => updateValue(field.id, event.target.value)}
@@ -1129,25 +1233,12 @@ function FormFillView({
     );
   };
 
-  return (
+  const formPage = (
     <div
       className={`public-form-page${
         preview && activeViewMode === "mobile" ? " is-mobile-view" : ""
       }`}
     >
-      {preview && (
-        <>
-          <button type="button" className="preview-close-btn" onClick={onClose}>
-            Close preview
-          </button>
-          {!isPhoneScreen && (
-            <div className="preview-view-toggle">
-              <ViewModeToggle value={viewMode} onChange={setViewMode} />
-            </div>
-          )}
-        </>
-      )}
-
       {!preview && (
         <header className="site-brand-bar">
           <img src={logoMark} alt="" className="site-brand-logo" />
@@ -1181,6 +1272,45 @@ function FormFillView({
         </div>
       </main>
     </div>
+  );
+
+  if (!preview) return formPage;
+
+  return (
+    <>
+      <button type="button" className="preview-close-btn" onClick={onClose}>
+        Close preview
+      </button>
+      {!isPhoneScreen && (
+        <div className="preview-view-toggle">
+          <ViewModeToggle value={viewMode} onChange={setViewMode} />
+        </div>
+      )}
+      {showPhoneFrame ? (
+        <div className="preview-phone-stage">
+          <div
+            className="preview-phone-slot"
+            style={{
+              width: `${PHONE_PREVIEW_WIDTH * phoneScale}px`,
+              height: `${PHONE_PREVIEW_HEIGHT * phoneScale}px`,
+            }}
+          >
+            <div
+              className="preview-phone"
+              style={{ transform: `scale(${phoneScale})` }}
+            >
+              <div className="preview-phone-screen">
+                <div className="preview-phone-island" aria-hidden="true"></div>
+                <PhoneStatusBar />
+                <div className="preview-phone-content">{formPage}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : (
+        formPage
+      )}
+    </>
   );
 }
 
@@ -1990,7 +2120,12 @@ function FormBuilder({ formId, onClose, onPublished }) {
   );
 }
 
-function FormShareModal({ form, onClose, heading = "Form published" }) {
+function FormShareModal({
+  form,
+  onClose,
+  heading = "Form published",
+  qrView = false,
+}) {
   const publicUrl = getPublicFormUrl(form);
   const [qrSrc, setQrSrc] = useState("");
   const [copied, setCopied] = useState(false);
@@ -2051,30 +2186,46 @@ function FormShareModal({ form, onClose, heading = "Form published" }) {
             <h2>{heading}</h2>
             <p>{form.title || DEFAULT_FORM_TITLE}</p>
           </div>
-          <button type="button" className="add-user-close" onClick={onClose}>
-            <i className="bi bi-x"></i>
-          </button>
+          <div className="form-share-header-actions">
+            {qrView && publicUrl && (
+              <button
+                type="button"
+                className="add-user-close form-share-download"
+                title="Download QR"
+                aria-label="Download QR"
+                onClick={handleDownload}
+                disabled={!qrSrc}
+              >
+                <i className="bi bi-download"></i>
+              </button>
+            )}
+            <button type="button" className="add-user-close" onClick={onClose}>
+              <i className="bi bi-x"></i>
+            </button>
+          </div>
         </div>
 
         <div className="add-user-body is-padded">
           {publicUrl && (
             <>
-              <div className="form-share-link">
-                <label>Public link</label>
-                <div className="form-share-link-row">
-                  <input type="text" value={publicUrl} readOnly />
-                  <button
-                    type="button"
-                    className="secondary-button form-share-copy"
-                    onClick={handleCopy}
-                  >
-                    <i className={`bi ${copied ? "bi-check2" : "bi-copy"}`}></i>
-                    {copied ? "Copied" : "Copy"}
-                  </button>
+              {!qrView && (
+                <div className="form-share-link">
+                  <label>Public link</label>
+                  <div className="form-share-link-row">
+                    <input type="text" value={publicUrl} readOnly />
+                    <button
+                      type="button"
+                      className="secondary-button form-share-copy"
+                      onClick={handleCopy}
+                    >
+                      <i className={`bi ${copied ? "bi-check2" : "bi-copy"}`}></i>
+                      {copied ? "Copied" : "Copy"}
+                    </button>
+                  </div>
                 </div>
-              </div>
+              )}
 
-              <div className="form-share-qr">
+              <div className={`form-share-qr${qrView ? " is-qr-view" : ""}`}>
                 {qrSrc ? (
                   <img src={qrSrc} alt={`QR code for ${form.title || DEFAULT_FORM_TITLE}`} />
                 ) : (
@@ -2091,7 +2242,7 @@ function FormShareModal({ form, onClose, heading = "Form published" }) {
           <button type="button" className="modal-cancel" onClick={onClose}>
             Close
           </button>
-          {publicUrl && (
+          {!qrView && publicUrl && (
             <button
               type="button"
               className="modal-save"
@@ -2178,6 +2329,7 @@ export function PublicForm() {
 }
 
 export default function CreateForms() {
+  const navigate = useNavigate();
   const [forms, setForms] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -2272,21 +2424,6 @@ export default function CreateForms() {
       setCopiedFormId(form.id);
     } catch {
       setActionError("Could not copy the form link.");
-    }
-  };
-
-  const handleDownloadQr = async (form) => {
-    const publicUrl = getPublicFormUrl(form);
-    if (!publicUrl) {
-      setActionError("This form does not have a public link yet.");
-      return;
-    }
-
-    setActionError("");
-    try {
-      await downloadFormQr(form, publicUrl);
-    } catch {
-      setActionError("Could not download the QR code.");
     }
   };
 
@@ -2408,37 +2545,26 @@ export default function CreateForms() {
               form.title || DEFAULT_FORM_TITLE,
               formatDateTime(form.createdAt),
               <div key={`link-${form.id}`} className="form-public-link-cell">
-                <span className={`form-public-link${isPublished ? "" : " is-draft"}`}>
-                  {isPublished ? publicUrl : "Draft"}
-                </span>
-                <button
-                  type="button"
-                  className={`action-icon${isPublished ? "" : " is-unavailable"}`}
-                  title={
-                    isPublished
-                      ? copiedFormId === form.id
-                        ? "Copied"
-                        : "Copy link"
-                      : "Available after publish"
-                  }
-                  disabled={!isPublished}
-                  onClick={() => handleCopyLink(form)}
-                >
-                  <i
-                    className={`bi ${
-                      copiedFormId === form.id ? "bi-check2" : "bi-copy"
-                    }`}
-                  ></i>
-                </button>
-                <button
-                  type="button"
-                  className={`action-icon${isPublished ? "" : " is-unavailable"}`}
-                  title={isPublished ? "View QR" : "Available after publish"}
-                  disabled={!isPublished}
-                  onClick={() => setQrForm(form)}
-                >
-                  <i className="bi bi-qr-code"></i>
-                </button>
+                {isPublished ? (
+                  <span className="form-public-link-wrap">
+                    <button
+                      type="button"
+                      className="form-public-link is-copyable"
+                      title="Tap to copy"
+                      aria-label={`Copy public link for ${form.title || DEFAULT_FORM_TITLE}`}
+                      onClick={() => handleCopyLink(form)}
+                    >
+                      {publicUrl}
+                    </button>
+                    {String(copiedFormId) === String(form.id) && (
+                      <span className="form-public-link-copied" role="status">
+                        Copied to clipboard
+                      </span>
+                    )}
+                  </span>
+                ) : (
+                  <span className="form-public-link is-draft">Draft</span>
+                )}
               </div>,
               <div key={`actions-${form.id}`} className="action-buttons">
                 <button
@@ -2452,11 +2578,11 @@ export default function CreateForms() {
                 <button
                   type="button"
                   className={`action-icon${isPublished ? "" : " is-unavailable"}`}
-                  title={isPublished ? "Download QR" : "Available after publish"}
+                  title={isPublished ? "View QR" : "Available after publish"}
                   disabled={!isPublished}
-                  onClick={() => handleDownloadQr(form)}
+                  onClick={() => setQrForm(form)}
                 >
-                  <i className="bi bi-download"></i>
+                  <i className="bi bi-qr-code"></i>
                 </button>
                 <button
                   type="button"
@@ -2479,6 +2605,15 @@ export default function CreateForms() {
                   }}
                 >
                   <i className="bi bi-trash"></i>
+                </button>
+                <button
+                  type="button"
+                  className={`action-icon${isPublished ? "" : " is-unavailable"}`}
+                  title={isPublished ? "View responses" : "Available after publish"}
+                  disabled={!isPublished}
+                  onClick={() => navigate(`/create-forms/${form.id}/responses`)}
+                >
+                  <i className="bi bi-inbox"></i>
                 </button>
               </div>,
             ];
@@ -2513,6 +2648,7 @@ export default function CreateForms() {
         <FormShareModal
           form={qrForm}
           heading="Form QR"
+          qrView
           onClose={() => setQrForm(null)}
         />
       )}
