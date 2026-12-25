@@ -45,6 +45,50 @@ import "./CreateForms.scss";
 
 const DEFAULT_FORM_TITLE = "Untitled form";
 const FORM_TITLE_PLACEHOLDER = "Form title";
+const PHONE_SCREEN_QUERY = "(max-width: 767px)";
+
+function getIsPhoneScreen() {
+  return window.matchMedia(PHONE_SCREEN_QUERY).matches;
+}
+
+function usePhoneScreen() {
+  const [isPhoneScreen, setIsPhoneScreen] = useState(getIsPhoneScreen);
+
+  useEffect(() => {
+    const media = window.matchMedia(PHONE_SCREEN_QUERY);
+    const syncView = () => setIsPhoneScreen(media.matches);
+    syncView();
+    media.addEventListener("change", syncView);
+    return () => media.removeEventListener("change", syncView);
+  }, []);
+
+  return isPhoneScreen;
+}
+
+function ViewModeToggle({ value, onChange }) {
+  return (
+    <div className="view-mode-toggle" role="group" aria-label="Form view">
+      <button
+        type="button"
+        className={value === "desktop" ? "is-active" : ""}
+        aria-pressed={value === "desktop"}
+        onClick={() => onChange("desktop")}
+      >
+        <i className="bi bi-display" aria-hidden="true"></i>
+        Desktop
+      </button>
+      <button
+        type="button"
+        className={value === "mobile" ? "is-active" : ""}
+        aria-pressed={value === "mobile"}
+        onClick={() => onChange("mobile")}
+      >
+        <i className="bi bi-phone" aria-hidden="true"></i>
+        Mobile
+      </button>
+    </div>
+  );
+}
 
 function getOptionLetter(index) {
   return index < 26 ? String.fromCharCode(65 + index) : String(index + 1);
@@ -57,7 +101,6 @@ function getEditableFormTitle(value) {
   }
   return value;
 }
-
 
 function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
@@ -205,7 +248,380 @@ function formatAnswer(field, value) {
   if (field.type === "file_upload") {
     return Array.isArray(value) ? value.map((file) => file.name).join(", ") : "";
   }
+  if (field.type === "date") return formatDateInput(value) || String(value ?? "").trim();
+  if (field.type === "time") return formatTimeLabel(value) || String(value ?? "").trim();
   return String(value ?? "").trim();
+}
+
+function getScaleBounds(field) {
+  if (field.type === "rating") {
+    return { min: 1, max: Math.max(1, Number(field.ratingMax) || 5) };
+  }
+
+  const minValue = Number(field.scaleMin);
+  const maxValue = Number(field.scaleMax);
+  const min = Number.isFinite(minValue) ? minValue : 1;
+  const max = Number.isFinite(maxValue) ? maxValue : 5;
+  return min <= max ? { min, max } : { min: max, max: min };
+}
+
+function RatingStars({ max, value, readOnly = false, onChange }) {
+  const selected = Number(value) || 0;
+  const [hover, setHover] = useState(0);
+  const shown = hover || selected;
+
+  return (
+    <div className="rating-stars" role="radiogroup" aria-label="Rating">
+      {Array.from({ length: max }, (_, index) => {
+        const star = index + 1;
+        return (
+          <button
+            type="button"
+            key={star}
+            className={`rating-star${star <= shown ? " is-active" : ""}`}
+            disabled={readOnly}
+            tabIndex={readOnly ? -1 : 0}
+            aria-label={`${star} star${star > 1 ? "s" : ""}`}
+            aria-checked={selected === star}
+            role="radio"
+            onMouseEnter={() => {
+              if (!readOnly) setHover(star);
+            }}
+            onMouseLeave={() => setHover(0)}
+            onClick={() => {
+              if (readOnly) return;
+              onChange?.(selected === star ? "" : String(star));
+            }}
+          >
+            <i className={`bi ${star <= shown ? "bi-star-fill" : "bi-star"}`} aria-hidden="true"></i>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function ScaleSlider({ min, max, value, readOnly = false, onChange }) {
+  const hasValue = String(value ?? "").trim() !== "";
+  const current = hasValue ? Number(value) : min;
+  const progress = max === min ? 100 : ((current - min) / (max - min)) * 100;
+
+  return (
+    <div className={`scale-slider${hasValue ? " has-value" : ""}`}>
+      <div className="scale-slider-value">{hasValue ? current : "–"}</div>
+      <input
+        className="scale-slider-input"
+        type="range"
+        min={min}
+        max={max}
+        step="1"
+        value={current}
+        disabled={readOnly}
+        tabIndex={readOnly ? -1 : 0}
+        style={{ "--scale-progress": `${progress}%` }}
+        aria-label="Slider"
+        onChange={(event) => onChange?.(event.target.value)}
+      />
+      <div className="scale-slider-labels">
+        <span>{min}</span>
+        <span>{max}</span>
+      </div>
+    </div>
+  );
+}
+
+const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"];
+const MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+function pad2(value) {
+  return String(value).padStart(2, "0");
+}
+
+function parseDateValue(value) {
+  const match = String(value || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return null;
+  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function parseTimeValue(value) {
+  const match = String(value || "").match(/^(\d{2}):(\d{2})$/);
+  if (!match) return null;
+  const hour24 = Number(match[1]);
+  const minute = Number(match[2]);
+  if (hour24 > 23 || minute > 59) return null;
+  return { hour24, minute };
+}
+
+function formatDateInput(value) {
+  const date = parseDateValue(value);
+  if (!date) return "";
+  return `${pad2(date.getDate())}/${pad2(date.getMonth() + 1)}/${date.getFullYear()}`;
+}
+
+function parseDateInput(text) {
+  const match = String(text || "")
+    .trim()
+    .match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (!match) return "";
+  const day = Number(match[1]);
+  const month = Number(match[2]);
+  const year = Number(match[3]);
+  const date = new Date(year, month - 1, day);
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
+    return "";
+  }
+  return `${year}-${pad2(month)}-${pad2(day)}`;
+}
+
+function maskDateInput(raw) {
+  const digits = String(raw || "").replace(/\D/g, "").slice(0, 8);
+  if (digits.length <= 2) return digits;
+  if (digits.length <= 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+  return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+}
+
+function formatTimeLabel(value) {
+  const parsed = parseTimeValue(value);
+  if (!parsed) return "";
+  const hour12 = parsed.hour24 % 12 || 12;
+  return `${hour12}:${pad2(parsed.minute)} ${parsed.hour24 >= 12 ? "PM" : "AM"}`;
+}
+
+function DateCalendar({ value, onChange }) {
+  const selected = parseDateValue(value);
+  const today = new Date();
+  const [cursor, setCursor] = useState(() => selected || today);
+  const year = cursor.getFullYear();
+  const month = cursor.getMonth();
+  const firstWeekday = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const cells = [
+    ...Array.from({ length: firstWeekday }, () => null),
+    ...Array.from({ length: daysInMonth }, (_, index) => index + 1),
+  ];
+
+  return (
+    <div className="date-calendar" role="dialog" aria-label="Calendar">
+      <div className="date-calendar-nav">
+        <button
+          type="button"
+          aria-label="Previous month"
+          onClick={() => setCursor(new Date(year, month - 1, 1))}
+        >
+          <i className="bi bi-chevron-left" aria-hidden="true"></i>
+        </button>
+        <strong>
+          {MONTHS[month]} {year}
+        </strong>
+        <button
+          type="button"
+          aria-label="Next month"
+          onClick={() => setCursor(new Date(year, month + 1, 1))}
+        >
+          <i className="bi bi-chevron-right" aria-hidden="true"></i>
+        </button>
+      </div>
+      <div className="date-calendar-weekdays">
+        {WEEKDAYS.map((day, index) => (
+          <span key={`${day}-${index}`}>{day}</span>
+        ))}
+      </div>
+      <div className="date-calendar-grid">
+        {cells.map((day, index) => {
+          if (!day) return <span key={`empty-${index}`} className="date-calendar-empty" />;
+          const dateValue = `${year}-${pad2(month + 1)}-${pad2(day)}`;
+          const isSelected = value === dateValue;
+          const isToday =
+            today.getFullYear() === year &&
+            today.getMonth() === month &&
+            today.getDate() === day;
+
+          return (
+            <button
+              type="button"
+              key={dateValue}
+              className={`date-calendar-day${isSelected ? " is-selected" : ""}${isToday ? " is-today" : ""}`}
+              aria-pressed={isSelected}
+              onClick={() => onChange?.(dateValue)}
+            >
+              {day}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function DatePicker({ value, onChange }) {
+  const rootRef = useRef(null);
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState(() => formatDateInput(value));
+  const shown = formatDateInput(value);
+
+  useEffect(() => {
+    if (!open) return undefined;
+
+    const closeOnOutside = (event) => {
+      if (!rootRef.current?.contains(event.target)) setOpen(false);
+    };
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+
+    document.addEventListener("mousedown", closeOnOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("mousedown", closeOnOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [open]);
+
+  const commitDraft = (text) => {
+    const nextValue = parseDateInput(text);
+    if (!text.trim()) {
+      onChange?.("");
+      setDraft("");
+      return;
+    }
+    if (nextValue) {
+      onChange?.(nextValue);
+      setDraft(formatDateInput(nextValue));
+      return;
+    }
+    setDraft(shown);
+  };
+
+  const chooseDate = (nextValue) => {
+    onChange?.(nextValue);
+    setDraft(formatDateInput(nextValue));
+    setOpen(false);
+  };
+
+  return (
+    <div
+      className={`date-picker-field${open ? " is-open" : ""}`}
+      ref={rootRef}
+      onClick={(event) => event.stopPropagation()}
+    >
+      <div className="date-picker-control">
+        <input
+          className="date-picker-input"
+          type="text"
+          inputMode="numeric"
+          value={draft}
+          placeholder="DD/MM/YYYY"
+          aria-label="Date"
+          onFocus={() => setDraft(shown)}
+          onChange={(event) => setDraft(maskDateInput(event.target.value))}
+          onBlur={(event) => commitDraft(event.target.value)}
+        />
+        <button
+          type="button"
+          className="date-picker-icon"
+          aria-label="Open calendar"
+          aria-expanded={open}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => setOpen((current) => !current)}
+        >
+          <i className="bi bi-calendar3" aria-hidden="true"></i>
+        </button>
+      </div>
+      {open && (
+        <div className="date-calendar-dropdown">
+          <DateCalendar value={value} onChange={chooseDate} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function TimeChooser({ value, readOnly = false, onChange }) {
+  const parsed = parseTimeValue(value);
+  const hasValue = Boolean(parsed);
+  const hour12 = parsed ? parsed.hour24 % 12 || 12 : "";
+  const minute = parsed ? parsed.minute : "";
+  const period = parsed ? (parsed.hour24 >= 12 ? "PM" : "AM") : "";
+
+  const commit = (nextHour12, nextMinute, nextPeriod) => {
+    if (!nextHour12 || nextMinute === "" || !nextPeriod) return;
+    let hour24 = Number(nextHour12) % 12;
+    if (nextPeriod === "PM") hour24 += 12;
+    onChange?.(`${pad2(hour24)}:${pad2(nextMinute)}`);
+  };
+
+  return (
+    <div className={`time-chooser${hasValue ? " has-value" : ""}`}>
+      <div className="time-chooser-value">{hasValue ? formatTimeLabel(value) : "Choose a time"}</div>
+      <div className="time-chooser-controls">
+        <label>
+          Hour
+          <select
+            value={hour12}
+            disabled={readOnly}
+            tabIndex={readOnly ? -1 : 0}
+            aria-label="Hour"
+            onChange={(event) => commit(event.target.value, minute === "" ? 0 : minute, period || "AM")}
+          >
+            <option value="">--</option>
+            {Array.from({ length: 12 }, (_, index) => index + 1).map((hour) => (
+              <option key={hour} value={hour}>
+                {pad2(hour)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <span className="time-chooser-colon" aria-hidden="true">
+          :
+        </span>
+        <label>
+          Minute
+          <select
+            value={minute}
+            disabled={readOnly}
+            tabIndex={readOnly ? -1 : 0}
+            aria-label="Minute"
+            onChange={(event) => commit(hour12 || 12, event.target.value, period || "AM")}
+          >
+            <option value="">--</option>
+            {Array.from({ length: 60 }, (_, index) => index).map((item) => (
+              <option key={item} value={item}>
+                {pad2(item)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="time-chooser-period" role="group" aria-label="AM or PM">
+          {["AM", "PM"].map((item) => (
+            <button
+              type="button"
+              key={item}
+              className={period === item ? "is-active" : ""}
+              disabled={readOnly}
+              tabIndex={readOnly ? -1 : 0}
+              onClick={() => commit(hour12 || 12, minute === "" ? 0 : minute, item)}
+            >
+              {item}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function ChoiceOption({ letter, label, selected, role, onToggle }) {
@@ -238,7 +654,12 @@ function ValidationPill({ message }) {
   );
 }
 
-function FormFillView({ form, preview = false, onClose, onSubmit }) {
+function FormFillView({
+  form,
+  preview = false,
+  onClose,
+  onSubmit,
+}) {
   const pages = useMemo(() => form?.pages || [], [form]);
   const fields = getAnswerFields(form || {});
   const totalPages = pages.length;
@@ -249,8 +670,18 @@ function FormFillView({ form, preview = false, onClose, onSubmit }) {
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
+  const isPhoneScreen = usePhoneScreen();
+  const [viewMode, setViewMode] = useState(() =>
+    getIsPhoneScreen() ? "mobile" : "desktop",
+  );
+  const activeViewMode = isPhoneScreen ? "mobile" : viewMode;
 
   const visibleFields = pages[currentStep - 1]?.fields || [];
+  const renderedFields = visibleFields.filter(
+    (field) => !(isDisplayField(field) && !field.imageSrc && !preview),
+  );
+  const isSingleFieldPage = renderedFields.length === 1;
+  const isStartPage = currentStep === 1 && visibleFields.length === 0;
   const questionNumbers = useMemo(() => {
     const numbers = {};
     let nextNumber = 1;
@@ -369,11 +800,29 @@ function FormFillView({ form, preview = false, onClose, onSubmit }) {
       );
     }
 
-    if (field.type === "date" || field.type === "time" || field.type === "number" || field.type === "phone") {
+    if (field.type === "date") {
+      return (
+        <DatePicker
+          value={value ?? ""}
+          onChange={(nextValue) => updateValue(field.id, nextValue)}
+        />
+      );
+    }
+
+    if (field.type === "time") {
+      return (
+        <TimeChooser
+          value={value ?? ""}
+          onChange={(nextValue) => updateValue(field.id, nextValue)}
+        />
+      );
+    }
+
+    if (field.type === "number" || field.type === "phone") {
       return (
         <input
           className="typeform-input"
-          type={field.type === "phone" ? "tel" : field.type}
+          type={field.type === "phone" ? "tel" : "number"}
           value={value ?? ""}
           placeholder={field.placeholder || getDefaultPlaceholder(field.type)}
           onChange={(event) => updateValue(field.id, event.target.value)}
@@ -423,31 +872,29 @@ function FormFillView({ form, preview = false, onClose, onSubmit }) {
       );
     }
 
-    if (field.type === "linear_scale" || field.type === "rating") {
-      const min = field.type === "rating" ? 1 : Number(field.scaleMin) || 1;
-      const max =
-        field.type === "rating"
-          ? Number(field.ratingMax) || 5
-          : Number(field.scaleMax) || 5;
-      const options = [];
-      for (let number = min; number <= max; number += 1) options.push(String(number));
-
+    if (field.type === "rating") {
+      const { max } = getScaleBounds(field);
       return (
         <div className="scale-stack">
-          <div className="choices-stack" role="radiogroup" aria-label={field.label}>
-            {options.map((option, index) => (
-              <ChoiceOption
-                key={`${field.id}-${option}`}
-                letter={getOptionLetter(index)}
-                label={option}
-                role="radio"
-                selected={String(value) === option}
-                onToggle={() =>
-                  updateValue(field.id, String(value) === option ? "" : option)
-                }
-              />
-            ))}
-          </div>
+          <RatingStars
+            max={max}
+            value={value}
+            onChange={(nextValue) => updateValue(field.id, nextValue)}
+          />
+        </div>
+      );
+    }
+
+    if (field.type === "linear_scale") {
+      const { min, max } = getScaleBounds(field);
+      return (
+        <div className="scale-stack">
+          <ScaleSlider
+            min={min}
+            max={max}
+            value={value}
+            onChange={(nextValue) => updateValue(field.id, nextValue)}
+          />
         </div>
       );
     }
@@ -485,7 +932,7 @@ function FormFillView({ form, preview = false, onClose, onSubmit }) {
               <span className="dropzone-icon" aria-hidden="true">
                 <i className="bi bi-cloud-arrow-up"></i>
               </span>
-              <span className="dropzone-title">
+              <span>
                 <strong>Choose file</strong> or drag here
               </span>
               <span className="dropzone-subtitle">
@@ -581,44 +1028,52 @@ function FormFillView({ form, preview = false, onClose, onSubmit }) {
     }
 
     return (
-      <div className="question-step is-page-stack">
-        <div className="page-form-header">
-          <h1 className="page-form-title">{form.title}</h1>
-          {form.description && (
-            <p className="page-form-description">{form.description}</p>
-          )}
-        </div>
-        <div className="page-field-list">
-          {visibleFields.map((field) => {
-            if (isDisplayField(field) && !field.imageSrc && !preview) return null;
-            return (
-              <div className="page-field-block" key={field.id}>
-                <div className="question-header">
-                  {questionNumbers[field.id] && (
-                    <span className="question-number-badge" aria-hidden="true">
-                      {questionNumbers[field.id]}
-                    </span>
-                  )}
-                  <div className="question-heading-group">
-                    {field.label && (
-                      <h2 className="question-title">
-                        {field.label}
-                        {field.required && !isDisplayField(field) && (
-                          <span className="required-mark"> *</span>
-                        )}
-                      </h2>
+      <div
+        className={`question-step is-page-stack${
+          isSingleFieldPage ? " is-single-field" : ""
+        }${isStartPage ? " is-start-page" : ""}`}
+      >
+        {currentStep === 1 && (
+          <div className="page-form-header">
+            <h1 className="page-form-title">{form.title}</h1>
+            {form.description && (
+              <p className="page-form-description">{form.description}</p>
+            )}
+          </div>
+        )}
+        {!isStartPage && (
+          <div className="page-field-list">
+            {visibleFields.map((field) => {
+              if (isDisplayField(field) && !field.imageSrc && !preview) return null;
+              return (
+                <div className="page-field-block" key={field.id}>
+                  <div className="question-header">
+                    {questionNumbers[field.id] && (
+                      <span className="question-number-badge" aria-hidden="true">
+                        {questionNumbers[field.id]}
+                      </span>
                     )}
-                    {field.helpText && (
-                      <p className="question-description">{field.helpText}</p>
-                    )}
+                    <div className="question-heading-group">
+                      {field.label && (
+                        <h2 className="question-title">
+                          {field.label}
+                          {field.required && !isDisplayField(field) && (
+                            <span className="required-mark"> *</span>
+                          )}
+                        </h2>
+                      )}
+                      {field.helpText && (
+                        <p className="question-description">{field.helpText}</p>
+                      )}
+                    </div>
                   </div>
+                  <div className="question-body">{renderQuestionBody(field)}</div>
                 </div>
-                <div className="question-body">{renderQuestionBody(field)}</div>
-              </div>
-            );
-          })}
-          <ValidationPill message={error} />
-        </div>
+              );
+            })}
+            <ValidationPill message={error} />
+          </div>
+        )}
         {submitError && (
           <div className="submit-error-banner" role="alert">
             <i className="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
@@ -627,14 +1082,25 @@ function FormFillView({ form, preview = false, onClose, onSubmit }) {
         )}
         <div className="question-actions-bar">
           {currentStep > 1 && (
-            <button
-              type="button"
-              className="hero-register-btn is-secondary"
-              onClick={goPrev}
-              disabled={isSubmitting}
-            >
-              Back
-            </button>
+            <>
+              <button
+                type="button"
+                className="hero-register-btn is-secondary desktop-back-button"
+                onClick={goPrev}
+                disabled={isSubmitting}
+              >
+                Back
+              </button>
+              <button
+                type="button"
+                className="mobile-back-button"
+                onClick={goPrev}
+                disabled={isSubmitting}
+                aria-label="Previous page"
+              >
+                <i className="bi bi-chevron-up" aria-hidden="true"></i>
+              </button>
+            </>
           )}
           <button
             type="button"
@@ -642,7 +1108,7 @@ function FormFillView({ form, preview = false, onClose, onSubmit }) {
             onClick={isLastPage ? handleSubmit : goNext}
             disabled={isSubmitting}
           >
-            {isLastPage ? (
+            {isLastPage && !isStartPage ? (
               isSubmitting ? (
                 "Submitting..."
               ) : (
@@ -653,7 +1119,7 @@ function FormFillView({ form, preview = false, onClose, onSubmit }) {
               )
             ) : (
               <>
-                <span>OK</span>
+                <span>{isStartPage ? "Start" : "OK"}</span>
                 <i className="bi bi-arrow-right ok-arrow" aria-hidden="true"></i>
               </>
             )}
@@ -664,11 +1130,22 @@ function FormFillView({ form, preview = false, onClose, onSubmit }) {
   };
 
   return (
-    <div className="public-form-page">
+    <div
+      className={`public-form-page${
+        preview && activeViewMode === "mobile" ? " is-mobile-view" : ""
+      }`}
+    >
       {preview && (
-        <button type="button" className="preview-close-btn" onClick={onClose}>
-          Close preview
-        </button>
+        <>
+          <button type="button" className="preview-close-btn" onClick={onClose}>
+            Close preview
+          </button>
+          {!isPhoneScreen && (
+            <div className="preview-view-toggle">
+              <ViewModeToggle value={viewMode} onChange={setViewMode} />
+            </div>
+          )}
+        </>
       )}
 
       {!preview && (
@@ -908,24 +1385,19 @@ function CanvasFieldBody({ field, selected, onChange, onSelect, onImageError }) 
   }
 
   if (field.type === "rating" || field.type === "linear_scale") {
-    const min = field.type === "rating" ? 1 : Number(field.scaleMin) || 1;
-    const max =
-      field.type === "rating" ? Number(field.ratingMax) || 5 : Number(field.scaleMax) || 5;
-    const options = [];
-    for (let number = min; number <= max; number += 1) options.push(String(number));
+    const { min, max } = getScaleBounds(field);
 
     return (
       <div className="scale-stack">
-        <div className="choices-stack">
-          {options.map((option, index) => (
-            <div className="typeform-choice-option" key={`${field.id}-${option}`}>
-              <span className="choice-key-badge" aria-hidden="true">
-                {getOptionLetter(index)}
-              </span>
-              <span className="choice-label-text">{option}</span>
-            </div>
-          ))}
-        </div>
+        {field.type === "rating" ? (
+          <div className="builder-answer-preview">
+            <RatingStars max={max} value="" readOnly />
+          </div>
+        ) : (
+          <div className="builder-answer-preview">
+            <ScaleSlider min={min} max={max} value="" readOnly />
+          </div>
+        )}
         {field.type === "rating" && (
           <label className="builder-inline-setting">
             Maximum rating
@@ -972,7 +1444,7 @@ function CanvasFieldBody({ field, selected, onChange, onSelect, onImageError }) 
           <span className="dropzone-icon" aria-hidden="true">
             <i className="bi bi-cloud-arrow-up"></i>
           </span>
-          <span className="dropzone-title">
+          <span>
             <strong>Choose file</strong> or drag here
           </span>
           <span className="dropzone-subtitle">
@@ -995,14 +1467,31 @@ function CanvasFieldBody({ field, selected, onChange, onSelect, onImageError }) 
     return <CanvasPreviewInput field={field} multiline />;
   }
 
-  if (field.type === "date" || field.type === "time") {
+  if (field.type === "date") {
     return (
-      <input
-        className="typeform-input builder-answer-preview"
-        type={field.type}
-        readOnly
-        tabIndex={-1}
-      />
+      <div className="date-picker-field builder-answer-preview">
+        <div className="date-picker-control">
+          <input
+            className="date-picker-input"
+            type="text"
+            value=""
+            placeholder="DD/MM/YYYY"
+            readOnly
+            tabIndex={-1}
+          />
+          <span className="date-picker-icon" aria-hidden="true">
+            <i className="bi bi-calendar3"></i>
+          </span>
+        </div>
+      </div>
+    );
+  }
+
+  if (field.type === "time") {
+    return (
+      <div className="builder-answer-preview">
+        <TimeChooser value="" readOnly />
+      </div>
     );
   }
 
@@ -1112,6 +1601,8 @@ function FormBuilder({ formId, onClose, onPublished }) {
   const [selectedFieldId, setSelectedFieldId] = useState("");
   const [fieldSearch, setFieldSearch] = useState("");
   const [previewOpen, setPreviewOpen] = useState(false);
+  const isPhoneScreen = usePhoneScreen();
+  const activeViewMode = isPhoneScreen ? "mobile" : "desktop";
   const [loading, setLoading] = useState(isEdit);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -1178,11 +1669,17 @@ function FormBuilder({ formId, onClose, onPublished }) {
     }));
     const filledPages = normalizedPages.filter((page) => page.fields.length > 0);
     const nextTitle = getEditableFormTitle(title);
+    const previewPages =
+      filledPages.length > 0
+        ? normalizedPages.filter(
+            (page, index) => index === 0 || page.fields.length > 0,
+          )
+        : normalizedPages;
 
     return {
       title: nextTitle || (fallbackTitle ? DEFAULT_FORM_TITLE : ""),
       description: description.trim(),
-      pages: filledPages.length > 0 ? filledPages : normalizedPages,
+      pages: previewPages,
     };
   };
 
@@ -1281,7 +1778,20 @@ function FormBuilder({ formId, onClose, onPublished }) {
 
   return (
     <div className="form-builder-shell">
-      {error && <div className="form-builder-error">{error}</div>}
+      {error && (
+        <div className="form-builder-error" role="alert">
+          <i className="bi bi-exclamation-circle" aria-hidden="true"></i>
+          <span>{error}</span>
+          <button
+            type="button"
+            className="form-builder-error-close"
+            aria-label="Dismiss"
+            onClick={() => setError("")}
+          >
+            <i className="bi bi-x"></i>
+          </button>
+        </div>
+      )}
 
       <div className="form-builder-layout">
         <aside className="form-builder-sidebar">
@@ -1371,34 +1881,42 @@ function FormBuilder({ formId, onClose, onPublished }) {
 
           <div className="builder-canvas-card">
             <div
-              className="public-form-page is-builder-canvas"
+              className={`public-form-page is-builder-canvas${
+                activeViewMode === "mobile" ? " is-mobile-view" : ""
+              }`}
               onClick={() => setSelectedFieldId("")}
             >
-              <div className="question-step is-page-stack">
-                <div
-                  className="page-form-header"
-                  onClick={(event) => event.stopPropagation()}
-                >
-                  <CanvasInlineEdit
-                    value={getEditableFormTitle(title)}
-                    placeholder={FORM_TITLE_PLACEHOLDER}
-                    className="page-form-title builder-canvas-heading"
-                    displayClassName="page-form-title"
-                    selected
-                    onChange={setTitle}
-                  />
-                  <CanvasInlineEdit
-                    value={description}
-                    placeholder="Form description"
-                    className="page-form-description builder-canvas-help"
-                    displayClassName="page-form-description"
-                    selected
-                    onChange={setDescription}
-                  />
-                </div>
+              <div
+                className={`question-step is-page-stack${
+                  activePage.fields.length === 1 ? " is-single-field" : ""
+                }`}
+              >
+                {activePageIndex === 0 && (
+                  <div
+                    className="page-form-header"
+                    onClick={(event) => event.stopPropagation()}
+                  >
+                    <CanvasInlineEdit
+                      value={getEditableFormTitle(title)}
+                      placeholder={FORM_TITLE_PLACEHOLDER}
+                      className="page-form-title builder-canvas-heading"
+                      displayClassName="page-form-title"
+                      selected
+                      onChange={setTitle}
+                    />
+                    <CanvasInlineEdit
+                      value={description}
+                      placeholder="Form description"
+                      className="page-form-description builder-canvas-help"
+                      displayClassName="page-form-description"
+                      selected
+                      onChange={setDescription}
+                    />
+                  </div>
+                )}
                 {activePage.fields.length === 0 ? (
                   <div className="builder-empty-canvas">
-                    <p>This page is blank. Add a field from the left to show it here.</p>
+                    <p>This page is blank. Add a field to show it here.</p>
                   </div>
                 ) : (
                   <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
@@ -1472,7 +1990,7 @@ function FormBuilder({ formId, onClose, onPublished }) {
   );
 }
 
-function FormShareModal({ form, onClose }) {
+function FormShareModal({ form, onClose, heading = "Form published" }) {
   const publicUrl = getPublicFormUrl(form);
   const [qrSrc, setQrSrc] = useState("");
   const [copied, setCopied] = useState(false);
@@ -1525,12 +2043,12 @@ function FormShareModal({ form, onClose }) {
   return (
     <div className="add-user-overlay" onMouseDown={onClose}>
       <div
-        className="add-user-modal is-medium form-share-modal"
+        className="add-user-modal is-medium"
         onMouseDown={(event) => event.stopPropagation()}
       >
         <div className="add-user-header">
           <div>
-            <h2>Form published</h2>
+            <h2>{heading}</h2>
             <p>{form.title || DEFAULT_FORM_TITLE}</p>
           </div>
           <button type="button" className="add-user-close" onClick={onClose}>
@@ -1667,6 +2185,7 @@ export default function CreateForms() {
   const [isBuilderOpen, setIsBuilderOpen] = useState(false);
   const [formIdToEdit, setFormIdToEdit] = useState(null);
   const [shareForm, setShareForm] = useState(null);
+  const [qrForm, setQrForm] = useState(null);
   const [viewForm, setViewForm] = useState(null);
   const [formToDelete, setFormToDelete] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -1805,7 +2324,7 @@ export default function CreateForms() {
   };
 
   return (
-    <>
+    <div className="create-forms-screen">
       <PageTitle
         title="Create Forms"
         description="Create custom forms and review the forms already created."
@@ -1883,28 +2402,43 @@ export default function CreateForms() {
           className="users-table-card"
           rows={visibleForms.map((form) => {
             const publicUrl = getPublicFormUrl(form);
+            const isPublished = Boolean(form.published && publicUrl);
             return [
               form.title || DEFAULT_FORM_TITLE,
               formatDateTime(form.createdAt),
-              form.published && publicUrl ? (
-                <div key={`link-${form.id}`} className="form-public-link-cell">
-                  <span className="form-public-link">{publicUrl}</span>
-                  <button
-                    type="button"
-                    className="action-icon"
-                    title={copiedFormId === form.id ? "Copied" : "Copy link"}
-                    onClick={() => handleCopyLink(form)}
-                  >
-                    <i
-                      className={`bi ${
-                        copiedFormId === form.id ? "bi-check2" : "bi-copy"
-                      }`}
-                    ></i>
-                  </button>
-                </div>
-              ) : (
-                "Draft"
-              ),
+              <div key={`link-${form.id}`} className="form-public-link-cell">
+                <span className={`form-public-link${isPublished ? "" : " is-draft"}`}>
+                  {isPublished ? publicUrl : "Draft"}
+                </span>
+                <button
+                  type="button"
+                  className={`action-icon${isPublished ? "" : " is-unavailable"}`}
+                  title={
+                    isPublished
+                      ? copiedFormId === form.id
+                        ? "Copied"
+                        : "Copy link"
+                      : "Available after publish"
+                  }
+                  disabled={!isPublished}
+                  onClick={() => handleCopyLink(form)}
+                >
+                  <i
+                    className={`bi ${
+                      copiedFormId === form.id ? "bi-check2" : "bi-copy"
+                    }`}
+                  ></i>
+                </button>
+                <button
+                  type="button"
+                  className={`action-icon${isPublished ? "" : " is-unavailable"}`}
+                  title={isPublished ? "View QR" : "Available after publish"}
+                  disabled={!isPublished}
+                  onClick={() => setQrForm(form)}
+                >
+                  <i className="bi bi-qr-code"></i>
+                </button>
+              </div>,
               <div key={`actions-${form.id}`} className="action-buttons">
                 <button
                   type="button"
@@ -1914,16 +2448,15 @@ export default function CreateForms() {
                 >
                   <i className="bi bi-eye"></i>
                 </button>
-                {form.published && (
-                  <button
-                    type="button"
-                    className="action-icon"
-                    title="Download QR"
-                    onClick={() => handleDownloadQr(form)}
-                  >
-                    <i className="bi bi-download"></i>
-                  </button>
-                )}
+                <button
+                  type="button"
+                  className={`action-icon${isPublished ? "" : " is-unavailable"}`}
+                  title={isPublished ? "Download QR" : "Available after publish"}
+                  disabled={!isPublished}
+                  onClick={() => handleDownloadQr(form)}
+                >
+                  <i className="bi bi-download"></i>
+                </button>
                 <button
                   type="button"
                   className="action-icon"
@@ -1972,6 +2505,14 @@ export default function CreateForms() {
         <FormShareModal
           form={shareForm}
           onClose={() => setShareForm(null)}
+        />
+      )}
+
+      {qrForm && (
+        <FormShareModal
+          form={qrForm}
+          heading="Form QR"
+          onClose={() => setQrForm(null)}
         />
       )}
 
@@ -2038,6 +2579,6 @@ export default function CreateForms() {
           </div>
         </div>
       )}
-    </>
+    </div>
   );
 }
