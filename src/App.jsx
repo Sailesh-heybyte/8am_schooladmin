@@ -16,6 +16,8 @@ import Announcements from "./screens/Announcements/index.jsx";
 import Complaints from "./screens/Complaints/index.jsx";
 import NotFound from "./components/NotFound.jsx";
 import LiveTracking from "./screens/LiveTracking/index.jsx";
+import CreateForms from "./screens/CreateForms/index.jsx";
+import PublicForm from "./screens/CreateForms/PublicForm.jsx";
 
 const Placeholder = ({ name }) => <p>{name} screen coming soon.</p>;
 
@@ -30,6 +32,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route path="/f/:publicId" element={<PublicForm />} />
         <Route
           path="/login"
           element={
@@ -72,6 +75,11 @@ export default function App() {
           <Route path="/trips" element={<Trips />} />
           <Route path="/announcements" element={<Announcements />} />
           <Route path="/complaints" element={<Complaints />} />
+          <Route path="/create-forms" element={<CreateForms />} />
+          <Route
+            path="/form-responses"
+            element={<Placeholder name="Form Responses" />}
+          />
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="*" element={<NotFound />} />
         </Route>

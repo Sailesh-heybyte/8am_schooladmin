@@ -36,6 +36,18 @@ const menuItems = [
     label: "Buses",
   },
   {
+    id: "create-forms",
+    path: "/create-forms",
+    icon: <i className="bi bi-plus-square"></i>,
+    label: "Create Forms",
+  },
+  {
+    id: "form-responses",
+    path: "/form-responses",
+    icon: <i className="bi bi-inbox"></i>,
+    label: "Form Responses",
+  },
+  {
     id: "drivers",
     path: "/drivers",
     icon: <i className="bi bi-person-badge"></i>,
@@ -91,21 +103,44 @@ const menuItems = [
   },
 ];
 
-const transportItemIds = new Set([
-  "buses",
-  "drivers",
-  "parents",
-  "students",
-  "stops",
-  "routes",
-  "trips",
-  "live-tracking",
-]);
+const sidebarGroups = [
+  {
+    id: "transport",
+    label: "Transport",
+    icon: <i className="bi bi-bus-front"></i>,
+    itemIds: new Set([
+      "buses",
+      "drivers",
+      "parents",
+      "students",
+      "stops",
+      "routes",
+      "trips",
+      "live-tracking",
+    ]),
+  },
+  {
+    id: "custom-forms",
+    label: "Custom Forms",
+    icon: <i className="bi bi-ui-checks"></i>,
+    itemIds: new Set(["create-forms", "form-responses"]),
+  },
+];
 
-const transportItems = menuItems.filter((item) => transportItemIds.has(item.id));
+function getGroupForItem(itemId) {
+  return sidebarGroups.find((group) => group.itemIds.has(itemId));
+}
 
-function isTransportPath(pathname) {
-  return transportItems.some((item) => item.path === pathname);
+function getGroupForPath(pathname) {
+  return sidebarGroups.find((group) =>
+    menuItems.some(
+      (item) => group.itemIds.has(item.id) && item.path === pathname,
+    ),
+  );
+}
+
+function getGroupItems(group) {
+  return menuItems.filter((item) => group.itemIds.has(item.id));
 }
 
 function SidebarLink({ item, sidebarOpen, subitem = false }) {
@@ -127,9 +162,10 @@ function SchoolAdmin({ onLogout }) {
   const navigate = useNavigate();
 
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [transportOpen, setTransportOpen] = useState(() =>
-    isTransportPath(location.pathname),
-  );
+  const [openGroups, setOpenGroups] = useState(() => {
+    const group = getGroupForPath(location.pathname);
+    return group ? { [group.id]: true } : {};
+  });
   const [prevPathname, setPrevPathname] = useState(location.pathname);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
@@ -142,8 +178,9 @@ function SchoolAdmin({ onLogout }) {
 
   if (location.pathname !== prevPathname) {
     setPrevPathname(location.pathname);
-    if (isTransportPath(location.pathname)) {
-      setTransportOpen(true);
+    const group = getGroupForPath(location.pathname);
+    if (group) {
+      setOpenGroups((prev) => ({ ...prev, [group.id]: true }));
     }
   }
 
@@ -250,57 +287,67 @@ function SchoolAdmin({ onLogout }) {
 
         <nav className="sidebar-menu">
           {menuItems.map((item) => {
-            if (transportItemIds.has(item.id)) {
-              if (item.id !== transportItems[0].id) return null;
+            const group = getGroupForItem(item.id);
+
+            if (group) {
+              const groupItems = getGroupItems(group);
+              if (item.id !== groupItems[0].id) return null;
+
+              const groupOpen = Boolean(openGroups[group.id]);
+              const hasActiveChild = groupItems.some(
+                (groupItem) => groupItem.path === location.pathname,
+              );
 
               return (
                 <div
-                  key="transport"
-                  className={`menu-group ${transportOpen ? "open" : ""}`}
+                  key={group.id}
+                  className={`menu-group ${groupOpen ? "open" : ""}`}
                 >
                   <button
                     type="button"
                     className={`menu-item menu-group-toggle ${
-                      isTransportPath(location.pathname)
-                        ? "has-active-child"
-                        : ""
+                      hasActiveChild ? "has-active-child" : ""
                     }`}
-                    aria-expanded={sidebarOpen && transportOpen}
+                    aria-expanded={sidebarOpen && groupOpen}
                     aria-label={
-                      transportOpen
-                        ? "Hide Transport pages"
-                        : "Show Transport pages"
+                      groupOpen
+                        ? `Hide ${group.label} pages`
+                        : `Show ${group.label} pages`
                     }
                     onClick={() => {
                       if (!sidebarOpen) {
                         setSidebarOpen(true);
-                        setTransportOpen(true);
+                        setOpenGroups((prev) => ({
+                          ...prev,
+                          [group.id]: true,
+                        }));
                         return;
                       }
-                      setTransportOpen((open) => !open);
+                      setOpenGroups((prev) => ({
+                        ...prev,
+                        [group.id]: !prev[group.id],
+                      }));
                     }}
                   >
-                    <span className="menu-icon">
-                      <i className="bi bi-bus-front"></i>
-                    </span>
-                    {sidebarOpen && <span>Transport</span>}
+                    <span className="menu-icon">{group.icon}</span>
+                    {sidebarOpen && <span>{group.label}</span>}
                     {sidebarOpen && (
                       <span className="menu-group-arrow" aria-hidden="true">
                         <i
                           className={`bi bi-chevron-${
-                            transportOpen ? "down" : "right"
+                            groupOpen ? "down" : "right"
                           }`}
                         ></i>
                       </span>
                     )}
                   </button>
 
-                  {sidebarOpen && transportOpen && (
+                  {sidebarOpen && groupOpen && (
                     <div className="menu-submenu">
-                      {transportItems.map((transportItem) => (
+                      {groupItems.map((groupItem) => (
                         <SidebarLink
-                          key={transportItem.id}
-                          item={transportItem}
+                          key={groupItem.id}
+                          item={groupItem}
                           sidebarOpen={sidebarOpen}
                           subitem
                         />
