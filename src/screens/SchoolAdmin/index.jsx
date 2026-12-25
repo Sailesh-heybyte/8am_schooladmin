@@ -271,8 +271,8 @@ function SchoolAdmin({ onLogout }) {
   }
 
   return (
-    <div className="admin-app">
-      <aside className={`sidebar ${sidebarOpen ? "open" : "closed"}`}>
+    <div className={`admin-app ${sidebarOpen ? "sidebar-open" : "sidebar-closed"}`}>
+      <header className="topbar">
         <div className="brand">
           {sidebarOpen ? (
             <div className="brand-expanded">
@@ -284,7 +284,22 @@ function SchoolAdmin({ onLogout }) {
             </div>
           )}
         </div>
+        <div className="topbar-left">
+          <button
+            className="sidebar-toggle"
+            onClick={() => setSidebarOpen((value) => !value)}
+          >
+            <i className="bi bi-list"></i>
+          </button>
+          <div>
+            <h1>{activeMenu?.label}</h1>
+            <p>8AM school transport platform</p>
+          </div>
+        </div>
+      </header>
 
+      <div className="admin-body">
+      <aside className={`sidebar ${sidebarOpen ? "open" : "closed"}`}>
         <nav className="sidebar-menu">
           {menuItems.map((item) => {
             const group = getGroupForItem(item.id);
@@ -441,21 +456,6 @@ function SchoolAdmin({ onLogout }) {
       </aside>
 
       <main className="main-content">
-        <header className="topbar">
-          <div className="topbar-left">
-            <button
-              className="sidebar-toggle"
-              onClick={() => setSidebarOpen((value) => !value)}
-            >
-              <i className="bi bi-list"></i>
-            </button>
-            <div>
-              <h1>{activeMenu?.label}</h1>
-              <p>8AM school transport platform</p>
-            </div>
-          </div>
-        </header>
-
         <section className="page-content">
           <BranchesProvider schoolId={me?.school_id}>
             <ErrorBoundary key={location.pathname}>
@@ -464,6 +464,7 @@ function SchoolAdmin({ onLogout }) {
           </BranchesProvider>
         </section>
       </main>
+      </div>
 
       <ProfileModal
         isOpen={isProfileModalOpen}

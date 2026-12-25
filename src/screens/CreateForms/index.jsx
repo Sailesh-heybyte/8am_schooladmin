@@ -140,200 +140,6 @@ function FormImage({ field, resizable = false, onResize }) {
   );
 }
 
-function formatWelcomeDate(value) {
-  const raw = String(value || "").trim();
-  if (!raw) return "";
-  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
-    const date = new Date(`${raw}T00:00:00`);
-    if (!Number.isNaN(date.getTime())) {
-      return date.toLocaleDateString("en-IN", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      });
-    }
-  }
-  return raw;
-}
-
-function formatClock(value) {
-  const raw = String(value || "").trim();
-  const match = raw.match(/^(\d{1,2}):(\d{2})$/);
-  if (!match) return raw;
-  const hours = Number(match[1]);
-  const minutes = match[2];
-  const suffix = hours >= 12 ? "PM" : "AM";
-  return `${hours % 12 || 12}:${minutes} ${suffix}`;
-}
-
-function formatWelcomeTime(start, end) {
-  const cleanStart = formatClock(start);
-  const cleanEnd = formatClock(end);
-  if (cleanStart && cleanEnd) return `${cleanStart} – ${cleanEnd}`;
-  return cleanStart || cleanEnd;
-}
-
-function getWelcomeImage(form) {
-  if (form?.coverImage) return form.coverImage;
-  const imageField = (form?.pages || [])
-    .flatMap((page) => page.fields || [])
-    .find((field) => field.type === "image" && field.imageSrc);
-  return imageField?.imageSrc || "";
-}
-
-function FormWelcome({
-  form,
-  editable = false,
-  onChange,
-  onImageError,
-  onStart,
-}) {
-  const imageSrc = getWelcomeImage(form);
-  const dateLabel = formatWelcomeDate(form?.eventDate);
-  const timeLabel = formatWelcomeTime(form?.eventTime, form?.eventTimeEnd);
-  const placeLabel = String(form?.eventPlace || "").trim();
-  const description = String(form?.description || "").trim();
-  const showMeta = Boolean(dateLabel || timeLabel || placeLabel || editable);
-  const showBlocks = Boolean(description || showMeta);
-
-  return (
-    <div className="welcome-hero">
-      <div className="hero-shell">
-        {(imageSrc || editable) && (
-          <div className={`hero-logo-wrap${imageSrc ? "" : " is-empty"}`}>
-            {imageSrc ? (
-              <img src={imageSrc} alt={form?.title || "Form image"} className="hero-logo-img" />
-            ) : (
-              <span className="hero-image-empty">Add image</span>
-            )}
-            {editable && (
-              <label className="hero-image-upload">
-                {imageSrc ? "Replace image" : "Upload image"}
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={async (event) => {
-                    const file = event.target.files?.[0];
-                    event.target.value = "";
-                    if (!file) return;
-                    try {
-                      const coverImage = await readFormImage(file);
-                      onChange?.({ coverImage });
-                    } catch (err) {
-                      onImageError?.(err.message);
-                    }
-                  }}
-                />
-              </label>
-            )}
-          </div>
-        )}
-
-        <div className="hero-copy">
-          {editable ? (
-            <input
-              className="hero-title builder-welcome-input"
-              value={form?.title || ""}
-              onChange={(event) => onChange?.({ title: event.target.value })}
-              placeholder="Form title"
-            />
-          ) : (
-            <h1 className="hero-title">{String(form?.title || "").trim()}</h1>
-          )}
-        </div>
-
-        {showBlocks && (
-          <div className="hero-blocks">
-            {editable ? (
-              <textarea
-                className="hero-block-description builder-welcome-input"
-                value={form?.description || ""}
-                onChange={(event) => onChange?.({ description: event.target.value })}
-                placeholder="Form description"
-                rows={2}
-              />
-            ) : (
-              description && <p className="hero-block-description">{description}</p>
-            )}
-
-            {showMeta && (
-              <div className="hero-meta-row">
-                {editable ? (
-                  <>
-                    <label className="hero-block-meta">
-                      <i className="bi bi-calendar3" aria-hidden="true"></i>
-                      <input
-                        type="date"
-                        value={form?.eventDate || ""}
-                        onChange={(event) => onChange?.({ eventDate: event.target.value })}
-                      />
-                    </label>
-                    <label className="hero-block-meta">
-                      <i className="bi bi-clock" aria-hidden="true"></i>
-                      <input
-                        type="time"
-                        value={form?.eventTime || ""}
-                        onChange={(event) => onChange?.({ eventTime: event.target.value })}
-                      />
-                      <span>–</span>
-                      <input
-                        type="time"
-                        value={form?.eventTimeEnd || ""}
-                        onChange={(event) => onChange?.({ eventTimeEnd: event.target.value })}
-                      />
-                    </label>
-                    <label className="hero-block-meta">
-                      <i className="bi bi-geo-alt-fill" aria-hidden="true"></i>
-                      <input
-                        type="text"
-                        value={form?.eventPlace || ""}
-                        onChange={(event) => onChange?.({ eventPlace: event.target.value })}
-                        placeholder="Place"
-                      />
-                    </label>
-                  </>
-                ) : (
-                  <>
-                    {dateLabel && (
-                      <div className="hero-block-meta">
-                        <i className="bi bi-calendar3" aria-hidden="true"></i>
-                        <span>{dateLabel}</span>
-                      </div>
-                    )}
-                    {timeLabel && (
-                      <div className="hero-block-meta">
-                        <i className="bi bi-clock" aria-hidden="true"></i>
-                        <span>{timeLabel}</span>
-                      </div>
-                    )}
-                    {placeLabel && (
-                      <div className="hero-block-meta">
-                        <i className="bi bi-geo-alt-fill" aria-hidden="true"></i>
-                        <span>{placeLabel}</span>
-                      </div>
-                    )}
-                  </>
-                )}
-              </div>
-            )}
-          </div>
-        )}
-
-        <div className="hero-cta-wrap">
-          <button
-            type="button"
-            className="hero-register-btn"
-            onClick={onStart}
-          >
-            <span>Start</span>
-            <i className="bi bi-arrow-right hero-btn-arrow" aria-hidden="true"></i>
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 const FILL_CHOICE_TYPES = new Set(["multiple_choice", "dropdown"]);
 
 function buildInitialValues(fields) {
@@ -427,14 +233,14 @@ function FormFillView({ form, preview = false, onClose, onSubmit }) {
   const fields = getAnswerFields(form || {});
   const totalPages = pages.length;
   const isSinglePage = totalPages <= 1;
-  const [currentStep, setCurrentStep] = useState(0);
+  const [currentStep, setCurrentStep] = useState(1);
   const [direction, setDirection] = useState("forward");
   const [values, setValues] = useState(() => buildInitialValues(fields));
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
 
-  const visibleFields = pages[Math.max(currentStep - 1, 0)]?.fields || [];
+  const visibleFields = pages[currentStep - 1]?.fields || [];
   const questionNumbers = useMemo(() => {
     const numbers = {};
     let nextNumber = 1;
@@ -475,11 +281,11 @@ function FormFillView({ form, preview = false, onClose, onSubmit }) {
   };
 
   const goPrev = () => {
-    if (currentStep <= 0) return;
+    if (currentStep <= 1) return;
     setError("");
     setSubmitError("");
     setDirection("backward");
-    setCurrentStep((prev) => Math.max(prev - 1, 0));
+    setCurrentStep((prev) => Math.max(prev - 1, 1));
   };
 
   const handleSubmit = async () => {
@@ -517,7 +323,7 @@ function FormFillView({ form, preview = false, onClose, onSubmit }) {
     setError("");
     setSubmitError("");
     setDirection("backward");
-    setCurrentStep(0);
+    setCurrentStep(1);
   };
 
   const progressValue = useMemo(() => {
@@ -715,18 +521,6 @@ function FormFillView({ form, preview = false, onClose, onSubmit }) {
   };
 
   const renderContent = () => {
-    if (currentStep === 0) {
-      return (
-        <FormWelcome
-          form={form}
-          onStart={() => {
-            setDirection("forward");
-            setCurrentStep(1);
-          }}
-        />
-      );
-    }
-
     if (currentStep > totalPages) {
       const summaryRows = fields
         .map((field) => ({
@@ -778,6 +572,12 @@ function FormFillView({ form, preview = false, onClose, onSubmit }) {
 
     return (
       <div className="question-step is-page-stack">
+        <div className="page-form-header">
+          <h1 className="page-form-title">{form.title}</h1>
+          {form.description && (
+            <p className="page-form-description">{form.description}</p>
+          )}
+        </div>
         <div className="page-field-list">
           {visibleFields.map((field) => {
             if (isDisplayField(field) && !field.imageSrc && !preview) return null;
@@ -816,14 +616,16 @@ function FormFillView({ form, preview = false, onClose, onSubmit }) {
           </div>
         )}
         <div className="question-actions-bar">
-          <button
-            type="button"
-            className="hero-register-btn is-secondary"
-            onClick={goPrev}
-            disabled={isSubmitting}
-          >
-            Back
-          </button>
+          {currentStep > 1 && (
+            <button
+              type="button"
+              className="hero-register-btn is-secondary"
+              onClick={goPrev}
+              disabled={isSubmitting}
+            >
+              Back
+            </button>
+          )}
           <button
             type="button"
             className="hero-register-btn"
@@ -852,17 +654,17 @@ function FormFillView({ form, preview = false, onClose, onSubmit }) {
   };
 
   return (
-    <div className="public-form-page">
-      <header className="site-brand-bar">
-        <img src={logoMark} alt="" className="site-brand-logo" />
-        <span>8AM</span>
-      </header>
-
+    <div className={`public-form-page${preview ? " is-preview" : ""}`}>
       {preview && (
         <button type="button" className="preview-close-btn" onClick={onClose}>
           Close preview
         </button>
       )}
+
+      <header className="site-brand-bar">
+        <img src={logoMark} alt="" className="site-brand-logo" />
+        <span>8AM</span>
+      </header>
 
       {isQuestion && !isSinglePage && (
         <div className="form-progress-header">
@@ -884,14 +686,8 @@ function FormFillView({ form, preview = false, onClose, onSubmit }) {
         </div>
       )}
 
-      <main
-        className={`typeform-stage${currentStep === 0 ? " is-welcome-stage" : ""}`}
-        aria-live="polite"
-      >
-        <div
-          key={currentStep}
-          className={`step-viewport${currentStep === 0 ? " is-welcome-viewport" : ""} ${transitionClass}`}
-        >
+      <main className="typeform-stage" aria-live="polite">
+        <div key={currentStep} className={`step-viewport ${transitionClass}`}>
           {renderContent()}
         </div>
       </main>
@@ -905,7 +701,144 @@ function stopCardClick(event) {
   event.stopPropagation();
 }
 
-function CanvasFieldBody({ field, selected, onChange, onImageError }) {
+function CanvasInlineEdit({
+  value,
+  placeholder,
+  className,
+  selected,
+  displayClassName,
+  requiredMark = false,
+  onChange,
+}) {
+  const [editing, setEditing] = useState(false);
+
+  useEffect(() => {
+    if (!selected) setEditing(false);
+  }, [selected]);
+
+  if (!editing) {
+    if (!value && !selected) return null;
+    return (
+      <div
+        className={displayClassName}
+        onClick={(event) => {
+          stopCardClick(event);
+          setEditing(true);
+        }}
+      >
+        {value || placeholder}
+        {requiredMark && value ? <span className="required-mark"> *</span> : null}
+      </div>
+    );
+  }
+
+  return (
+    <input
+      autoFocus
+      className={className}
+      value={value}
+      onClick={stopCardClick}
+      onChange={(event) => onChange(event.target.value)}
+      onBlur={() => setEditing(false)}
+      placeholder={placeholder}
+    />
+  );
+}
+
+function CanvasPreviewInput({
+  field,
+  selected,
+  onChange,
+  onSelect,
+  multiline = false,
+}) {
+  const [editing, setEditing] = useState(false);
+  const inputRef = useRef(null);
+  const previewPlaceholder = field.placeholder || getDefaultPlaceholder(field.type);
+
+  useEffect(() => {
+    if (!selected) setEditing(false);
+  }, [selected]);
+
+  useEffect(() => {
+    if (editing) inputRef.current?.focus();
+  }, [editing]);
+
+  const startEdit = (event) => {
+    stopCardClick(event);
+    onSelect?.();
+    setEditing(true);
+  };
+
+  const resizeTextarea = (element) => {
+    if (!multiline || !element) return;
+    element.style.height = "auto";
+    element.style.height = `${element.scrollHeight}px`;
+  };
+
+  if (!editing) {
+    if (multiline) {
+      return (
+        <textarea
+          ref={inputRef}
+          className="typeform-input typeform-textarea"
+          rows={1}
+          readOnly
+          value=""
+          placeholder={previewPlaceholder}
+          onClick={startEdit}
+          onFocus={startEdit}
+        />
+      );
+    }
+
+    return (
+      <input
+        ref={inputRef}
+        className="typeform-input"
+        type="text"
+        readOnly
+        value=""
+        placeholder={previewPlaceholder}
+        onClick={startEdit}
+        onFocus={startEdit}
+      />
+    );
+  }
+
+  if (multiline) {
+    return (
+      <textarea
+        ref={inputRef}
+        className="typeform-input typeform-textarea builder-placeholder-input"
+        rows={1}
+        value={field.placeholder}
+        onClick={stopCardClick}
+        onChange={(event) => {
+          resizeTextarea(event.target);
+          onChange({ placeholder: event.target.value });
+        }}
+        onBlur={() => setEditing(false)}
+        placeholder={getDefaultPlaceholder(field.type)}
+      />
+    );
+  }
+
+  return (
+    <input
+      ref={inputRef}
+      className="typeform-input builder-placeholder-input"
+      type="text"
+      value={field.placeholder}
+      onClick={stopCardClick}
+      onChange={(event) => onChange({ placeholder: event.target.value })}
+      onBlur={() => setEditing(false)}
+      placeholder={getDefaultPlaceholder(field.type)}
+    />
+  );
+}
+
+function CanvasFieldBody({ field, selected, onChange, onSelect, onImageError }) {
   if (field.type === "image") {
     return (
       <div className="builder-image-preview">
@@ -1090,17 +1023,12 @@ function CanvasFieldBody({ field, selected, onChange, onImageError }) {
 
   if (field.type === "paragraph") {
     return (
-      <textarea
-        className="typeform-input typeform-textarea builder-placeholder-input"
-        rows={1}
-        value={field.placeholder}
-        onClick={stopCardClick}
-        onChange={(event) => {
-          event.target.style.height = "auto";
-          event.target.style.height = `${event.target.scrollHeight}px`;
-          onChange({ placeholder: event.target.value });
-        }}
-        placeholder={getDefaultPlaceholder(field.type)}
+      <CanvasPreviewInput
+        field={field}
+        selected={selected}
+        onChange={onChange}
+        onSelect={onSelect}
+        multiline
       />
     );
   }
@@ -1119,13 +1047,11 @@ function CanvasFieldBody({ field, selected, onChange, onImageError }) {
   }
 
   return (
-    <input
-      className="typeform-input builder-placeholder-input"
-      type="text"
-      value={field.placeholder}
-      onClick={stopCardClick}
-      onChange={(event) => onChange({ placeholder: event.target.value })}
-      placeholder={getDefaultPlaceholder(field.type)}
+    <CanvasPreviewInput
+      field={field}
+      selected={selected}
+      onChange={onChange}
+      onSelect={onSelect}
     />
   );
 }
@@ -1152,7 +1078,10 @@ function SortableCanvasField({
         transition,
         opacity: isDragging ? 0.55 : 1,
       }}
-      onClick={onSelect}
+      onClick={(event) => {
+        event.stopPropagation();
+        onSelect();
+      }}
     >
       <div className="builder-canvas-tools">
         <button type="button" className="builder-drag-handle" {...attributes} {...listeners}>
@@ -1177,22 +1106,22 @@ function SortableCanvasField({
           </span>
         )}
         <div className="question-heading-group">
-          <input
-            className="question-title builder-canvas-heading"
+          <CanvasInlineEdit
             value={field.label}
-            onClick={stopCardClick}
-            onChange={(event) => onChange({ label: event.target.value })}
             placeholder={isDisplayField(field) ? "Caption" : "Question"}
+            className="question-title builder-canvas-heading"
+            displayClassName="question-title"
+            selected={selected}
+            requiredMark={field.required && !isDisplayField(field)}
+            onChange={(label) => onChange({ label })}
           />
-          {field.required && !isDisplayField(field) && (
-            <span className="required-mark builder-canvas-required">*</span>
-          )}
-          <input
-            className="question-description builder-canvas-help"
+          <CanvasInlineEdit
             value={field.helpText}
-            onClick={stopCardClick}
-            onChange={(event) => onChange({ helpText: event.target.value })}
             placeholder="Help text"
+            className="question-description builder-canvas-help"
+            displayClassName="question-description"
+            selected={selected}
+            onChange={(helpText) => onChange({ helpText })}
           />
         </div>
       </div>
@@ -1201,6 +1130,7 @@ function SortableCanvasField({
           field={field}
           selected={selected}
           onChange={onChange}
+          onSelect={onSelect}
           onImageError={onImageError}
         />
       </div>
@@ -1222,15 +1152,8 @@ function SortableCanvasField({
 function FormBuilder({ formId, onClose, onPublished }) {
   const isEdit = Boolean(formId);
   const [savedFormId, setSavedFormId] = useState(formId);
-  const [isPublished, setIsPublished] = useState(false);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [coverImage, setCoverImage] = useState("");
-  const [eventDate, setEventDate] = useState("");
-  const [eventTime, setEventTime] = useState("");
-  const [eventTimeEnd, setEventTimeEnd] = useState("");
-  const [eventPlace, setEventPlace] = useState("");
-  const [showWelcome, setShowWelcome] = useState(true);
   const [pages, setPages] = useState([createEmptyPage()]);
   const [activePageIndex, setActivePageIndex] = useState(0);
   const [selectedFieldId, setSelectedFieldId] = useState("");
@@ -1277,13 +1200,7 @@ function FormBuilder({ formId, onClose, onPublished }) {
         setSavedFormId(form.id);
         setTitle(form.title || "");
         setDescription(form.description || "");
-        setCoverImage(form.coverImage || "");
-        setEventDate(form.eventDate || "");
-        setEventTime(form.eventTime || "");
-        setEventTimeEnd(form.eventTimeEnd || "");
-        setEventPlace(form.eventPlace || "");
         setPages(form.pages?.length ? form.pages : [createEmptyPage()]);
-        setIsPublished(Boolean(form.published));
       })
       .catch((err) => {
         if (isMounted) setError(err.message);
@@ -1313,11 +1230,6 @@ function FormBuilder({ formId, onClose, onPublished }) {
     return {
       title: title.trim() || "Untitled form",
       description: description.trim(),
-      coverImage,
-      eventDate,
-      eventTime,
-      eventTimeEnd,
-      eventPlace: eventPlace.trim(),
       pages: filledPages.length > 0 ? filledPages : normalizedPages,
     };
   };
@@ -1326,10 +1238,6 @@ function FormBuilder({ formId, onClose, onPublished }) {
     Boolean(savedFormId) ||
     Boolean(title.trim()) ||
     Boolean(description.trim()) ||
-    Boolean(coverImage) ||
-    Boolean(eventDate) ||
-    Boolean(eventTime) ||
-    Boolean(eventPlace.trim()) ||
     pages.some((page) => page.fields.length > 0);
 
   const persistDraft = async () => {
@@ -1350,19 +1258,8 @@ function FormBuilder({ formId, onClose, onPublished }) {
 
   const addField = (type) => {
     const field = createEmptyField(type);
-    setShowWelcome(false);
     updateActivePageFields((fields) => [...fields, field]);
     setSelectedFieldId(field.id);
-  };
-
-  const updateWelcome = (patch) => {
-    if (patch.title !== undefined) setTitle(patch.title);
-    if (patch.description !== undefined) setDescription(patch.description);
-    if (patch.coverImage !== undefined) setCoverImage(patch.coverImage);
-    if (patch.eventDate !== undefined) setEventDate(patch.eventDate);
-    if (patch.eventTime !== undefined) setEventTime(patch.eventTime);
-    if (patch.eventTimeEnd !== undefined) setEventTimeEnd(patch.eventTimeEnd);
-    if (patch.eventPlace !== undefined) setEventPlace(patch.eventPlace);
   };
 
   const handleDragEnd = ({ active, over }) => {
@@ -1432,34 +1329,6 @@ function FormBuilder({ formId, onClose, onPublished }) {
 
   return (
     <div className="form-builder-shell">
-      <header className="form-builder-topbar">
-        <div className="form-builder-brand">
-          <img src={logoMark} alt="" />
-          <span>8AM</span>
-        </div>
-        <div className="form-builder-topbar-title">
-          <strong>{title || "Untitled form"}</strong>
-          <span>{isPublished ? "Published" : "Draft"}</span>
-        </div>
-        <div className="form-builder-topbar-actions">
-          <button type="button" className="secondary-button" onClick={handleClose} disabled={saving}>
-            Back
-          </button>
-          <button
-            type="button"
-            className="secondary-button"
-            onClick={() => setPreviewOpen(true)}
-          >
-            <i className="bi bi-eye"></i>
-            Preview
-          </button>
-          <button type="button" className="primary-button" onClick={handlePublish} disabled={saving}>
-            <i className="bi bi-send"></i>
-            {saving ? "Publishing..." : "Publish"}
-          </button>
-        </div>
-      </header>
-
       {error && <div className="form-builder-error">{error}</div>}
 
       <div className="form-builder-layout">
@@ -1499,21 +1368,19 @@ function FormBuilder({ formId, onClose, onPublished }) {
           <div className="builder-page-bar">
             <button
               type="button"
-              className={showWelcome ? "is-active" : ""}
-              onClick={() => {
-                setShowWelcome(true);
-                setSelectedFieldId("");
-              }}
+              className="form-builder-back"
+              onClick={handleClose}
+              disabled={saving}
+              aria-label="Back"
             >
-              Welcome
+              <i className="bi bi-arrow-left"></i>
             </button>
             {pages.map((page, index) => (
               <button
                 type="button"
                 key={page.id}
-                className={!showWelcome && index === activePageIndex ? "is-active" : ""}
+                className={`builder-page-tab${index === activePageIndex ? " is-active" : ""}`}
                 onClick={() => {
-                  setShowWelcome(false);
                   setActivePageIndex(index);
                   setSelectedFieldId("");
                 }}
@@ -1521,7 +1388,7 @@ function FormBuilder({ formId, onClose, onPublished }) {
                 Page {index + 1}
               </button>
             ))}
-            {!showWelcome && pages.length > 1 && (
+            {pages.length > 1 && (
               <button
                 type="button"
                 className="builder-remove-page"
@@ -1534,32 +1401,49 @@ function FormBuilder({ formId, onClose, onPublished }) {
                 Remove page
               </button>
             )}
+            <div className="builder-page-bar-actions">
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => setPreviewOpen(true)}
+              >
+                <i className="bi bi-eye"></i>
+                Preview
+              </button>
+              <button type="button" className="primary-button" onClick={handlePublish} disabled={saving}>
+                <i className="bi bi-send"></i>
+                {saving ? "Publishing..." : "Publish"}
+              </button>
+            </div>
           </div>
 
           <div className="builder-canvas-card">
-            <div className="public-form-page is-builder-canvas">
-              {showWelcome ? (
-                <FormWelcome
-                  form={{
-                    title,
-                    description,
-                    coverImage,
-                    eventDate,
-                    eventTime,
-                    eventTimeEnd,
-                    eventPlace,
-                    pages,
-                  }}
-                  editable
-                  onChange={updateWelcome}
-                  onImageError={(message) => setError(message)}
-                  onStart={() => {
-                    setShowWelcome(false);
-                    setActivePageIndex(0);
-                  }}
-                />
-              ) : (
+            <div
+              className="public-form-page is-builder-canvas"
+              onClick={() => setSelectedFieldId("")}
+            >
               <div className="question-step is-page-stack">
+                <div
+                  className="page-form-header"
+                  onClick={(event) => event.stopPropagation()}
+                >
+                  <CanvasInlineEdit
+                    value={title}
+                    placeholder="Form title"
+                    className="page-form-title builder-canvas-heading"
+                    displayClassName="page-form-title"
+                    selected
+                    onChange={setTitle}
+                  />
+                  <CanvasInlineEdit
+                    value={description}
+                    placeholder="Form description"
+                    className="page-form-description builder-canvas-help"
+                    displayClassName="page-form-description"
+                    selected
+                    onChange={setDescription}
+                  />
+                </div>
                 {activePage.fields.length === 0 ? (
                   <div className="builder-empty-canvas">
                     <p>This page is blank. Add a field from the left to show it here.</p>
@@ -1599,7 +1483,10 @@ function FormBuilder({ formId, onClose, onPublished }) {
                   </DndContext>
                 )}
 
-                <div className="question-actions-bar">
+                <div
+                  className="question-actions-bar"
+                  onClick={(event) => event.stopPropagation()}
+                >
                   <button
                     type="button"
                     className="hero-register-btn"
@@ -1614,7 +1501,6 @@ function FormBuilder({ formId, onClose, onPublished }) {
                   </button>
                 </div>
               </div>
-              )}
             </div>
           </div>
         </main>

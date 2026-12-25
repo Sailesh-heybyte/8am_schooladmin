@@ -4,56 +4,28 @@
   width: 100%;
   height: 100dvh;
   display: flex;
+  flex-direction: column;
   overflow: hidden;
   background: $white;
 
-  .sidebar {
-    width: 15rem;
-    height: 100%;
-    flex-shrink: 0;
+  .topbar {
+    width: 100%;
+    min-height: 5rem;
     display: flex;
-    flex-direction: column;
-    overflow: visible;
-    transition: width 0.25s ease;
-    background-color: $white;
-    border-right: 0.05rem solid $border;
-
-    &.closed {
-      width: 5rem;
-
-      .brand {
-        justify-content: center;
-        padding: 0;
-      }
-
-      .sidebar-menu {
-        padding-left: 0.6rem;
-        padding-right: 0.6rem;
-      }
-
-      .menu-item {
-        justify-content: center;
-      }
-
-      .menu-group-arrow,
-      .menu-submenu {
-        display: none;
-      }
-
-      .admin-profile {
-        justify-content: center;
-        margin: 0;
-        padding: 0;
-      }
-    }
+    align-items: center;
+    flex-shrink: 0;
+    background: $white;
+    border-bottom: 0.05rem solid $border;
 
     .brand {
+      width: 15rem;
+      height: 100%;
       min-height: 5rem;
       display: flex;
       align-items: center;
       padding: 0 1.5rem;
-      margin-bottom: 0.5rem;
       flex-shrink: 0;
+      transition: width 0.25s ease;
 
       .brand-expanded {
         display: flex;
@@ -82,6 +54,94 @@
       }
     }
 
+    .topbar-left {
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 0 1.5rem;
+
+      .sidebar-toggle {
+        width: 2.4rem;
+        aspect-ratio: 1 / 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        border: 0.05rem solid $border;
+        border-radius: $radius-medium;
+        background: $white;
+        color: $text;
+        font-size: 1rem;
+        cursor: pointer;
+
+        &:hover {
+          background: $surface-hover;
+        }
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 1.25rem;
+        font-weight: 700;
+        letter-spacing: -0.03rem;
+      }
+
+      p {
+        margin-top: 0.15rem;
+        color: $text-muted;
+        font-size: max(0.72rem, 10px);
+      }
+    }
+  }
+
+  &.sidebar-closed .topbar .brand {
+    width: 5rem;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .admin-body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    overflow: hidden;
+  }
+
+  .sidebar {
+    width: 15rem;
+    height: 100%;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: visible;
+    transition: width 0.25s ease;
+    background-color: $white;
+    border-right: 0.05rem solid $border;
+
+    &.closed {
+      width: 5rem;
+
+      .sidebar-menu {
+        padding-left: 0.6rem;
+        padding-right: 0.6rem;
+      }
+
+      .menu-item {
+        justify-content: center;
+      }
+
+      .menu-group-arrow,
+      .menu-submenu {
+        display: none;
+      }
+
+      .admin-profile {
+        justify-content: center;
+        margin: 0;
+        padding: 0;
+      }
+    }
 
     .sidebar-menu {
       flex: 1;
@@ -89,7 +149,7 @@
       display: flex;
       flex-direction: column;
       gap: 0.35rem;
-      padding: 0 1rem;
+      padding: 0.85rem 1rem 0;
       overflow-y: auto;
       scrollbar-width: none;
 
@@ -321,58 +381,6 @@
     flex-direction: column;
     overflow: hidden;
 
-    .topbar {
-      width: 100%;
-      min-height: 5.5rem;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
-      padding: 0 1.5rem;
-      flex-shrink: 0;
-      background: $white;
-      border-bottom: 0.05rem solid $border;
-
-      .topbar-left {
-        min-width: 0;
-        display: flex;
-        align-items: center;
-        gap: 1rem;
-
-        .sidebar-toggle {
-          width: 2.4rem;
-          aspect-ratio: 1 / 1;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          flex-shrink: 0;
-          border: 0.05rem solid $border;
-          border-radius: $radius-medium;
-          background: $white;
-          color: $text;
-          font-size: 1rem;
-          cursor: pointer;
-
-          &:hover {
-            background: $surface-hover;
-          }
-        }
-
-        h1 {
-          margin: 0;
-          font-size: 1.25rem;
-          font-weight: 700;
-          letter-spacing: -0.03rem;
-        }
-
-        p {
-          margin-top: 0.15rem;
-          color: $text-muted;
-          font-size: max(0.72rem, 10px);
-        }
-      }
-    }
-
     .page-content {
       flex: 1;
       width: 100%;
@@ -394,21 +402,47 @@
 
 @media (max-width: 1100px) {
   .admin-app {
+    .topbar .brand,
     .sidebar {
       width: 13rem;
+    }
+
+    &.sidebar-closed .topbar .brand,
+    .sidebar.closed {
+      width: 5rem;
     }
   }
 }
 
 @media (max-width: 900px) {
   .admin-app {
-    .sidebar {
-      width: 5rem;
+    .topbar {
+      min-height: 4.5rem;
 
       .brand {
+        width: 5rem;
+        min-height: 4.5rem;
         justify-content: center;
         padding: 0;
+
+        .brand-logo-img {
+          height: 2rem;
+          max-width: 3.4rem;
+          object-fit: contain;
+        }
       }
+
+      .topbar-left {
+        padding: 0 1rem;
+
+        p {
+          display: none;
+        }
+      }
+    }
+
+    .sidebar {
+      width: 5rem;
 
       .sidebar-menu {
         padding-left: 0.6rem;
@@ -441,15 +475,6 @@
     }
 
     .main-content {
-      .topbar {
-        min-height: 4.5rem;
-        padding: 0 1rem;
-
-        .topbar-left p {
-          display: none;
-        }
-      }
-
       .page-content {
         padding: 0 1rem 0 1rem;
 
@@ -463,6 +488,11 @@
 
 @media (max-width: 560px) {
   .admin-app {
+    .topbar .brand {
+      width: auto;
+      padding: 0 1rem;
+    }
+
     .sidebar {
       display: none;
     }

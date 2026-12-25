@@ -2,8 +2,6 @@
 // Other files in src/api call real backend endpoints.
 // Forms stay here until the backend adds /forms APIs.
 
-import welcomeCover from "../assets/8am-logo.png";
-
 const STORAGE_KEY = "school_custom_forms";
 
 export const FORM_FIELD_TYPES = [
@@ -30,11 +28,6 @@ export const MOCK_FORMS = [
     publicId: "mockfb001",
     title: "Parent feedback",
     description: "Share feedback about school transport.",
-    coverImage: welcomeCover,
-    eventDate: "2026-12-28",
-    eventTime: "09:00",
-    eventTimeEnd: "11:00",
-    eventPlace: "School campus",
     published: true,
     createdAt: "2026-12-20T09:00:00.000Z",
     pages: [
@@ -71,10 +64,6 @@ export const MOCK_FORMS = [
     publicId: "mockfb002",
     title: "Trip issue report",
     description: "Report a delay, missed stop, or bus issue.",
-    coverImage: welcomeCover,
-    eventDate: "2026-12-28",
-    eventTime: "07:30",
-    eventPlace: "Transport office",
     published: true,
     createdAt: "2026-12-22T11:30:00.000Z",
     pages: [
@@ -171,31 +160,10 @@ function normalizeForm(form) {
     publicId: form.publicId || "",
     title: form.title || "",
     description: form.description || "",
-    coverImage: form.coverImage || "",
-    eventDate: form.eventDate || "",
-    eventTime: form.eventTime || "",
-    eventTimeEnd: form.eventTimeEnd || "",
-    eventPlace: form.eventPlace || "",
     published: form.published === undefined ? true : Boolean(form.published),
     createdAt: form.createdAt,
     pages,
     fields: pages.flatMap((page) => page.fields),
-  };
-}
-
-function hydrateMockWelcome(form) {
-  const mock = MOCK_FORMS.find((item) => item.id === form.id);
-  if (!mock) return form;
-  if (form.coverImage || form.eventDate || form.eventTime || form.eventPlace) {
-    return form;
-  }
-  return {
-    ...form,
-    coverImage: mock.coverImage || "",
-    eventDate: mock.eventDate || "",
-    eventTime: mock.eventTime || "",
-    eventTimeEnd: mock.eventTimeEnd || "",
-    eventPlace: mock.eventPlace || "",
   };
 }
 
@@ -209,7 +177,7 @@ function readStoredForms() {
 
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed)
-      ? parsed.map((form) => normalizeForm(hydrateMockWelcome(form)))
+      ? parsed.map(normalizeForm)
       : [];
   } catch {
     return [];
@@ -306,11 +274,6 @@ export const createForm = async (form) => {
     published: Boolean(form.published),
     title: form.title,
     description: form.description,
-    coverImage: form.coverImage,
-    eventDate: form.eventDate,
-    eventTime: form.eventTime,
-    eventTimeEnd: form.eventTimeEnd,
-    eventPlace: form.eventPlace,
     pages: form.pages,
   });
   writeStoredForms([record, ...readStoredForms()]);
@@ -326,11 +289,6 @@ export const updateForm = async (formId, form) => {
     ...forms[index],
     title: form.title,
     description: form.description,
-    coverImage: form.coverImage ?? forms[index].coverImage,
-    eventDate: form.eventDate ?? forms[index].eventDate,
-    eventTime: form.eventTime ?? forms[index].eventTime,
-    eventTimeEnd: form.eventTimeEnd ?? forms[index].eventTimeEnd,
-    eventPlace: form.eventPlace ?? forms[index].eventPlace,
     published: form.published ?? forms[index].published,
     pages: form.pages,
   });
