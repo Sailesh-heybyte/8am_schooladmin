@@ -38,8 +38,8 @@ const menuItems = [
   {
     id: "create-forms",
     path: "/create-forms",
-    icon: <i className="bi bi-plus-square"></i>,
-    label: "Create Forms",
+    icon: <i className="bi bi-ui-checks"></i>,
+    label: "Forms",
   },
   {
     id: "form-responses",
@@ -118,12 +118,6 @@ const sidebarGroups = [
       "trips",
       "live-tracking",
     ]),
-  },
-  {
-    id: "custom-forms",
-    label: "Custom Forms",
-    icon: <i className="bi bi-ui-checks"></i>,
-    itemIds: new Set(["create-forms", "form-responses"]),
   },
 ];
 
