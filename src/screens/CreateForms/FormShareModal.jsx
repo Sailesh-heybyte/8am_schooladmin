@@ -94,29 +94,36 @@ export default function FormShareModal({
             </div>
           )}
 
-          <div className="form-share-link">
-            <label>Public link</label>
-            <div className="form-share-link-row">
-              <input type="text" value={publicUrl} readOnly />
-              <button
-                type="button"
-                className="secondary-button form-share-copy"
-                onClick={handleCopy}
-                disabled={!publicUrl}
-              >
-                <i className={`bi ${copied ? "bi-check2" : "bi-copy"}`}></i>
-                {copied ? "Copied" : "Copy"}
-              </button>
-            </div>
-          </div>
+          {publicUrl ? (
+            <>
+              <div className="form-share-link">
+                <label>Public link</label>
+                <div className="form-share-link-row">
+                  <input type="text" value={publicUrl} readOnly />
+                  <button
+                    type="button"
+                    className="secondary-button form-share-copy"
+                    onClick={handleCopy}
+                  >
+                    <i className={`bi ${copied ? "bi-check2" : "bi-copy"}`}></i>
+                    {copied ? "Copied" : "Copy"}
+                  </button>
+                </div>
+              </div>
 
-          <div className="form-share-qr">
-            {qrSrc ? (
-              <img src={qrSrc} alt={`QR code for ${form.title}`} />
-            ) : (
-              <p>Generating QR code...</p>
-            )}
-          </div>
+              <div className="form-share-qr">
+                {qrSrc ? (
+                  <img src={qrSrc} alt={`QR code for ${form.title}`} />
+                ) : (
+                  <p>Generating QR code...</p>
+                )}
+              </div>
+            </>
+          ) : (
+            <p className="form-share-draft-note">
+              This form is still a draft. Publish it to create a public link and QR code.
+            </p>
+          )}
 
           {error && <div className="add-user-error is-inline">{error}</div>}
         </div>
@@ -125,14 +132,16 @@ export default function FormShareModal({
           <button type="button" className="modal-cancel" onClick={onClose}>
             Close
           </button>
-          <button
-            type="button"
-            className="modal-save"
-            onClick={handleDownload}
-            disabled={!qrSrc}
-          >
-            Download QR
-          </button>
+          {publicUrl && (
+            <button
+              type="button"
+              className="modal-save"
+              onClick={handleDownload}
+              disabled={!qrSrc}
+            >
+              Download QR
+            </button>
+          )}
         </div>
       </div>
     </div>

@@ -1,0 +1,378 @@
+@use "../../styles/colors" as *;
+
+.form-builder-shell {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  background: $background;
+}
+
+.form-builder-topbar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.85rem 1.1rem;
+  border-bottom: 0.05rem solid $border;
+  background: $white;
+}
+
+.form-builder-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: $text;
+  font-weight: 700;
+
+  img {
+    height: 1.6rem;
+    width: auto;
+  }
+}
+
+.form-builder-topbar-title {
+  text-align: center;
+
+  strong {
+    display: block;
+    color: $text;
+  }
+
+  span {
+    color: $text-muted;
+    font-size: max(0.68rem, 10px);
+  }
+}
+
+.form-builder-topbar-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+}
+
+.form-builder-error {
+  margin: 0.75rem 1.1rem 0;
+  padding: 0.6rem 0.8rem;
+  border-radius: $radius-small;
+  background: $red-light;
+  color: $red-dark;
+}
+
+.form-builder-layout {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 16rem minmax(0, 1fr) 17rem;
+  gap: 0.85rem;
+  padding: 0.85rem;
+}
+
+.form-builder-sidebar,
+.form-builder-config,
+.builder-canvas-card {
+  background: $white;
+  border: 0.05rem solid $border;
+  border-radius: $radius;
+}
+
+.form-builder-sidebar,
+.form-builder-config {
+  overflow: auto;
+  padding: 0.85rem;
+}
+
+.form-builder-tabs {
+  display: flex;
+  gap: 0.4rem;
+  margin-bottom: 0.75rem;
+
+  button {
+    border: none;
+    background: transparent;
+    color: $text-light;
+    font-weight: 600;
+
+    &.is-active {
+      color: $text;
+    }
+  }
+}
+
+.builder-search {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0 0.7rem;
+  border: 0.05rem solid $border;
+  border-radius: $radius-small;
+  background: $white;
+  color: $text-muted;
+
+  input {
+    flex: 1;
+    padding: 0.55rem 0;
+    border: none;
+    background: transparent;
+  }
+}
+
+.builder-config-block input,
+.builder-config-block textarea,
+.builder-form-title,
+.builder-form-description,
+.builder-field-card input,
+.builder-field-card textarea,
+.builder-field-card select {
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  border: 0.05rem solid $border;
+  border-radius: $radius-small;
+  background: $white;
+  color: $text;
+}
+
+.builder-field-group {
+  margin-top: 0.9rem;
+
+  h3 {
+    margin-bottom: 0.4rem;
+    color: $text-muted;
+    font-size: max(0.68rem, 10px);
+  }
+}
+
+.builder-field-type {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.3rem;
+  padding: 0.45rem 0.5rem;
+  border: none;
+  border-radius: $radius-small;
+  background: transparent;
+  color: $text;
+  text-align: left;
+
+  span {
+    flex: 1;
+  }
+
+  &:hover {
+    background: $surface-hover;
+  }
+}
+
+.form-builder-canvas {
+  min-width: 0;
+  overflow: auto;
+}
+
+.builder-page-bar {
+  display: flex;
+  gap: 0.4rem;
+  margin-bottom: 0.7rem;
+
+  button {
+    padding: 0.35rem 0.7rem;
+    border: 0.05rem solid $border;
+    border-radius: 999px;
+    background: $white;
+    color: $text-light;
+
+    &.is-active {
+      border-color: $primary;
+      color: $primary;
+      background: $primary-light;
+    }
+  }
+}
+
+.builder-canvas-card {
+  padding: 1.1rem;
+}
+
+.builder-form-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+
+  label {
+    color: $text-light;
+    font-size: max(0.68rem, 10px);
+    font-weight: 600;
+  }
+}
+
+.builder-form-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.builder-form-description {
+  margin-bottom: 0.35rem;
+  resize: vertical;
+  color: $text;
+}
+
+.builder-empty-canvas {
+  padding: 3rem 1rem;
+  border: 0.08rem dashed $border;
+  border-radius: $radius;
+  text-align: center;
+  color: $text-muted;
+}
+
+.builder-field-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.builder-field-card {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0.6rem;
+  padding: 0.85rem;
+  border: 0.05rem solid $border;
+  border-radius: $radius-small;
+  background: $white;
+  cursor: pointer;
+
+  &.is-selected {
+    border-color: $primary;
+    box-shadow: inset 0 0 0 1px $primary;
+  }
+}
+
+.builder-drag-handle {
+  border: none;
+  background: transparent;
+  color: $text-muted;
+  cursor: grab;
+}
+
+.builder-field-card-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.builder-remove-page {
+  margin-left: auto;
+  border: none;
+  background: transparent;
+  color: $red;
+  font-size: max(0.7rem, 10px);
+}
+
+.builder-field-card-label {
+  margin-bottom: 0.4rem;
+  font-weight: 600;
+  color: $text;
+
+  span {
+    color: $red;
+  }
+}
+
+.builder-field-card p {
+  margin: 0 0 0.4rem;
+  color: $text-light;
+  font-size: max(0.7rem, 10px);
+}
+
+.builder-choice-preview,
+.builder-rating-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.builder-rating-preview {
+  flex-direction: row;
+
+  span {
+    width: 1.8rem;
+    height: 1.8rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0.05rem solid $border;
+    border-radius: 50%;
+  }
+}
+
+.builder-file-preview {
+  padding: 1.2rem;
+  border: 0.08rem dashed $border;
+  border-radius: $radius-small;
+  text-align: center;
+  color: $text-muted;
+}
+
+.builder-page-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 1rem;
+}
+
+.builder-config-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+
+  label {
+    color: $text-light;
+    font-size: max(0.68rem, 10px);
+    font-weight: 600;
+  }
+}
+
+.builder-option-row,
+.builder-required-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.builder-required-row {
+  justify-content: space-between;
+}
+
+.builder-config-empty {
+  color: $text-muted;
+}
+
+.builder-preview-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  overflow: auto;
+  background: $white;
+}
+
+@media (max-width: 1100px) {
+  .form-builder-topbar {
+    grid-template-columns: 1fr;
+  }
+
+  .form-builder-topbar-title,
+  .form-builder-topbar-actions {
+    justify-content: flex-start;
+    text-align: left;
+  }
+
+  .form-builder-layout {
+    grid-template-columns: 1fr;
+  }
+}

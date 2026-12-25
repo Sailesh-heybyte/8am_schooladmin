@@ -5,22 +5,21 @@
 const STORAGE_KEY = "school_custom_forms";
 
 export const FORM_FIELD_TYPES = [
-  { value: "short_answer", label: "Short answer" },
-  { value: "paragraph", label: "Paragraph" },
-  { value: "multiple_choice", label: "Multiple choice" },
-  { value: "checkboxes", label: "Checkboxes" },
-  { value: "dropdown", label: "Dropdown" },
-  { value: "file_upload", label: "File upload" },
-  { value: "linear_scale", label: "Linear scale" },
-  { value: "rating", label: "Rating" },
-  { value: "multiple_choice_grid", label: "Multiple choice grid" },
-  { value: "checkbox_grid", label: "Checkbox grid" },
-  { value: "date", label: "Date" },
-  { value: "time", label: "Time" },
+  { value: "short_answer", label: "Text Input", group: "Basic Fields", icon: "bi-input-cursor-text" },
+  { value: "paragraph", label: "Text Area", group: "Basic Fields", icon: "bi-textarea-resize" },
+  { value: "number", label: "Number", group: "Basic Fields", icon: "bi-123" },
+  { value: "phone", label: "Phone", group: "Basic Fields", icon: "bi-telephone" },
+  { value: "dropdown", label: "Dropdown", group: "Basic Fields", icon: "bi-menu-button-wide" },
+  { value: "multiple_choice", label: "Radio Group", group: "Basic Fields", icon: "bi-ui-radios" },
+  { value: "checkboxes", label: "Checkboxes", group: "Basic Fields", icon: "bi-ui-checks" },
+  { value: "date", label: "Date Picker", group: "Basic Fields", icon: "bi-calendar-event" },
+  { value: "time", label: "Time Picker", group: "Basic Fields", icon: "bi-clock" },
+  { value: "file_upload", label: "File Upload", group: "Advanced Fields", icon: "bi-upload" },
+  { value: "rating", label: "Rating", group: "Advanced Fields", icon: "bi-star" },
+  { value: "linear_scale", label: "Slider", group: "Advanced Fields", icon: "bi-sliders" },
 ];
 
 const CHOICE_TYPES = new Set(["multiple_choice", "checkboxes", "dropdown"]);
-const GRID_TYPES = new Set(["multiple_choice_grid", "checkbox_grid"]);
 
 export const MOCK_FORMS = [
   {
@@ -28,26 +27,34 @@ export const MOCK_FORMS = [
     publicId: "mockfb001",
     title: "Parent feedback",
     description: "Share feedback about school transport.",
+    published: true,
     createdAt: "2026-12-20T09:00:00.000Z",
-    fields: [
+    pages: [
       {
-        id: "mock-field-name",
-        type: "short_answer",
-        label: "Parent name",
-        required: true,
-      },
-      {
-        id: "mock-field-rating",
-        type: "rating",
-        label: "How satisfied are you with the bus service?",
-        required: true,
-        ratingMax: 5,
-      },
-      {
-        id: "mock-field-comments",
-        type: "paragraph",
-        label: "Additional comments",
-        required: false,
+        id: "mock-page-parent-1",
+        fields: [
+          {
+            id: "mock-field-name",
+            type: "short_answer",
+            label: "Parent name",
+            required: true,
+            placeholder: "Enter your full name",
+          },
+          {
+            id: "mock-field-rating",
+            type: "rating",
+            label: "How satisfied are you with the bus service?",
+            required: true,
+            ratingMax: 5,
+          },
+          {
+            id: "mock-field-comments",
+            type: "paragraph",
+            label: "Additional comments",
+            required: false,
+            placeholder: "Share your thoughts",
+          },
+        ],
       },
     ],
   },
@@ -56,27 +63,38 @@ export const MOCK_FORMS = [
     publicId: "mockfb002",
     title: "Trip issue report",
     description: "Report a delay, missed stop, or bus issue.",
+    published: true,
     createdAt: "2026-12-22T11:30:00.000Z",
-    fields: [
+    pages: [
       {
-        id: "mock-field-route",
-        type: "dropdown",
-        label: "Route",
-        required: true,
-        options: ["Route A", "Route B", "Route C"],
+        id: "mock-page-trip-1",
+        fields: [
+          {
+            id: "mock-field-route",
+            type: "dropdown",
+            label: "Route",
+            required: true,
+            options: ["Route A", "Route B", "Route C"],
+          },
+        ],
       },
       {
-        id: "mock-field-issue",
-        type: "multiple_choice",
-        label: "Issue type",
-        required: true,
-        options: ["Delay", "Missed stop", "Other"],
-      },
-      {
-        id: "mock-field-date",
-        type: "date",
-        label: "Trip date",
-        required: true,
+        id: "mock-page-trip-2",
+        fields: [
+          {
+            id: "mock-field-issue",
+            type: "multiple_choice",
+            label: "Issue type",
+            required: true,
+            options: ["Delay", "Missed stop", "Other"],
+          },
+          {
+            id: "mock-field-date",
+            type: "date",
+            label: "Trip date",
+            required: true,
+          },
+        ],
       },
     ],
   },
@@ -87,29 +105,52 @@ function normalizeField(field) {
     id: field.id,
     type: field.type,
     label: field.label || "",
+    placeholder: field.placeholder || "",
+    helpText: field.helpText || "",
     required: Boolean(field.required),
     options: Array.isArray(field.options) ? field.options : [],
-    rows: Array.isArray(field.rows) ? field.rows : [],
-    columns: Array.isArray(field.columns) ? field.columns : [],
-    scaleMin: field.scaleMin ?? field.scale_min ?? 1,
-    scaleMax: field.scaleMax ?? field.scale_max ?? 5,
-    scaleMinLabel: field.scaleMinLabel || field.scale_min_label || "",
-    scaleMaxLabel: field.scaleMaxLabel || field.scale_max_label || "",
-    ratingMax: field.ratingMax ?? field.rating_max ?? 5,
-    fileTypes: field.fileTypes || field.file_types || "",
-    fileMaxSizeMb: field.fileMaxSizeMb ?? field.file_max_size_mb ?? 10,
-    fileMaxCount: field.fileMaxCount ?? field.file_max_count ?? 1,
+    scaleMin: field.scaleMin ?? 1,
+    scaleMax: field.scaleMax ?? 5,
+    ratingMax: field.ratingMax ?? 5,
+    fileTypes: field.fileTypes || "",
+    fileMaxSizeMb: field.fileMaxSizeMb ?? 10,
+    fileMaxCount: field.fileMaxCount ?? 1,
   };
 }
 
+function normalizePage(page, index) {
+  return {
+    id: page.id || `page-${index + 1}`,
+    fields: Array.isArray(page.fields) ? page.fields.map(normalizeField) : [],
+  };
+}
+
+export function getFormFields(form) {
+  return Array.isArray(form?.pages)
+    ? form.pages.flatMap((page) => page.fields || [])
+    : [];
+}
+
 function normalizeForm(form) {
+  const pages =
+    Array.isArray(form.pages) && form.pages.length > 0
+      ? form.pages.map(normalizePage)
+      : [
+          {
+            id: "page-1",
+            fields: Array.isArray(form.fields) ? form.fields.map(normalizeField) : [],
+          },
+        ];
+
   return {
     id: form.id,
-    publicId: form.publicId || form.public_id || "",
+    publicId: form.publicId || "",
     title: form.title || "",
     description: form.description || "",
-    createdAt: form.createdAt || form.created_at,
-    fields: Array.isArray(form.fields) ? form.fields.map(normalizeField) : [],
+    published: form.published === undefined ? true : Boolean(form.published),
+    createdAt: form.createdAt,
+    pages,
+    fields: pages.flatMap((page) => page.fields),
   };
 }
 
@@ -143,27 +184,47 @@ function notFound(message) {
 }
 
 export function getPublicFormUrl(form) {
-  if (!form.publicId) return "";
+  if (!form?.published || !form.publicId) return "";
   return `${window.location.origin}/f/${form.publicId}`;
 }
 
 export function createEmptyField(type) {
+  const labels = {
+    short_answer: "Text Input",
+    paragraph: "Text Area",
+    number: "Number",
+    phone: "Phone",
+    dropdown: "Dropdown",
+    multiple_choice: "Radio Group",
+    checkboxes: "Checkboxes",
+    date: "Date Picker",
+    time: "Time Picker",
+    file_upload: "File Upload",
+    rating: "Rating",
+    linear_scale: "Slider",
+  };
+
   return {
     id: crypto.randomUUID(),
     type,
-    label: "",
+    label: labels[type] || "Untitled field",
+    placeholder: "",
+    helpText: "",
     required: false,
     options: CHOICE_TYPES.has(type) ? ["Option 1"] : [],
-    rows: GRID_TYPES.has(type) ? ["Row 1"] : [],
-    columns: GRID_TYPES.has(type) ? ["Column 1"] : [],
     scaleMin: 1,
     scaleMax: 5,
-    scaleMinLabel: "",
-    scaleMaxLabel: "",
     ratingMax: 5,
     fileTypes: "",
     fileMaxSizeMb: 10,
     fileMaxCount: 1,
+  };
+}
+
+export function createEmptyPage() {
+  return {
+    id: crypto.randomUUID(),
+    fields: [],
   };
 }
 
@@ -184,9 +245,10 @@ export const createForm = async (form) => {
     id: crypto.randomUUID(),
     publicId: createPublicId(),
     createdAt: new Date().toISOString(),
+    published: Boolean(form.published),
     title: form.title,
     description: form.description,
-    fields: form.fields,
+    pages: form.pages,
   });
   writeStoredForms([record, ...readStoredForms()]);
   return record;
@@ -201,12 +263,16 @@ export const updateForm = async (formId, form) => {
     ...forms[index],
     title: form.title,
     description: form.description,
-    fields: form.fields,
+    published: form.published ?? forms[index].published,
+    pages: form.pages,
   });
   forms[index] = record;
   writeStoredForms(forms);
   return record;
 };
+
+export const publishForm = async (formId, form) =>
+  updateForm(formId, { ...form, published: true });
 
 export const deleteForm = async (formId) => {
   writeStoredForms(
@@ -218,6 +284,6 @@ export const getPublicForm = async (publicId) => {
   const form = readStoredForms().find(
     (item) => String(item.publicId) === String(publicId),
   );
-  if (!form) throw notFound("This form is not available.");
+  if (!form || !form.published) throw notFound("This form is not available.");
   return form;
 };

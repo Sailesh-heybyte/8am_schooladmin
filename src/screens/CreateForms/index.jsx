@@ -2,13 +2,11 @@ import { useEffect, useMemo, useState } from "react";
 import PageTitle from "../../components/PageTitle.jsx";
 import DataTable from "../../components/DataTable.jsx";
 import TypeAhead from "../../components/TypeAhead.jsx";
-import AccessRestricted from "../../components/AccessRestricted.jsx";
-import { isPermissionDenied } from "../../utils/errors.js";
 import { useDebouncedLoading } from "../../hooks/useDebouncedLoading.js";
 import { formatDateTime } from "../../utils/helpers.js";
 import { deleteForm, getForm, getForms, getPublicFormUrl } from "../../mocks/forms.js";
 import { downloadFormQr } from "../../utils/downloadQr.js";
-import FormBuilderModal from "./FormBuilderModal.jsx";
+import FormBuilder from "./FormBuilder.jsx";
 import FormShareModal from "./FormShareModal.jsx";
 import "../Roles/RoleModal.scss";
 import "./CreateForms.scss";
@@ -137,7 +135,9 @@ export default function CreateForms() {
     }
   };
 
-  const handleSaved = async (savedForm, { created }) => {
+  const handlePublished = async (savedForm) => {
+    setIsBuilderOpen(false);
+    setFormIdToEdit(null);
     setForms((prev) => {
       const withoutSaved = prev.filter(
         (form) => String(form.id) !== String(savedForm.id),
@@ -147,9 +147,13 @@ export default function CreateForms() {
     setError(null);
     setSelectedFormId("");
     await loadForms();
-    if (created) {
-      openShare(savedForm, { heading: "Form created", showFields: false });
-    }
+    openShare(savedForm, { heading: "Form published", showFields: false });
+  };
+
+  const handleBuilderClose = async () => {
+    setIsBuilderOpen(false);
+    setFormIdToEdit(null);
+    await loadForms();
   };
 
   const handleDelete = async () => {
@@ -169,18 +173,6 @@ export default function CreateForms() {
       setIsDeleting(false);
     }
   };
-
-  if (isPermissionDenied(error)) {
-    return (
-      <>
-        <PageTitle
-          title="Create Forms"
-          description="Create custom forms and review the forms already created."
-        />
-        <AccessRestricted resource="forms" onRetry={loadForms} />
-      </>
-    );
-  }
 
   return (
     <>
@@ -264,7 +256,7 @@ export default function CreateForms() {
             return [
               form.title,
               formatDateTime(form.createdAt),
-              publicUrl ? (
+              form.published && publicUrl ? (
                 <div key={`link-${form.id}`} className="form-public-link-cell">
                   <span className="form-public-link">{publicUrl}</span>
                   <button
@@ -281,7 +273,7 @@ export default function CreateForms() {
                   </button>
                 </div>
               ) : (
-                "-"
+                "Draft"
               ),
               <div key={`actions-${form.id}`} className="action-buttons">
                 <button
@@ -292,14 +284,16 @@ export default function CreateForms() {
                 >
                   <i className="bi bi-eye"></i>
                 </button>
-                <button
-                  type="button"
-                  className="action-icon"
-                  title="Download QR"
-                  onClick={() => handleDownloadQr(form)}
-                >
-                  <i className="bi bi-download"></i>
-                </button>
+                {form.published && (
+                  <button
+                    type="button"
+                    className="action-icon"
+                    title="Download QR"
+                    onClick={() => handleDownloadQr(form)}
+                  >
+                    <i className="bi bi-download"></i>
+                  </button>
+                )}
                 <button
                   type="button"
                   className="action-icon"
@@ -337,13 +331,10 @@ export default function CreateForms() {
       )}
 
       {isBuilderOpen && (
-        <FormBuilderModal
+        <FormBuilder
           formId={formIdToEdit}
-          onClose={() => {
-            setIsBuilderOpen(false);
-            setFormIdToEdit(null);
-          }}
-          onSaved={handleSaved}
+          onClose={handleBuilderClose}
+          onPublished={handlePublished}
         />
       )}
 
