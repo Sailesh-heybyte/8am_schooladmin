@@ -16,8 +16,7 @@ import Announcements from "./screens/Announcements/index.jsx";
 import Complaints from "./screens/Complaints/index.jsx";
 import NotFound from "./components/NotFound.jsx";
 import LiveTracking from "./screens/LiveTracking/index.jsx";
-import CreateForms from "./screens/CreateForms/index.jsx";
-import PublicForm from "./screens/CreateForms/PublicForm.jsx";
+import CreateForms, { PublicForm } from "./screens/CreateForms/index.jsx";
 
 const Placeholder = ({ name }) => <p>{name} screen coming soon.</p>;
 
