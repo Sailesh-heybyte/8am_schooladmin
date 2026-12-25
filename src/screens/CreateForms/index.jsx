@@ -28,7 +28,6 @@ import {
   deleteForm,
   getAnswerFields,
   getDefaultPlaceholder,
-  getFieldTypeLabel,
   getForm,
   getForms,
   getPublicForm,
@@ -178,14 +177,14 @@ function validateField(field, value) {
 
   if (field.type === "file_upload") {
     const files = Array.isArray(value) ? value : [];
-    if (files.length === 0) return `${field.label} is required`;
+    if (files.length === 0) return `${field.label || "This field"} is required`;
     if (files.length > field.fileMaxCount) {
       return `You can upload up to ${field.fileMaxCount} files`;
     }
     return "";
   }
 
-  return hasValue(value) ? "" : `${field.label} is required`;
+  return hasValue(value) ? "" : `${field.label || "This field"} is required`;
 }
 
 function formatAnswer(field, value) {
@@ -654,17 +653,19 @@ function FormFillView({ form, preview = false, onClose, onSubmit }) {
   };
 
   return (
-    <div className={`public-form-page${preview ? " is-preview" : ""}`}>
+    <div className="public-form-page">
       {preview && (
         <button type="button" className="preview-close-btn" onClick={onClose}>
           Close preview
         </button>
       )}
 
-      <header className="site-brand-bar">
-        <img src={logoMark} alt="" className="site-brand-logo" />
-        <span>8AM</span>
-      </header>
+      {!preview && (
+        <header className="site-brand-bar">
+          <img src={logoMark} alt="" className="site-brand-logo" />
+          <span>8AM</span>
+        </header>
+      )}
 
       {isQuestion && !isSinglePage && (
         <div className="form-progress-header">
@@ -716,18 +717,20 @@ function CanvasInlineEdit({
     if (!selected) setEditing(false);
   }, [selected]);
 
+  const shownValue = value === placeholder ? "" : value;
+
   if (!editing) {
-    if (!value && !selected) return null;
+    if (!shownValue && !selected) return null;
     return (
       <div
-        className={displayClassName}
+        className={`${displayClassName}${shownValue ? "" : " is-empty"}`}
         onClick={(event) => {
           stopCardClick(event);
           setEditing(true);
         }}
       >
-        {value || placeholder}
-        {requiredMark && value ? <span className="required-mark"> *</span> : null}
+        {shownValue || placeholder}
+        {requiredMark && shownValue ? <span className="required-mark"> *</span> : null}
       </div>
     );
   }
@@ -736,7 +739,7 @@ function CanvasInlineEdit({
     <input
       autoFocus
       className={className}
-      value={value}
+      value={shownValue}
       onClick={stopCardClick}
       onChange={(event) => onChange(event.target.value)}
       onBlur={() => setEditing(false)}
@@ -753,7 +756,10 @@ function CanvasPreviewInput({
   multiline = false,
 }) {
   const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState("");
   const inputRef = useRef(null);
+  const draftRef = useRef("");
+  const originalPlaceholder = useRef("");
   const previewPlaceholder = field.placeholder || getDefaultPlaceholder(field.type);
 
   useEffect(() => {
@@ -767,7 +773,23 @@ function CanvasPreviewInput({
   const startEdit = (event) => {
     stopCardClick(event);
     onSelect?.();
+    originalPlaceholder.current = field.placeholder;
+    draftRef.current = "";
+    setDraft("");
     setEditing(true);
+  };
+
+  const updateDraft = (value) => {
+    draftRef.current = value;
+    setDraft(value);
+    onChange({ placeholder: value });
+  };
+
+  const finishEdit = () => {
+    if (!draftRef.current.trim()) {
+      onChange({ placeholder: originalPlaceholder.current });
+    }
+    setEditing(false);
   };
 
   const resizeTextarea = (element) => {
@@ -812,14 +834,14 @@ function CanvasPreviewInput({
         ref={inputRef}
         className="typeform-input typeform-textarea builder-placeholder-input"
         rows={1}
-        value={field.placeholder}
+        value={draft}
         onClick={stopCardClick}
         onChange={(event) => {
           resizeTextarea(event.target);
-          onChange({ placeholder: event.target.value });
+          updateDraft(event.target.value);
         }}
-        onBlur={() => setEditing(false)}
-        placeholder={getDefaultPlaceholder(field.type)}
+        onBlur={finishEdit}
+        placeholder={previewPlaceholder}
       />
     );
   }
@@ -829,11 +851,13 @@ function CanvasPreviewInput({
       ref={inputRef}
       className="typeform-input builder-placeholder-input"
       type="text"
-      value={field.placeholder}
+      value={draft}
       onClick={stopCardClick}
-      onChange={(event) => onChange({ placeholder: event.target.value })}
-      onBlur={() => setEditing(false)}
-      placeholder={getDefaultPlaceholder(field.type)}
+      onChange={(event) => {
+        updateDraft(event.target.value);
+      }}
+      onBlur={finishEdit}
+      placeholder={previewPlaceholder}
     />
   );
 }
@@ -1033,17 +1057,8 @@ function CanvasFieldBody({ field, selected, onChange, onSelect, onImageError }) 
     );
   }
 
-  const inputType =
-    field.type === "number"
-      ? "number"
-      : field.type === "phone"
-        ? "tel"
-        : field.type === "date" || field.type === "time"
-          ? field.type
-          : "text";
-
   if (field.type === "date" || field.type === "time") {
-    return <input className="typeform-input" type={inputType} readOnly />;
+    return <input className="typeform-input" type={field.type} readOnly />;
   }
 
   return (
@@ -1218,9 +1233,7 @@ function FormBuilder({ formId, onClose, onPublished }) {
       ...page,
       fields: page.fields.map((field) => ({
         ...field,
-        label: isDisplayField(field)
-          ? field.label.trim()
-          : field.label.trim() || "Question",
+        label: field.label.trim(),
         options: field.options.map((option) => option.trim()).filter(Boolean),
         required: isDisplayField(field) ? false : field.required,
       })),
@@ -1522,8 +1535,7 @@ function FormBuilder({ formId, onClose, onPublished }) {
 
 function FormShareModal({
   form,
-  heading = "Form created",
-  showFields = false,
+  heading = "Form published",
   onClose,
 }) {
   const publicUrl = getPublicFormUrl(form);
@@ -1592,23 +1604,6 @@ function FormShareModal({
         </div>
 
         <div className="add-user-body is-padded">
-          {showFields && (
-            <div className="form-share-details">
-              {form.description && <p>{form.description}</p>}
-              <ul>
-                {form.fields.map((field) => (
-                  <li key={field.id}>
-                    {field.label}
-                    <span>
-                      {getFieldTypeLabel(field.type)}
-                      {field.required ? " · Required" : ""}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
           {publicUrl ? (
             <>
               <div className="form-share-link">
@@ -1741,8 +1736,8 @@ export default function CreateForms() {
   const [isBuilderOpen, setIsBuilderOpen] = useState(false);
   const [formIdToEdit, setFormIdToEdit] = useState(null);
   const [shareForm, setShareForm] = useState(null);
-  const [shareHeading, setShareHeading] = useState("Form created");
-  const [showShareFields, setShowShareFields] = useState(false);
+  const [shareHeading, setShareHeading] = useState("Form published");
+  const [viewForm, setViewForm] = useState(null);
   const [formToDelete, setFormToDelete] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
@@ -1804,20 +1799,14 @@ export default function CreateForms() {
     setIsBuilderOpen(true);
   };
 
-  const openShare = (form, { heading, showFields }) => {
+  const openShare = (form, heading) => {
     setShareForm(form);
     setShareHeading(heading);
-    setShowShareFields(showFields);
   };
 
-  const handleView = async (form) => {
+  const handleView = (form) => {
     setActionError("");
-    try {
-      const detail = await getForm(form.id);
-      openShare(detail, { heading: "View form", showFields: true });
-    } catch (err) {
-      setActionError(err.message);
-    }
+    setViewForm(form);
   };
 
   useEffect(() => {
@@ -1869,7 +1858,7 @@ export default function CreateForms() {
     setError(null);
     setSelectedFormId("");
     await loadForms();
-    openShare(savedForm, { heading: "Form published", showFields: false });
+    openShare(savedForm, "Form published");
   };
 
   const handleBuilderClose = async () => {
@@ -2064,9 +2053,19 @@ export default function CreateForms() {
         <FormShareModal
           form={shareForm}
           heading={shareHeading}
-          showFields={showShareFields}
           onClose={() => setShareForm(null)}
         />
+      )}
+
+      {viewForm && (
+        <div className="builder-preview-overlay">
+          <FormFillView
+            form={viewForm}
+            preview
+            onClose={() => setViewForm(null)}
+            onSubmit={async () => {}}
+          />
+        </div>
       )}
 
       {formToDelete && (

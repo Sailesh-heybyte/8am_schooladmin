@@ -163,7 +163,6 @@ function normalizeForm(form) {
     published: form.published === undefined ? true : Boolean(form.published),
     createdAt: form.createdAt,
     pages,
-    fields: pages.flatMap((page) => page.fields),
   };
 }
 
@@ -210,26 +209,10 @@ export function getDefaultPlaceholder(type) {
 }
 
 export function createEmptyField(type) {
-  const labels = {
-    short_answer: "Text Input",
-    paragraph: "Text Area",
-    number: "Number",
-    phone: "Phone",
-    dropdown: "Dropdown",
-    multiple_choice: "Radio Group",
-    checkboxes: "Checkboxes",
-    date: "Date Picker",
-    time: "Time Picker",
-    file_upload: "File Upload",
-    image: "Image",
-    rating: "Rating",
-    linear_scale: "Slider",
-  };
-
   return {
     id: crypto.randomUUID(),
     type,
-    label: labels[type] || "Untitled field",
+    label: "",
     placeholder: getDefaultPlaceholder(type),
     helpText: "",
     required: false,
@@ -252,10 +235,6 @@ export function createEmptyPage() {
     id: crypto.randomUUID(),
     fields: [],
   };
-}
-
-export function getFieldTypeLabel(type) {
-  return FORM_FIELD_TYPES.find((item) => item.value === type)?.label || type;
 }
 
 export const getForms = async () => readStoredForms();

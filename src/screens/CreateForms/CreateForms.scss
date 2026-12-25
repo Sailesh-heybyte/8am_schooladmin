@@ -6,38 +6,6 @@
   font-size: max(0.7rem, 10px);
 }
 
-.form-share-details {
-  margin-bottom: 1rem;
-
-  p {
-    margin: 0 0 0.75rem;
-    color: $text-secondary;
-    font-size: max(0.7rem, 10px);
-  }
-
-  ul {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    display: flex;
-    flex-direction: column;
-    gap: 0.45rem;
-  }
-
-  li {
-    display: flex;
-    flex-direction: column;
-    gap: 0.15rem;
-    color: $text;
-    font-size: max(0.72rem, 10px);
-
-    span {
-      color: $text-muted;
-      font-size: max(0.62rem, 10px);
-    }
-  }
-}
-
 .form-share-link {
   display: flex;
   flex-direction: column;
@@ -213,10 +181,6 @@
   color: $text;
   font-size: 0.85rem;
   cursor: pointer;
-}
-
-.public-form-page.is-preview .site-brand-bar {
-  padding-left: 148px;
 }
 
 .site-brand-bar {
@@ -456,6 +420,11 @@
     font-weight: 600;
     letter-spacing: -0.4px;
     color: $text;
+
+    &.is-empty {
+      color: $text-muted;
+      font-weight: 500;
+    }
 
     .required-mark {
       color: $primary;
@@ -764,11 +733,6 @@
     left: 28px;
     padding: 0;
   }
-
-  .public-form-page.is-preview .site-brand-bar {
-    left: 168px;
-    padding-left: 0;
-  }
 }
 
 @media (max-width: 767px) {
@@ -808,10 +772,10 @@
 
   .page-form-title {
     margin: 0;
-    font-size: clamp(28px, 4.4vw, 42px);
-    line-height: 1.06;
-    font-weight: 800;
-    letter-spacing: -0.025em;
+    font-size: clamp(20px, 2.8vw, 26px);
+    line-height: 1.25;
+    font-weight: 700;
+    letter-spacing: -0.02em;
     color: $text;
   }
 
@@ -900,6 +864,7 @@
   background: $white;
   border: 0.05rem solid $border;
   border-radius: $radius;
+  padding: 1.1rem 0.4rem 1.4rem;
 }
 
 .builder-sidebar-title {
@@ -999,10 +964,6 @@
   }
 }
 
-.builder-canvas-card {
-  padding: 1.1rem 0.4rem 1.4rem;
-}
-
 .builder-remove-page {
   border: none;
   background: transparent;
@@ -1078,10 +1039,6 @@
   background: transparent;
   color: $text-muted;
   cursor: grab;
-}
-
-.builder-canvas-required {
-  color: $primary;
 }
 
 .builder-choice-edit {
@@ -1238,12 +1195,5 @@
 
   .builder-page-bar {
     flex-wrap: wrap;
-  }
-}
-
-@media (max-width: 767px) {
-  .question-step .question-number-badge {
-    position: static;
-    margin-bottom: 0.35rem;
   }
 }
