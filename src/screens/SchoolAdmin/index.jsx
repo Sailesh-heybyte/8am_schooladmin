@@ -91,11 +91,46 @@ const menuItems = [
   },
 ];
 
+const transportItemIds = new Set([
+  "buses",
+  "drivers",
+  "parents",
+  "students",
+  "stops",
+  "routes",
+  "trips",
+  "live-tracking",
+]);
+
+const transportItems = menuItems.filter((item) => transportItemIds.has(item.id));
+
+function isTransportPath(pathname) {
+  return transportItems.some((item) => item.path === pathname);
+}
+
+function SidebarLink({ item, sidebarOpen, subitem = false }) {
+  return (
+    <NavLink
+      to={item.path}
+      className={({ isActive }) =>
+        `menu-item${subitem ? " menu-subitem" : ""} ${isActive ? "active" : ""}`
+      }
+    >
+      <span className="menu-icon">{item.icon}</span>
+      {sidebarOpen && <span>{item.label}</span>}
+    </NavLink>
+  );
+}
+
 function SchoolAdmin({ onLogout }) {
   const location = useLocation();
   const navigate = useNavigate();
 
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [transportOpen, setTransportOpen] = useState(() =>
+    isTransportPath(location.pathname),
+  );
+  const [prevPathname, setPrevPathname] = useState(location.pathname);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
@@ -104,6 +139,13 @@ function SchoolAdmin({ onLogout }) {
   const [me, setMe] = useState(null);
 
   const activeMenu = menuItems.find((item) => item.path === location.pathname);
+
+  if (location.pathname !== prevPathname) {
+    setPrevPathname(location.pathname);
+    if (isTransportPath(location.pathname)) {
+      setTransportOpen(true);
+    }
+  }
 
   const handleLogout = async () => {
     await logout();
@@ -207,18 +249,76 @@ function SchoolAdmin({ onLogout }) {
         </div>
 
         <nav className="sidebar-menu">
-          {menuItems.map((item) => (
-            <NavLink
-              key={item.id}
-              to={item.path}
-              className={({ isActive }) =>
-                `menu-item ${isActive ? "active" : ""}`
-              }
-            >
-              <span className="menu-icon">{item.icon}</span>
-              {sidebarOpen && <span>{item.label}</span>}
-            </NavLink>
-          ))}
+          {menuItems.map((item) => {
+            if (transportItemIds.has(item.id)) {
+              if (item.id !== transportItems[0].id) return null;
+
+              return (
+                <div
+                  key="transport"
+                  className={`menu-group ${transportOpen ? "open" : ""}`}
+                >
+                  <button
+                    type="button"
+                    className={`menu-item menu-group-toggle ${
+                      isTransportPath(location.pathname)
+                        ? "has-active-child"
+                        : ""
+                    }`}
+                    aria-expanded={sidebarOpen && transportOpen}
+                    aria-label={
+                      transportOpen
+                        ? "Hide Transport pages"
+                        : "Show Transport pages"
+                    }
+                    onClick={() => {
+                      if (!sidebarOpen) {
+                        setSidebarOpen(true);
+                        setTransportOpen(true);
+                        return;
+                      }
+                      setTransportOpen((open) => !open);
+                    }}
+                  >
+                    <span className="menu-icon">
+                      <i className="bi bi-bus-front"></i>
+                    </span>
+                    {sidebarOpen && <span>Transport</span>}
+                    {sidebarOpen && (
+                      <span className="menu-group-arrow" aria-hidden="true">
+                        <i
+                          className={`bi bi-chevron-${
+                            transportOpen ? "down" : "right"
+                          }`}
+                        ></i>
+                      </span>
+                    )}
+                  </button>
+
+                  {sidebarOpen && transportOpen && (
+                    <div className="menu-submenu">
+                      {transportItems.map((transportItem) => (
+                        <SidebarLink
+                          key={transportItem.id}
+                          item={transportItem}
+                          sidebarOpen={sidebarOpen}
+                          subitem
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            }
+
+            return (
+              <SidebarLink
+                key={item.id}
+                item={item}
+                sidebarOpen={sidebarOpen}
+              />
+            );
+          })}
         </nav>
 
         <div className="admin-profile-container">
