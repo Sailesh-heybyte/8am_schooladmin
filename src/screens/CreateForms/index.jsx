@@ -36,7 +36,7 @@ import {
   publishForm,
   updateForm,
 } from "../../mocks/forms.js";
-import { submitPublicForm } from "../../mocks/formResponses.js";
+import { deleteResponsesForForm, submitPublicForm } from "../../mocks/formResponses.js";
 import { downloadFormQr } from "../../utils/downloadQr.js";
 import { readFormImage } from "../../utils/readFormImage.js";
 import logoMark from "../../assets/8am-mark.png";
@@ -2311,6 +2311,7 @@ export default function CreateForms() {
     setDeleteError("");
     try {
       await deleteForm(formToDelete.id);
+      await deleteResponsesForForm(formToDelete.id);
       setFormToDelete(null);
       if (String(selectedFormId) === String(formToDelete.id)) {
         setSelectedFormId("");

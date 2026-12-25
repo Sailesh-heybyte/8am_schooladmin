@@ -17,6 +17,7 @@ import Complaints from "./screens/Complaints/index.jsx";
 import NotFound from "./components/NotFound.jsx";
 import LiveTracking from "./screens/LiveTracking/index.jsx";
 import CreateForms, { PublicForm } from "./screens/CreateForms/index.jsx";
+import FormResponses from "./screens/FormResponses/index.jsx";
 
 const Placeholder = ({ name }) => <p>{name} screen coming soon.</p>;
 
@@ -75,10 +76,7 @@ export default function App() {
           <Route path="/announcements" element={<Announcements />} />
           <Route path="/complaints" element={<Complaints />} />
           <Route path="/create-forms" element={<CreateForms />} />
-          <Route
-            path="/form-responses"
-            element={<Placeholder name="Form Responses" />}
-          />
+          <Route path="/form-responses" element={<FormResponses />} />
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="*" element={<NotFound />} />
         </Route>

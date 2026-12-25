@@ -30,6 +30,14 @@ function serializeAnswer(value) {
   return value ?? "";
 }
 
+export const getAllFormResponses = async () => readStoredResponses();
+
+export const deleteResponsesForForm = async (formId) => {
+  writeStoredResponses(
+    readStoredResponses().filter((item) => String(item.formId) !== String(formId)),
+  );
+};
+
 export const submitPublicForm = async (form, values) => {
   const record = {
     id: crypto.randomUUID(),
