@@ -43,8 +43,19 @@ import logoMark from "../../assets/8am-mark.png";
 import "../Roles/RoleModal.scss";
 import "./CreateForms.scss";
 
+const DEFAULT_FORM_TITLE = "Untitled form";
+const FORM_TITLE_PLACEHOLDER = "Form title";
+
 function getOptionLetter(index) {
   return index < 26 ? String.fromCharCode(65 + index) : String(index + 1);
+}
+
+function getEditableFormTitle(value) {
+  const trimmed = String(value || "").trim();
+  if (!trimmed || trimmed === DEFAULT_FORM_TITLE || trimmed === FORM_TITLE_PLACEHOLDER) {
+    return "";
+  }
+  return value;
 }
 
 
@@ -720,7 +731,7 @@ function CanvasInlineEdit({
   const shownValue = value === placeholder ? "" : value;
 
   if (!editing) {
-    if (!shownValue && !selected) return null;
+    if (!shownValue && !placeholder) return null;
     return (
       <div
         className={`${displayClassName}${shownValue ? "" : " is-empty"}`}
@@ -748,99 +759,17 @@ function CanvasInlineEdit({
   );
 }
 
-function CanvasPreviewInput({
-  field,
-  selected,
-  onChange,
-  onSelect,
-  multiline = false,
-}) {
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState("");
-  const inputRef = useRef(null);
-  const draftRef = useRef("");
-  const originalPlaceholder = useRef("");
+function CanvasPreviewInput({ field, multiline = false }) {
   const previewPlaceholder = field.placeholder || getDefaultPlaceholder(field.type);
-
-  useEffect(() => {
-    if (!selected) setEditing(false);
-  }, [selected]);
-
-  useEffect(() => {
-    if (editing) inputRef.current?.focus();
-  }, [editing]);
-
-  const startEdit = (event) => {
-    stopCardClick(event);
-    onSelect?.();
-    originalPlaceholder.current = field.placeholder;
-    draftRef.current = "";
-    setDraft("");
-    setEditing(true);
-  };
-
-  const updateDraft = (value) => {
-    draftRef.current = value;
-    setDraft(value);
-    onChange({ placeholder: value });
-  };
-
-  const finishEdit = () => {
-    if (!draftRef.current.trim()) {
-      onChange({ placeholder: originalPlaceholder.current });
-    }
-    setEditing(false);
-  };
-
-  const resizeTextarea = (element) => {
-    if (!multiline || !element) return;
-    element.style.height = "auto";
-    element.style.height = `${element.scrollHeight}px`;
-  };
-
-  if (!editing) {
-    if (multiline) {
-      return (
-        <textarea
-          ref={inputRef}
-          className="typeform-input typeform-textarea"
-          rows={1}
-          readOnly
-          value=""
-          placeholder={previewPlaceholder}
-          onClick={startEdit}
-          onFocus={startEdit}
-        />
-      );
-    }
-
-    return (
-      <input
-        ref={inputRef}
-        className="typeform-input"
-        type="text"
-        readOnly
-        value=""
-        placeholder={previewPlaceholder}
-        onClick={startEdit}
-        onFocus={startEdit}
-      />
-    );
-  }
 
   if (multiline) {
     return (
       <textarea
-        ref={inputRef}
-        className="typeform-input typeform-textarea builder-placeholder-input"
+        className="typeform-input typeform-textarea builder-answer-preview"
         rows={1}
-        value={draft}
-        onClick={stopCardClick}
-        onChange={(event) => {
-          resizeTextarea(event.target);
-          updateDraft(event.target.value);
-        }}
-        onBlur={finishEdit}
+        readOnly
+        tabIndex={-1}
+        value=""
         placeholder={previewPlaceholder}
       />
     );
@@ -848,63 +777,61 @@ function CanvasPreviewInput({
 
   return (
     <input
-      ref={inputRef}
-      className="typeform-input builder-placeholder-input"
+      className="typeform-input builder-answer-preview"
       type="text"
-      value={draft}
-      onClick={stopCardClick}
-      onChange={(event) => {
-        updateDraft(event.target.value);
-      }}
-      onBlur={finishEdit}
+      readOnly
+      tabIndex={-1}
+      value=""
       placeholder={previewPlaceholder}
     />
   );
 }
 
 function CanvasFieldBody({ field, selected, onChange, onSelect, onImageError }) {
+  const [editingOption, setEditingOption] = useState(-1);
+
+  useEffect(() => {
+    if (!selected) setEditingOption(-1);
+  }, [selected]);
+
   if (field.type === "image") {
     return (
       <div className="builder-image-preview">
-        <FormImage field={field} resizable={selected} onResize={onChange} />
-        {selected && (
-          <>
-            <label className="builder-image-upload">
-              {field.imageSrc ? "Replace image" : "Upload image or map"}
-              <input
-                type="file"
-                accept="image/*"
-                onClick={stopCardClick}
-                onChange={async (event) => {
-                  const file = event.target.files?.[0];
-                  event.target.value = "";
-                  if (!file) return;
-                  try {
-                    const imageSrc = await readFormImage(file);
-                    onChange({ imageSrc });
-                  } catch (err) {
-                    onImageError(err.message);
-                  }
-                }}
-              />
-            </label>
-            <div className="builder-image-align">
-              {["left", "center", "right"].map((align) => (
-                <button
-                  type="button"
-                  key={align}
-                  className={field.imageAlign === align ? "is-active" : ""}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    onChange({ imageAlign: align });
-                  }}
-                >
-                  {align}
-                </button>
-              ))}
-            </div>
-          </>
-        )}
+        <FormImage field={field} resizable onResize={onChange} />
+        <label className="builder-image-upload">
+          {field.imageSrc ? "Replace image" : "Upload image or map"}
+          <input
+            type="file"
+            accept="image/*"
+            onClick={stopCardClick}
+            onChange={async (event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (!file) return;
+              try {
+                const imageSrc = await readFormImage(file);
+                onChange({ imageSrc });
+              } catch (err) {
+                onImageError(err.message);
+              }
+            }}
+          />
+        </label>
+        <div className="builder-image-align">
+          {["left", "center", "right"].map((align) => (
+            <button
+              type="button"
+              key={align}
+              className={field.imageAlign === align ? "is-active" : ""}
+              onClick={(event) => {
+                event.stopPropagation();
+                onChange({ imageAlign: align });
+              }}
+            >
+              {align}
+            </button>
+          ))}
+        </div>
       </div>
     );
   }
@@ -912,39 +839,60 @@ function CanvasFieldBody({ field, selected, onChange, onSelect, onImageError }) 
   if (BUILDER_CHOICE_TYPES.has(field.type)) {
     return (
       <div className="choices-stack">
-        {field.options.map((option, index) => (
-          <div className="typeform-choice-option builder-choice-edit" key={`${field.id}-${index}`}>
-            <span className="choice-key-badge" aria-hidden="true">
-              {getOptionLetter(index)}
-            </span>
-            <input
-              className="choice-label-text"
-              value={option}
-              onClick={stopCardClick}
-              onChange={(event) =>
-                onChange({
-                  options: field.options.map((item, itemIndex) =>
-                    itemIndex === index ? event.target.value : item,
-                  ),
-                })
-              }
-            />
+        {field.options.map((option, index) =>
+          editingOption === index ? (
+            <div className="typeform-choice-option builder-choice-edit" key={`${field.id}-${index}`}>
+              <span className="choice-key-badge" aria-hidden="true">
+                {getOptionLetter(index)}
+              </span>
+              <input
+                autoFocus
+                className="choice-label-text"
+                value={option}
+                onClick={stopCardClick}
+                onChange={(event) =>
+                  onChange({
+                    options: field.options.map((item, itemIndex) =>
+                      itemIndex === index ? event.target.value : item,
+                    ),
+                  })
+                }
+                onBlur={() => setEditingOption(-1)}
+              />
+              <button
+                type="button"
+                className="builder-option-remove"
+                title="Remove option"
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onChange({
+                    options: field.options.filter((_, itemIndex) => itemIndex !== index),
+                  });
+                }}
+                disabled={field.options.length === 1}
+              >
+                <i className="bi bi-x"></i>
+              </button>
+            </div>
+          ) : (
             <button
               type="button"
-              className="builder-option-remove"
-              title="Remove option"
+              className="typeform-choice-option"
+              key={`${field.id}-${index}`}
               onClick={(event) => {
-                event.stopPropagation();
-                onChange({
-                  options: field.options.filter((_, itemIndex) => itemIndex !== index),
-                });
+                stopCardClick(event);
+                onSelect?.();
+                setEditingOption(index);
               }}
-              disabled={field.options.length === 1}
             >
-              <i className="bi bi-x"></i>
+              <span className="choice-key-badge" aria-hidden="true">
+                {getOptionLetter(index)}
+              </span>
+              <span className="choice-label-text">{option}</span>
             </button>
-          </div>
-        ))}
+          ),
+        )}
         <button
           type="button"
           className="builder-add-option"
@@ -978,7 +926,7 @@ function CanvasFieldBody({ field, selected, onChange, onSelect, onImageError }) 
             </div>
           ))}
         </div>
-        {selected && field.type === "rating" && (
+        {field.type === "rating" && (
           <label className="builder-inline-setting">
             Maximum rating
             <input
@@ -991,7 +939,7 @@ function CanvasFieldBody({ field, selected, onChange, onSelect, onImageError }) 
             />
           </label>
         )}
-        {selected && field.type === "linear_scale" && (
+        {field.type === "linear_scale" && (
           <div className="builder-inline-settings">
             <label>
               From
@@ -1032,43 +980,33 @@ function CanvasFieldBody({ field, selected, onChange, onSelect, onImageError }) 
             {field.fileMaxCount > 1 ? "s" : ""} · Max {field.fileMaxSizeMb} MB
           </span>
         </div>
-        {selected && (
-          <input
-            className="typeform-input"
-            value={field.fileTypes}
-            onClick={stopCardClick}
-            onChange={(event) => onChange({ fileTypes: event.target.value })}
-            placeholder="Allowed file types, e.g. pdf, jpg, png"
-          />
-        )}
+        <input
+          className="typeform-input builder-file-types"
+          value={field.fileTypes}
+          onClick={stopCardClick}
+          onChange={(event) => onChange({ fileTypes: event.target.value })}
+          placeholder="Allowed file types, e.g. pdf, jpg, png"
+        />
       </div>
     );
   }
 
   if (field.type === "paragraph") {
+    return <CanvasPreviewInput field={field} multiline />;
+  }
+
+  if (field.type === "date" || field.type === "time") {
     return (
-      <CanvasPreviewInput
-        field={field}
-        selected={selected}
-        onChange={onChange}
-        onSelect={onSelect}
-        multiline
+      <input
+        className="typeform-input builder-answer-preview"
+        type={field.type}
+        readOnly
+        tabIndex={-1}
       />
     );
   }
 
-  if (field.type === "date" || field.type === "time") {
-    return <input className="typeform-input" type={field.type} readOnly />;
-  }
-
-  return (
-    <CanvasPreviewInput
-      field={field}
-      selected={selected}
-      onChange={onChange}
-      onSelect={onSelect}
-    />
-  );
+  return <CanvasPreviewInput field={field} />;
 }
 
 function SortableCanvasField({
@@ -1098,7 +1036,7 @@ function SortableCanvasField({
         onSelect();
       }}
     >
-      <div className="builder-canvas-tools">
+      <div className="builder-canvas-tools" onClick={stopCardClick}>
         <button type="button" className="builder-drag-handle" {...attributes} {...listeners}>
           <i className="bi bi-grip-vertical"></i>
         </button>
@@ -1149,7 +1087,7 @@ function SortableCanvasField({
           onImageError={onImageError}
         />
       </div>
-      {selected && !isDisplayField(field) && (
+      {!isDisplayField(field) && (
         <label className="builder-required-row">
           Required
           <input
@@ -1213,7 +1151,7 @@ function FormBuilder({ formId, onClose, onPublished }) {
       .then((form) => {
         if (!isMounted) return;
         setSavedFormId(form.id);
-        setTitle(form.title || "");
+        setTitle(getEditableFormTitle(form.title));
         setDescription(form.description || "");
         setPages(form.pages?.length ? form.pages : [createEmptyPage()]);
       })
@@ -1228,7 +1166,7 @@ function FormBuilder({ formId, onClose, onPublished }) {
     };
   }, [formId]);
 
-  const payload = () => {
+  const payload = ({ fallbackTitle = false } = {}) => {
     const normalizedPages = pages.map((page) => ({
       ...page,
       fields: page.fields.map((field) => ({
@@ -1239,9 +1177,10 @@ function FormBuilder({ formId, onClose, onPublished }) {
       })),
     }));
     const filledPages = normalizedPages.filter((page) => page.fields.length > 0);
+    const nextTitle = getEditableFormTitle(title);
 
     return {
-      title: title.trim() || "Untitled form",
+      title: nextTitle || (fallbackTitle ? DEFAULT_FORM_TITLE : ""),
       description: description.trim(),
       pages: filledPages.length > 0 ? filledPages : normalizedPages,
     };
@@ -1272,7 +1211,7 @@ function FormBuilder({ formId, onClose, onPublished }) {
   const addField = (type) => {
     const field = createEmptyField(type);
     updateActivePageFields((fields) => [...fields, field]);
-    setSelectedFieldId(field.id);
+    setSelectedFieldId("");
   };
 
   const handleDragEnd = ({ active, over }) => {
@@ -1303,7 +1242,7 @@ function FormBuilder({ formId, onClose, onPublished }) {
 
   const handlePublish = async () => {
     setError("");
-    if (!title.trim()) {
+    if (!getEditableFormTitle(title)) {
       setError("Form title is required.");
       return;
     }
@@ -1441,8 +1380,8 @@ function FormBuilder({ formId, onClose, onPublished }) {
                   onClick={(event) => event.stopPropagation()}
                 >
                   <CanvasInlineEdit
-                    value={title}
-                    placeholder="Form title"
+                    value={getEditableFormTitle(title)}
+                    placeholder={FORM_TITLE_PLACEHOLDER}
                     className="page-form-title builder-canvas-heading"
                     displayClassName="page-form-title"
                     selected
@@ -1522,7 +1461,7 @@ function FormBuilder({ formId, onClose, onPublished }) {
       {previewOpen && (
         <div className="builder-preview-overlay">
           <FormFillView
-            form={payload()}
+            form={payload({ fallbackTitle: true })}
             preview
             onClose={() => setPreviewOpen(false)}
             onSubmit={async () => {}}
@@ -1596,7 +1535,7 @@ function FormShareModal({
         <div className="add-user-header">
           <div>
             <h2>{heading}</h2>
-            <p>{form.title}</p>
+            <p>{form.title || DEFAULT_FORM_TITLE}</p>
           </div>
           <button type="button" className="add-user-close" onClick={onClose}>
             <i className="bi bi-x"></i>
@@ -1623,7 +1562,7 @@ function FormShareModal({
 
               <div className="form-share-qr">
                 {qrSrc ? (
-                  <img src={qrSrc} alt={`QR code for ${form.title}`} />
+                  <img src={qrSrc} alt={`QR code for ${form.title || DEFAULT_FORM_TITLE}`} />
                 ) : (
                   <p>Generating QR code...</p>
                 )}
@@ -1784,7 +1723,7 @@ export default function CreateForms() {
     () =>
       forms.map((form) => ({
         value: form.id,
-        label: form.title,
+        label: form.title || DEFAULT_FORM_TITLE,
       })),
     [forms],
   );
@@ -1965,7 +1904,7 @@ export default function CreateForms() {
           rows={visibleForms.map((form) => {
             const publicUrl = getPublicFormUrl(form);
             return [
-              form.title,
+              form.title || DEFAULT_FORM_TITLE,
               formatDateTime(form.createdAt),
               form.published && publicUrl ? (
                 <div key={`link-${form.id}`} className="form-public-link-cell">
@@ -2031,7 +1970,7 @@ export default function CreateForms() {
             ];
           })}
           sortValues={visibleForms.map((form) => [
-            form.title,
+            form.title || DEFAULT_FORM_TITLE,
             form.createdAt,
             getPublicFormUrl(form),
             null,
