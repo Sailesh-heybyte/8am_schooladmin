@@ -33,9 +33,13 @@ export default function AdmissionsTable({ rows, columns, title, unit = "record",
       return sort.asc ? result : -result;
     });
   }
-  const pages = Math.max(1, Math.ceil(filtered.length / size));
+  const sizeOptions = filtered.length
+    ? [...[10, 25].filter(n => n < filtered.length), filtered.length]
+    : [];
+  const effectiveSize = sizeOptions.includes(size) ? size : sizeOptions[0] || 10;
+  const pages = Math.max(1, Math.ceil(filtered.length / effectiveSize));
   const active = Math.min(page, pages - 1);
-  const start = active * size;
+  const start = active * effectiveSize;
   const first = Math.max(0, Math.min(active - 2, pages - 5));
   function go(index) {
     setPage(index);
@@ -45,7 +49,7 @@ export default function AdmissionsTable({ rows, columns, title, unit = "record",
     setSort(sort?.key !== key ? {key, asc: true} : sort.asc ? {key, asc: false} : null);
     go(0);
   }
-  const current = filtered.slice(start, start + size);
+  const current = filtered.slice(start, start + effectiveSize);
 
   function toggle(list, key) {
     return list.includes(key) ? list.filter(value => value !== key) : [...list, key];
@@ -55,7 +59,7 @@ export default function AdmissionsTable({ rows, columns, title, unit = "record",
     <section className="adm-table" data-unit={unit}>
       <div className="adm-tools">
         {onBack && <button aria-label="Back to admission forms" onClick={onBack}><i className="bi bi-arrow-left" /></button>}
-        <div className="adm-count"><h2 title={title}>{title}</h2>{filtered.length} {unit}{filtered.length !== 1 && "s"}</div>
+        <div className="adm-count"><h2 title={title}>{title}</h2></div>
         <label className="adm-search"><i className="bi bi-search" />
           <input type="search" placeholder="Search" aria-label="Search records" value={query}
             onChange={event => { setQuery(event.target.value); go(0); }} />
@@ -110,11 +114,15 @@ export default function AdmissionsTable({ rows, columns, title, unit = "record",
       </div>
       <footer>
         <span>Showing {filtered.length ? start + 1 : 0}–{start + current.length} of {filtered.length}</span>
-        <label>Rows per page
-          <select value={size} onChange={event => { setSize(Number(event.target.value)); go(0); }}>
-            {[10, 25, 50].map(n => <option key={n}>{n}</option>)}
-          </select>
-        </label>
+        {sizeOptions.length > 1 ? (
+          <label>Rows per page
+            <select value={effectiveSize} onChange={event => { setSize(Number(event.target.value)); go(0); }}>
+              {sizeOptions.map(n => <option key={n}>{n}</option>)}
+            </select>
+          </label>
+        ) : (
+          <span className="adm-rows-simple">Rows per page: {filtered.length}</span>
+        )}
         <div>
           <button disabled={!active} aria-label="Previous page" onClick={() => go(active - 1)}><i className="bi bi-chevron-left" /></button>
           {Array.from({length: Math.min(pages, 5)}, (_, i) => first + i).map(index =>

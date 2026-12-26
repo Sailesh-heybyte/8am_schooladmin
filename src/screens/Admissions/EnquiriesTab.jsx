@@ -4,9 +4,33 @@ import { formatDateTime } from "../../utils/helpers";
 import AdmissionsTable from "./AdmissionsTable";
 import { RowActions } from "./RecordTable";
 
+function DateTimeCell({ value }) {
+  if (!value) return "—";
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return "—";
+  return (
+    <>
+      {parsed.toLocaleDateString("en-IN", {
+        timeZone: "Asia/Kolkata",
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+      })}
+      <small>
+        {parsed.toLocaleTimeString("en-IN", {
+          timeZone: "Asia/Kolkata",
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: true,
+        })}
+      </small>
+    </>
+  );
+}
+
 const formColumns = [
   {key:"title", label:"Form Name"},
-  {key:"createdAt", label:"Created Date & Time", render: row => formatDateTime(row.createdAt)},
+  {key:"createdAt", label:"Created Date & Time", render: row => <DateTimeCell value={row.createdAt} />},
   {key:"total", label:"Total Responses"},
   {key:"status", label:"Status", render: row =>
     <span className="record-tag" data-value={row.status}>{row.status}</span>},
