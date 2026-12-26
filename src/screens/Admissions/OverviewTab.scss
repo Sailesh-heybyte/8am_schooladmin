@@ -14,7 +14,7 @@
   line-height: 1.4;
   padding-bottom: 20px;
   h2, h3, strong, b { color: $text; font-weight: 550; margin: 0; }
-  h2 { font-size: 22px; letter-spacing: -.6px; font-weight: 650; }
+  h2 { font-size: var(--adm-title); letter-spacing: -.6px; font-weight: 650; }
   h3 { font-size: 15px; letter-spacing: -.2px; }
   small { display: block; margin-top: 4px; font-size: 12px; }
   strong { font-size: 18px; }
@@ -27,7 +27,7 @@
   .ov-top {
     font-size: 13px;
     flex-wrap: wrap;
-    margin-bottom: 18px;
+    margin-bottom: var(--adm-gap);
     > div:first-child { margin-right: auto; }
   }
   .ov-date { height: 39px; color: $text; span, i { color: $text-light; } i { font-size: 11px; } }
@@ -40,14 +40,14 @@
     button { border: none; border-radius: 7px; height: 31px; }
     [aria-pressed="true"] { background: $primary; color: $text-white; }
   }
-  .ov-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 12px; }
+  .ov-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--adm-gap); }
   section {
     grid-column: span var(--span);
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    min-height: 240px;
-    padding: 15px 16px;
+    gap: var(--adm-gap);
+    min-height: 215px;
+    padding: var(--adm-pad);
     border: 1px solid $border;
     border-radius: $radius-large;
     background: $surface;
@@ -68,7 +68,7 @@
     display: flex;
     flex-direction: column;
     gap: 7px;
-    svg { width: 100%; height: 130px; flex: 1; color: $primary; }
+    svg { width: 100%; height: 105px; flex: 1; color: $primary; }
     line { stroke: $border; }
     div { display: flex; justify-content: space-between; }
   }
@@ -77,15 +77,8 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     flex: 1;
     gap: 8px;
-    > div { border: 1px solid $border; border-radius: 12px; padding: 10px 12px; align-content: center; }
+    > div { border: 1px solid $border; border-radius: 12px; padding: clamp(6px, 1dvh, 12px); align-content: center; }
     b { margin: 2px 0; }
-    .ov-late { color: $red-dark; }
-    &.overdue {
-      grid-template-columns: 1fr;
-      > div { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-      b { font-size: 14px; }
-      strong { display: grid; place-items: center; margin: 0 auto 3px; width: 32px; height: 32px; background: $primary-light; color: $primary; border-radius: 9px; font-size: 12px; }
-    }
   }
   .ov-gauge, .ov-ring {
     position: relative;
@@ -93,8 +86,8 @@
     svg { display: block; width: 100%; color: $primary; }
     div { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
   }
-  .ov-gauge { width: min(90%, 168px); div { align-content: end; } }
-  .ov-stats, .ov-sources, .ov-funnel {
+  .ov-gauge { width: min(90%, clamp(155px, 18dvh, 265px)); div { align-content: end; } }
+  .ov-stats, .ov-sources {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     b { margin-top: 3px; }
@@ -108,13 +101,14 @@
     margin: auto 0;
     text-align: center;
     gap: 10px 4px;
+    grid-template-columns: repeat(auto-fit, minmax(68px, 1fr));
     b { font-size: 13px; margin-bottom: 4px; }
     i {
       display: grid;
       place-items: center;
       margin: 0 auto 10px;
-      width: 52px;
-      height: 52px;
+      width: clamp(46px, 6dvh, 80px);
+      aspect-ratio: 1;
       border-radius: 50%;
       background: radial-gradient(closest-side, $surface 79%, transparent 81%), conic-gradient($primary var(--rate), $border-light 0);
       font-size: 16px;
@@ -123,46 +117,12 @@
   .ov-split {
     gap: 16px;
     margin: auto 0;
-    .ov-ring { width: min(39%, 116px); }
+    .ov-ring { width: min(39%, clamp(110px, 14dvh, 210px)); }
     > div:last-child { flex: 1; }
     span { margin: 6px 0; }
     span b { margin-left: auto; font-size: 13px; }
   }
-  .ov-flow { width: 100%; height: 100px; color: $primary; }
-  .ov-funnel div:last-child b { color: $primary; }
-  @container (max-width: 900px) {
-    .ov-grid > section { grid-column: span 6; }
-    .ov-grid > section:last-child { grid-column: span 12; }
-  }
-  @container (max-width: 630px) {
-    .ov-grid > section { grid-column: span 12; }
-    .ov-top > div:first-child { width: 100%; }
-  }
-  @container (max-width: 340px) {
-    .ov-sources { grid-template-columns: 1fr 1fr; }
-    .ov-plot span:nth-child(even):not(:last-child) { display: none; }
-    .ov-key { order: 3; width: 100%; }
-  }
-}
-
-.admissions .adm-overview .ov-inbox {
-  > div {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 15px 0;
-    overflow-wrap: anywhere;
-    + div { border-top: 1px solid $border; }
-  }
-  b { font-size: 14px; margin-bottom: 4px; }
-  button { color: $primary; background: $primary-light; border: none; }
-  span { color: $green-dark; }
-}
-
-.admissions .adm-overview {
-  .ov-work, .ov-minis { max-height: 208px; overflow: auto; }
+  .ov-work, .ov-minis { min-height: 0; overflow: auto; }
   .ov-work button {
     display: flex;
     justify-content: space-between;
@@ -175,12 +135,85 @@
     white-space: normal;
     overflow-wrap: anywhere;
     b { font-size: 14px; }
+    span:first-child { min-width: 0; }
     span:last-child { flex-shrink: 0; color: $primary; }
     span.ov-late { color: $red-dark; }
   }
   .ov-step {
+    margin-block: auto;
     b { float: right; font-size: 13px; }
     div { height: 7px; margin-top: 5px; background: $border-light; border-radius: 6px; }
     div div { background: $primary; }
+  }
+  .ov-grid section { min-width: 0; overflow-wrap: anywhere; }
+  .ov-step, .ov-split, .ov-stats { font-size: clamp(12px, 1.4dvh, 15px); }
+  @container (max-width: 779px) {
+    .ov-grid > section { grid-column: span 6; }
+    .ov-grid > section:last-child { grid-column: span 12; }
+  }
+  @container (max-width: 630px) {
+    .ov-grid > section { grid-column: span 12; }
+    .ov-top > div:first-child { width: 100%; }
+  }
+  @container (max-width: 340px) {
+    .ov-sources { grid-template-columns: 1fr 1fr; }
+    .ov-plot span:nth-child(even):not(:last-child) { display: none; }
+    .ov-key { order: 3; width: 100%; }
+  }
+  @media (max-height: 810px) {
+    .ov-grid section { padding: 12px 14px; gap: 8px; }
+    .ov-minis b { margin: 0; font-size: 14px; }
+    .ov-minis > div { padding: 5px 9px; }
+    .ov-heading small { margin-top: 0; }
+    .ov-split span { margin: 4px 0; }
+  }
+  @container admissions (min-width: 780px) {
+    .ov-grid {
+      flex: 1;
+      min-height: 442px;
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+    }
+    .ov-grid > section { min-height: 0; }
+    .ov-plot { min-height: 0; }
+    .ov-plot svg { min-height: 0; }
+    .ov-work { flex: 1; }
+    .ov-sources { overflow-y: auto; }
+  }
+  @container admissions (max-width: 779px) {
+    .ov-work, .ov-minis { max-height: 230px; }
+  }
+  @container admissions (min-width: 1500px) {
+    font-size: 14px;
+    h3 { font-size: 17px; }
+    small, .ov-top, .ov-sources b { font-size: 14px; }
+    .ov-split span { margin-block: 10px; }
+    .ov-split span b, .ov-sources small { font-size: 14px; }
+    .ov-work button { min-height: 74px; }
+  }
+  @container admissions (min-width: 2000px) {
+    font-size: clamp(14px, .58vw, 18px);
+    .ov-heading h3 { font-size: clamp(17px, .7vw, 22px); }
+    .ov-gauge { width: min(80%, 23dvh); }
+    .ov-split .ov-ring { width: min(39%, 18dvh); }
+    .ov-sources i { width: clamp(80px, 7dvh, 140px); font-size: 1.4em; }
+    .ov-sources b, .ov-sources small, .ov-stats, .ov-split, .ov-split span b,
+    .ov-work button, .ov-work b, .ov-step, .ov-step b { font-size: inherit; }
+    .ov-gauge strong, .ov-ring b, .ov-minis b { font-size: 1.5em; }
+    .ov-work button { padding: 1em; }
+    .ov-grid section { padding: clamp(22px, 1vw, 36px); }
+  }
+}
+
+@container admissions (780px <= width < 960px) {
+  .admissions .adm-overview {
+    .ov-grid section { padding: 10px; gap: 6px; }
+    .ov-heading { gap: 4px; }
+    .ov-heading h3 { font-size: 14px; }
+    .ov-heading > i { width: 22px; height: 22px; }
+    .ov-stats, .ov-key, .ov-minis { font-size: 11px; }
+    .ov-sources { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .ov-sources b, .ov-sources small { font-size: 11px; }
+    .ov-split { gap: 8px; }
+    .ov-gauge { width: min(90%, 138px); }
   }
 }

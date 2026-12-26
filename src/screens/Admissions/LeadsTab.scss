@@ -5,19 +5,13 @@
     margin-right: auto;
     color: $text-light;
     font-size: 13px;
-    h2 { font-size: 24px; font-weight: 500; margin: 0 0 4px; color: $text; }
+    h2 { font-size: var(--adm-title); font-weight: 500; margin: 0 0 4px; color: $text; }
   }
-  .adm-search input { width: clamp(110px, 14vw, 230px); }
-  .adm-table .adm-add, .lead-save { background: $primary; color: $text-white; }
-  .adm-table .adm-add:hover, .lead-save:hover { background: $primary-dark; color: $text-white; }
+  .adm-search input { width: clamp(125px, 15cqi, 250px); }
+  .lead-save { background: $primary; color: $text-white; }
+  .lead-save:hover { background: $primary-dark; color: $text-white; }
   .adm-table td button { padding: 0 6px; }
   .adm-table td[colspan] { white-space: pre-line; overflow-wrap: anywhere; }
-  .adm-person b { border: 1px solid $border; background: $surface; color: $text-secondary; border-radius: 10px; }
-  .adm-stage::before { background: $primary; }
-  [data-stage="Called"]::before { background: $orange; }
-  [data-stage="Visited"]::before { background: $purple; }
-  [data-stage="Joined"]::before { background: $green; }
-  [data-stage="Lost"]::before { background: $text-muted; }
   .lead-drawer {
     position: fixed;
     margin: 0 0 0 auto;
@@ -36,10 +30,5 @@
     input, select, textarea { width: 100%; padding: 10px; border: 1px solid $border; border-radius: $radius-medium; color: $text; font: inherit; }
     select { height: 40px; }
     .lead-line { display: flex; justify-content: space-between; align-items: center; }
-  }
-  @media (max-width: 650px) {
-    .adm-tools { position: relative; }
-    .adm-tools details { position: static; }
-    .adm-count { width: 100%; }
   }
 }

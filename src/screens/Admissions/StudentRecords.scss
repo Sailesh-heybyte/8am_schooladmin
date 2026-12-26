@@ -5,13 +5,12 @@
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-    margin-bottom: 14px;
+    margin-bottom: var(--adm-gap);
     button { border-radius: 20px; }
     button[aria-pressed="true"] { background: $primary; color: $text-white; border-color: $primary; }
     span { font-size: 12px; }
   }
   td small { display: block; color: $text-light; margin-top: 4px; font-size: 12px; }
-  .adm-table td .record-action { color: $primary; font-weight: 600; }
   .record-tag {
     display: inline-block;
     font-size: 12px;
@@ -23,20 +22,6 @@
     &[data-value="Upcoming"] { background: $background; color: $text-secondary; }
     &[data-value="Pending"], &[data-value="Part paid"] { background: $orange-light; color: $warning-dark; }
     &[data-value="Complete"], &[data-value="Done"], &[data-value="Paid"] { background: $green-light; color: $green-dark; }
-  }
-  .record-date {
-    border: none;
-    border-radius: $radius-large;
-    padding: 24px;
-    background: $surface;
-    color: $text;
-    width: min(390px, 94vw);
-    margin: auto;
-    &::backdrop { background: rgba($brand-navy-dark, .34); }
-    h2 { margin: 0; font-size: 19px; }
-    p { color: $text-light; margin: 8px 0 18px; }
-    input { display: block; width: 100%; border: 1px solid $border; border-radius: $radius-medium; padding: 10px; margin: 8px 0 22px; }
-    .lead-save { float: right; }
   }
   .student-drawer {
     section { border-top: 1px solid $border; margin-top: 20px; }
@@ -57,11 +42,24 @@
     color: $primary-dark;
     padding: 6px 14px;
     border-radius: $radius-medium;
-    margin-bottom: 14px;
+    margin-bottom: var(--adm-gap);
     button { background: transparent; border: 0; }
   }
   .adm-records .flow-drawer {
-    width: min(510px, 100%);
+    width: min(100%, clamp(440px, 39vw, 640px));
+    --drawer-pad: clamp(16px, 2vw, 28px);
+    padding: var(--drawer-pad);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: 70px 130px;
+    form > .lead-line, > .lead-line {
+      position: sticky;
+      z-index: 1;
+      background: $surface;
+      padding-block: var(--adm-gap);
+    }
+    > .lead-line { top: calc(-1 * var(--drawer-pad)); margin-top: calc(-1 * var(--adm-gap)); }
+    form > .lead-line { bottom: calc(-1 * var(--drawer-pad)); border-top: 1px solid $border; }
     overflow-wrap: anywhere;
     small { color: $text-light; }
     h3 { font-size: 15px; margin: 16px 0 0; }
@@ -70,7 +68,7 @@
     [role="alert"] { color: $red-dark; }
     .flow-tabs, .flow-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 20px; }
     .flow-tabs button { border: none; padding-inline: 9px; }
-    .flow-actions { position: sticky; bottom: -24px; background: $surface; padding-block: 16px; border-top: 1px solid $border; }
+    .flow-actions { position: sticky; bottom: calc(-1 * var(--drawer-pad)); background: $surface; padding-block: 16px; border-top: 1px solid $border; }
     .flow-danger { background: $red-dark; color: $white; }
     .flow-pair { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; label { min-width: 0; } }
   }

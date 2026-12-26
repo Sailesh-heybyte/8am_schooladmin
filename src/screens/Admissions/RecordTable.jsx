@@ -1,11 +1,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import AdmissionsTable from "./AdmissionsTable";
-import { actions } from "./recordActions";
+import { actionMenuLabels, actions, dangerActions } from "./recordActions";
 
-const labels = { "Move to follow-up": "Follow-up", "Reject enquiry": "Reject" };
-
-export function RowActions({ row, open }) {
-  const modes = actions[row.step];
+export function RowActions({ row, open, modes = actions[row.step], disabled = [] }) {
   const id = useId();
   const trigger = useRef(null);
   const panel = useRef(null);
@@ -31,16 +28,23 @@ export function RowActions({ row, open }) {
     menu.showPopover();
     const rect = trigger.current.getBoundingClientRect();
     const bottom = trigger.current.closest(".adm-scroll").getBoundingClientRect().bottom;
+    menu.style.removeProperty("max-height");
     const height = menu.offsetHeight;
-    const above = rect.bottom + height + 6 > Math.min(bottom, window.innerHeight) && rect.top > height + 12;
-    menu.style.top = Math.max(6, Math.min(above ? rect.top - height - 6 : rect.bottom + 6,
-      window.innerHeight - height - 6)) + "px";
+    const belowSpace = window.innerHeight - rect.bottom - 12;
+    const aboveSpace = rect.top - 12;
+    const above = rect.bottom + height + 6 > Math.min(bottom, window.innerHeight)
+      && (aboveSpace >= height || aboveSpace > belowSpace);
+    const available = above ? aboveSpace : belowSpace;
+    menu.dataset.side = above ? "above" : "below";
+    if (available > 60) menu.style.maxHeight = available + "px";
+    menu.style.top = Math.max(6, Math.min(above ? rect.top - menu.offsetHeight - 6 : rect.bottom + 6,
+      window.innerHeight - menu.offsetHeight - 6)) + "px";
     menu.style.left = Math.max(6, Math.min(rect.right - menu.offsetWidth, window.innerWidth - menu.offsetWidth - 6)) + "px";
     menu.querySelector("button").focus({preventScroll:true});
   }
 
   return <>
-    <button ref={trigger} className="adm-more" aria-label={"Actions for " + row.student}
+    <button ref={trigger} className="adm-more" aria-label={"Actions for " + (row.student || row.title)}
       aria-controls={id} popoverTarget={id} aria-expanded={expanded}
       onMouseDown={event => event.preventDefault()}
       onClick={event => { event.preventDefault(); toggle(); }}><i className="bi bi-three-dots" /></button>
@@ -54,29 +58,32 @@ export function RowActions({ row, open }) {
         }
         if (["ArrowDown","ArrowUp"].includes(event.key)) {
           event.preventDefault();
-          const items = [...panel.current.querySelectorAll("button")];
+          const items = [...panel.current.querySelectorAll("button:enabled")];
           const delta = event.key === "ArrowDown" ? 1 : -1;
           items[(items.indexOf(event.target) + delta + items.length) % items.length].focus();
         }
       }}>
       {modes.map(mode =>
-        <button key={mode} className={["Reject enquiry","Mark as lost"].includes(mode) ? "danger" : ""}
+        <button key={mode} disabled={disabled.includes(mode)}
+          title={disabled.includes(mode) ? "Publish the form to copy its link" : undefined}
+          className={dangerActions.has(mode) ? "danger" : ""}
           onClick={() => {
             panel.current.hidePopover();
             trigger.current.focus({preventScroll:true});
             open(row, mode);
           }}>
-          {labels[mode] || mode}
+          {actionMenuLabels[mode] || mode}
         </button>)}
     </div>
   </>;
 }
 
-export default function RecordTable({ title, rows, columns, open }) {
+export default function RecordTable({ title, rows, columns, open, modes, onAction }) {
   const fields = columns.map(([key, label, render]) => ({key, label, render}));
-  if (actions[title]?.length) fields.push({key:"actions", render: row => <RowActions row={row} open={open} />});
+  fields.push({key:"actions", render: row =>
+    <RowActions row={row} modes={modes} open={onAction || open} />});
   return <div className="adm-leads adm-records">
-    <AdmissionsTable expandable={false} rows={rows} title={title} columns={fields}
+    <AdmissionsTable rows={rows} title={title} columns={fields}
       onRowOpen={open} searchKeys={["parent","phone","area","email","student","section"]} />
   </div>;
 }

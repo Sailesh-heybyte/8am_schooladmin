@@ -1,4 +1,4 @@
-import { Fragment, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import "./AdmissionsTable.scss";
 
 import "../../components/DataTable.scss";
@@ -11,19 +11,17 @@ function sortValue(row, key) {
   return row[key] ?? "";
 }
 
-export default function AdmissionsTable({ rows, columns, title, unit = "record", onBack, emptyText = "No records found", onRowOpen, action, onAdd, searchKeys = [], expandable = true }) {
+export default function AdmissionsTable({ rows, columns, title, unit = "record", onBack, emptyText = "No records found", onRowOpen, searchKeys = [] }) {
   const [sort, setSort] = useState(null);
   const scroll = useRef(null);
   const [query, setQuery] = useState("");
-  const [expanded, setExpanded] = useState(null);
   const [hidden, setHidden] = useState([]);
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(10);
   const data = columns.filter(col => !isAction(col));
   const actions = columns.find(isAction);
-  const showActions = Boolean(actions || expandable);
   const visible = data.filter(col => !hidden.includes(col.key));
-  const span = visible.length + Number(showActions);
+  const span = visible.length + (actions ? 1 : 0);
   const filtered = rows.filter(row =>
     [...data.map(col => col.key), ...searchKeys].some(key =>
       String(row[key] ?? "").toLowerCase().includes(query.trim().toLowerCase())));
@@ -54,10 +52,10 @@ export default function AdmissionsTable({ rows, columns, title, unit = "record",
   }
 
   return (
-    <section className="adm-table">
+    <section className="adm-table" data-unit={unit}>
       <div className="adm-tools">
         {onBack && <button aria-label="Back to admission forms" onClick={onBack}><i className="bi bi-arrow-left" /></button>}
-        <div className="adm-count"><h2>{title}</h2>{filtered.length} {unit}{filtered.length !== 1 && "s"}</div>
+        <div className="adm-count"><h2 title={title}>{title}</h2>{filtered.length} {unit}{filtered.length !== 1 && "s"}</div>
         <label className="adm-search"><i className="bi bi-search" />
           <input type="search" placeholder="Search" aria-label="Search records" value={query}
             onChange={event => { setQuery(event.target.value); go(0); }} />
@@ -74,7 +72,6 @@ export default function AdmissionsTable({ rows, columns, title, unit = "record",
           </div>
         </details>
         <button disabled aria-label="Export" title="Export"><i className="bi bi-download" /></button>
-        {action && <button onClick={onAdd} className="adm-add"><i className="bi bi-plus-lg" /> {action}</button>}
       </div>
       <div className="adm-scroll" ref={scroll}>
         <table>
@@ -89,11 +86,11 @@ export default function AdmissionsTable({ rows, columns, title, unit = "record",
                 </button>
               </th>;
             })}
-            {showActions && <th className="adm-fixed" aria-label="Actions" />}
+            {actions && <th className="adm-fixed" aria-label="Actions" />}
           </tr></thead>
           <tbody>
-            {current.map(row => <Fragment key={row.id}>
-              <tr className="adm-record" tabIndex={0} aria-label={"View " + (row.student || row.title)}
+            {current.map(row => (
+              <tr key={row.id} className="adm-record" tabIndex={0} aria-label={"View " + (row.student || row.title)}
                 onClick={event => {
                   if (!event.target.closest("button, [popover]")) onRowOpen(row);
                 }}
@@ -104,14 +101,9 @@ export default function AdmissionsTable({ rows, columns, title, unit = "record",
                   }
                 }}>
                 {visible.map(col => <td key={col.key}>{col.render ? col.render(row) : row[col.key]}</td>)}
-                {showActions && <td className="adm-fixed">{actions?.render(row)}
-                {expandable && row.note && <button aria-label="Toggle note" aria-expanded={expanded === row.id}
-                  onClick={() => setExpanded(expanded === row.id ? null : row.id)}>
-                  <i className={"bi bi-chevron-" + (expanded === row.id ? "up" : "down")} />
-                </button>}</td>}
+                {actions && <td className="adm-fixed">{actions.render(row)}</td>}
               </tr>
-              {expandable && expanded === row.id && <tr><td colSpan={span}>{row.note}</td></tr>}
-            </Fragment>)}
+            ))}
             {!current.length && <tr><td colSpan={span}>{query ? "No matching records" : emptyText}</td></tr>}
           </tbody>
         </table>

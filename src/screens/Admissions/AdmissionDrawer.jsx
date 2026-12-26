@@ -1,5 +1,5 @@
-import { actions } from "./recordActions";
 import { useState } from "react";
+import { actions, dangerActions, primaryActions } from "./recordActions";
 import { counselors, enquiryDay, methods, outcomes, stages } from "../../mocks/admissions";
 import { date } from "./formatDate";
 
@@ -12,7 +12,7 @@ function Facts({title, items}) {
   </dl></section>;
 }
 
-function Details({row}) {
+export function Details({row}) {
   const joined = row.step === "Joined Students";
   return <>
     <Facts title="Student details" items={[
@@ -50,7 +50,7 @@ function ActionForm({row, records, mode, save, cancel}) {
   const [error,setError] = useState("");
   const balance = Number((Number(data.total || 0) - Number(data.discount) - Number(data.paid)).toFixed(2));
   const schedule = ["Move to follow-up","Schedule follow-up","Reschedule"].includes(mode);
-  const closing = ["Reject enquiry","Mark as lost"].includes(mode);
+  const closing = dangerActions.has(mode);
   const confirm = mode === "Confirm admission";
 
   function field(key, label, type = "text", required = true) {
@@ -134,7 +134,7 @@ export default function AdmissionDrawer({row, mode, close, save, records}) {
       {view === "Activity History" && row.history.map((entry,index) =>
         <section key={index}><h3>{entry.label}</h3><small>{new Date(entry.at).toLocaleString("en-IN")}</small><p>{entry.note}</p></section>)}
       <div className="flow-actions">{actions[row.step].map(action =>
-        <button key={action} className={["Move to follow-up","Convert to lead","Confirm admission"].includes(action) ? "lead-save" : ""}
+        <button key={action} className={primaryActions.has(action) ? "lead-save" : ""}
           onClick={() => setView(action)}>{action}</button>)}</div>
     </> : <ActionForm row={row} mode={view} records={records} save={save} cancel={() => setView("Details")} />}
   </dialog>;

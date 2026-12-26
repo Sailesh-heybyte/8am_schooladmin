@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-import { getForms, getAnswerFields } from "../../mocks/forms";
-import { getAdmissionResponses } from "../../mocks/formResponses";
+import { getForms, getAnswerFields, getPublicFormUrl } from "../../mocks/forms";
 import { formatDateTime } from "../../utils/helpers";
 import AdmissionsTable from "./AdmissionsTable";
 import { RowActions } from "./RecordTable";
@@ -16,11 +15,11 @@ const formColumns = [
 function Responses({form, responses, open, onBack}) {
   // Keep historical answers accessible when a form field has been removed.
   const fields = new Map(getAnswerFields(form).map(field => [field.id, field.label]));
-  const rows = responses.map(({submission, record}) => {
-    const row = {id:record.id, student:record.student, record, submittedAt:submission.submittedAt};
-    submission.admission.fields.forEach((field, index) => {
-      if (!fields.has(field.id)) fields.set(field.id, field.label);
-      row["field-" + field.id] = record.answers[index]?.[1] ?? "";
+  const rows = responses.map(record => {
+    const row = {id:record.id, student:record.student, record, submittedAt:record.submittedAt};
+    (record.fields || []).forEach(([fieldId, label], index) => {
+      if (!fields.has(fieldId)) fields.set(fieldId, label);
+      row["field-" + fieldId] = record.answers[index]?.[1] ?? "";
     });
     return row;
   });
@@ -36,11 +35,12 @@ function Responses({form, responses, open, onBack}) {
       <span className="response-stage">{record.step}</span>},
   );
   return <AdmissionsTable title={form.title} unit="response" onBack={onBack}
-    expandable={false} rows={rows} columns={columns} onRowOpen={row => open(row.record)}
+    rows={rows} columns={columns} onRowOpen={row => open(row.record)}
     emptyText="No responses yet" />;
 }
 
 export default function EnquiriesTab({ records, open }) {
+  const [notice, setNotice] = useState("");
   const [forms, setForms] = useState(null);
   const [selected, setSelected] = useState(null);
   useEffect(() => {
@@ -52,24 +52,41 @@ export default function EnquiriesTab({ records, open }) {
   }, [records]);
 
   if (!forms) return <p>Loading admission forms…</p>;
-  const byId = new Map(records.map(row => [row.id, row]));
   const grouped = new Map();
-  for (const submission of getAdmissionResponses()) {
-    const record = byId.get(submission.id);
-    if (!record) continue;
-    if (!grouped.has(submission.formId)) grouped.set(submission.formId, []);
-    grouped.get(submission.formId).push({submission, record});
+  for (const record of records) {
+    if (!record.formId) continue;
+    if (!grouped.has(record.formId)) grouped.set(record.formId, []);
+    grouped.get(record.formId).push(record);
   }
   const rows = forms.map(form => ({
     ...form, title:form.title || "Untitled form", total:grouped.get(form.id)?.length || 0,
     status:form.published ? "Published" : "Draft",
   }));
+  async function handleForm(row, mode) {
+    const link = getPublicFormUrl(row);
+    if (mode === "Copy Form Link") {
+      try {
+        await navigator.clipboard.writeText(link);
+        setNotice("Link copied for " + row.title);
+      } catch {
+        setNotice("Copy this link manually: " + link);
+      }
+    } else {
+      setNotice("");
+      setSelected(row.id);
+    }
+  }
+  const columns = [...formColumns, {key:"actions", render: row =>
+    <RowActions row={row} modes={["View Responses", "Copy Form Link"]} open={handleForm}
+      disabled={getPublicFormUrl(row) ? [] : ["Copy Form Link"]} />}];
   const form = rows.find(item => item.id === selected);
   return <div className="adm-leads adm-records adm-enquiries">
+    {notice && <div role="status" className="flow-message">{notice}
+      <button aria-label="Dismiss" onClick={() => setNotice("")}><i className="bi bi-x" /></button></div>}
     {form ? <Responses key={form.id} form={form} responses={grouped.get(form.id) || []}
       open={open} onBack={() => setSelected(null)} /> :
-      <AdmissionsTable title="Enquiries" unit="form" columns={formColumns} rows={rows}
-        expandable={false} onRowOpen={row => setSelected(row.id)}
+      <AdmissionsTable title="Enquiries" unit="form" columns={columns} rows={rows}
+        onRowOpen={handleForm}
         emptyText="No admission forms yet. Enable Admissions in Custom Forms to get started." />}
   </div>;
 }

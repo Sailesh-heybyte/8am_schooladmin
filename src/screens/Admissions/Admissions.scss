@@ -1,10 +1,19 @@
 @use "../../styles/colors" as *;
 
 .admissions {
+  height: calc(100% - 1.5rem);
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   color: $text;
-  font-size: 14px;
-  padding-top: 20px;
+  container: admissions / inline-size;
+  --adm-gap: clamp(12px, 1.5dvh, 16px);
+  --adm-pad: clamp(14px, 1.75dvh, 20px);
+  --adm-control: clamp(32px, 4dvh, 36px);
+  --adm-title: clamp(20px, 2.5dvh, 24px);
+  --adm-copy: clamp(13px, 1.55dvh, 14px);
+  font-size: var(--adm-copy);
+  padding-top: var(--adm-pad);
   button, summary, select {
     display: inline-flex;
     align-items: center;
@@ -15,7 +24,7 @@
     border: 1px solid $border;
     border-radius: 10px;
     padding: 0 12px;
-    height: 36px;
+    height: var(--adm-control);
     cursor: pointer;
     font-family: inherit;
     font-size: 13px;
@@ -39,10 +48,10 @@
     button {
       position: relative;
       flex: 0 0 auto;
-      height: max(2.2rem, 40px);
-      min-width: 7.25rem;
-      padding: 0 1.15rem;
-      gap: .45rem;
+      height: clamp(36px, 4.6dvh, 46px);
+      min-width: clamp(100px, 10cqi, 160px);
+      padding: 0 clamp(10px, 1.45cqi, 24px);
+      gap: clamp(5px, .6cqi, 10px);
       border: 1px solid transparent;
       border-bottom-color: $border;
       border-radius: .625rem .625rem 0 0;
@@ -109,7 +118,7 @@
   }
   .adm-page {
     min-width: 0;
-    padding-top: 20px;
+    padding-top: var(--adm-pad);
     border-top: 1px solid $border;
     > .adm-overview { padding-bottom: 0; }
     @media (prefers-reduced-motion: no-preference) {
@@ -133,26 +142,16 @@
     border-radius: 12px;
     button, label { justify-content: flex-start; padding: 8px 12px; white-space: nowrap; }
   }
-  .adm-empty { padding: 60px; text-align: center; background: white; border-radius: 20px; color: $text-light; }
-  .adm-person {
+  .adm-pages, .flow-message, .record-tabs { flex: none; }
+  .adm-page, .adm-page .adm-records, .adm-page > .adm-overview {
     display: flex;
-    align-items: center;
-    gap: 10px;
-    font-weight: 600;
-    b { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; color: $primary; background: $primary-light; font-size: 12px; }
-    small { display: block; color: $text-light; font-weight: 400; font-size: 12px; margin-top: 3px; }
+    flex-direction: column;
+    min-height: 0;
+    flex: 1 1 auto;
   }
-  .adm-stage::before {
-    content: "";
-    display: inline-block;
-    width: 8px;
-    height: 8px;
-    background: $primary;
-    border-radius: 50%;
-    margin-right: 8px;
-  }
-  [data-stage="Called"]::before { background: #f79009; }
-  [data-stage="Visited"]::before { background: #875bf7; }
-  [data-stage="Joined"]::before { background: $green; }
-  [data-stage="Lost"]::before { background: $text-muted; }
+  .flow-message { overflow-wrap: anywhere; }
+}
+
+@container admissions (max-width: 760px) {
+  .admissions .adm-pages button { min-width: auto; padding-inline: 10px; }
 }

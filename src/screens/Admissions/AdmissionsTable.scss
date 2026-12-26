@@ -1,18 +1,30 @@
 @use "../../styles/colors" as *;
 
 .admissions .adm-table {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 280px;
   background: $surface;
   border: 1px solid $border;
   border-radius: $radius-large;
   font-size: 14px;
-  min-width: 0;
   .adm-tools, footer {
     display: flex;
+    flex: none;
     align-items: center;
-    gap: 8px;
     flex-wrap: wrap;
-    padding: 16px 20px;
+    padding: var(--adm-pad);
+    gap: clamp(8px, .8cqi, 12px);
   }
+  .adm-tools { z-index: 5; }
+  .adm-count {
+    flex: 1 1 130px;
+    min-width: 0;
+    h2 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  }
+  .adm-tools > button, summary { flex-shrink: 0; }
   details { position: relative; }
   summary::-webkit-details-marker { display: none; }
   .adm-search {
@@ -20,32 +32,26 @@
     align-items: center;
     gap: 8px;
     padding: 0 12px;
-    height: 36px;
+    height: var(--adm-control);
     border: 1px solid $border;
     border-radius: 10px;
     color: $text-light;
     &:focus-within { border-color: $primary; }
     input { width: 112px; border: none; outline: none; font-family: inherit; }
   }
-  .adm-add { background: $primary; color: white; border-color: $primary; }
-  .adm-bulk, .is-selected { background: $primary-light; }
-  display: flex;
-  flex-direction: column;
-  max-height: max(28rem, calc(100dvh - 15rem));
-  .adm-tools, footer { flex: none; padding: 1rem 1.25rem; gap: .75rem; }
-  .adm-tools { z-index: 5; }
-  .adm-menu { max-height: 16rem; overflow: auto; }
-  .adm-scroll { min-height: 10rem; overflow: auto; }
+  .adm-menu { max-height: min(36dvh, 320px); max-width: min(320px, 70cqi); overflow: auto; }
+  .adm-menu label { white-space: normal; overflow-wrap: anywhere; }
+  .adm-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; }
   table { width: max-content; min-width: 100%; border-collapse: separate; border-spacing: 0; }
-  th, td { padding: 0 1rem; text-align: left; white-space: nowrap; background: $surface; }
+  th, td { padding: 0 clamp(8px, .88cqi, 20px); text-align: left; white-space: nowrap; background: $surface; }
   th {
     position: sticky;
     top: 0;
     z-index: 2;
-    height: 3rem;
+    height: clamp(40px, 5dvh, 48px);
     background: $gray-100;
     color: $text-secondary;
-    font-size: .8rem;
+    font-size: clamp(12px, 1.45dvh, 13px);
     font-weight: 500;
   }
   th .sort-header-btn {
@@ -54,15 +60,22 @@
     color: inherit;
     padding: 0;
     font: inherit;
-    min-width: 9.5rem;
+    min-width: 0;
     justify-content: flex-start;
     gap: .35rem;
   }
   th[aria-sort]:not([aria-sort="none"]) .sort-header-btn,
   th .sort-header-btn:hover { color: $primary; i { opacity: 1; } }
-  td { height: 4rem; border-bottom: 1px solid $border-light; color: $text; font-size: .875rem; }
+  td { height: clamp(52px, 7dvh, 64px); border-bottom: 1px solid $border-light; color: $text; font-size: var(--adm-copy); }
+  td:not(.adm-fixed, [colspan]) {
+    max-width: clamp(220px, 24cqi, 460px);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    padding-block: 5px;
+  }
   td button { border: none; background: transparent; }
   td[colspan] { padding-block: .7rem; max-width: 60vw; }
+  td .adm-more { width: 36px; font-size: 18px; }
   .adm-fixed {
     position: sticky;
     right: 0;
@@ -76,39 +89,28 @@
   th.adm-fixed { z-index: 3; }
   input[type="checkbox"] { width: 1.05rem; height: 1.05rem; accent-color: $primary; }
   footer {
-    padding-block: .85rem;
+    padding-block: var(--adm-gap);
     border-top: 1px solid $border;
     color: $text-secondary;
-    font-size: .875rem;
+    font-size: var(--adm-copy);
     span { margin-right: auto; }
-    label, div { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; }
+    label, div { display: flex; flex-wrap: wrap; align-items: center; gap: clamp(5px, .55cqi, 10px); }
     select { min-width: 4.4rem; }
-    button { width: 2.25rem; padding: 0; }
+    button { width: var(--adm-control); padding: 0; }
     button[aria-current] { color: $primary; background: $primary-light; border-color: transparent; }
     button:disabled { color: $text-muted; opacity: .55; }
   }
-  @media (max-width: 700px) {
-    max-height: none;
-    .adm-scroll { max-height: 55dvh; }
-    .adm-fixed { white-space: normal; max-width: 9rem; }
-    .adm-fixed button { white-space: normal; }
-    .adm-tools, footer { padding: .75rem; gap: .5rem; }
-  }
-}
-
-.admissions .adm-table {
   .adm-record {
     cursor: pointer;
     &:hover td, &:focus-visible td { background: $surface-hover; }
     &:focus-visible { outline: 2px solid $primary; outline-offset: -2px; }
   }
-  td .adm-more { width: 36px; font-size: 18px; }
   .adm-row-menu {
     position: fixed;
     inset: auto;
     margin: 0;
     padding: 10px;
-    width: min(172px, calc(100vw - 12px));
+    width: min(210px, calc(100vw - 12px));
     max-height: calc(100dvh - 12px);
     overflow-y: auto;
     border: 1px solid $border;
@@ -117,6 +119,7 @@
     box-shadow: 0 8px 24px rgba($brand-navy, .14);
     cursor: default;
     &:popover-open { display: grid; gap: 8px; }
+    &[data-side="above"] { --menu-shift: 4px; }
     button {
       width: 100%;
       justify-content: center;
@@ -136,6 +139,63 @@
         color: $red-dark;
         &:hover { background: $red-light; }
       }
+      &:disabled { border-color: $border; color: $text-muted; cursor: not-allowed; }
     }
+    @media (prefers-reduced-motion: no-preference) {
+      transition: opacity .14s ease, transform .14s ease, display .14s allow-discrete, overlay .14s allow-discrete;
+      opacity: 0;
+      transform: translateY(var(--menu-shift, -4px));
+      &:popover-open {
+        opacity: 1;
+        transform: none;
+        @starting-style {
+          opacity: 0;
+          transform: translateY(var(--menu-shift, -4px));
+        }
+      }
+    }
+  }
+  &[data-unit="response"] .sort-header-btn {
+    max-width: clamp(180px, 19cqi, 320px);
+    height: auto;
+    padding-block: 8px;
+  }
+  &[data-unit="response"] .response-value { max-width: clamp(180px, 19cqi, 320px); }
+  @container admissions (max-width: 740px) {
+    .adm-tools { position: relative; }
+    details { position: static; }
+    .adm-count { flex-basis: 75%; }
+    .adm-tools, footer { padding: 10px; gap: 6px; }
+    .adm-search { flex: 1; min-width: 110px; input { width: 100%; min-width: 0; } }
+    footer span { flex-basis: 100%; }
+  }
+}
+
+.admission-print { display: none; }
+@media print {
+  body:has(> .admission-print) {
+    height: auto;
+    overflow: visible;
+    background: $white;
+    > :not(.admission-print) { display: none !important; }
+  }
+  .admission-print {
+    display: block;
+    color: $text;
+    font-size: 11pt;
+    h1 { color: $primary-dark; font-size: 18pt; }
+    section { break-inside: avoid; border-top: 1px solid $border; }
+    dl div { display: flex; justify-content: space-between; gap: 1rem; margin: 6pt 0; }
+    dd { margin: 0; overflow-wrap: anywhere; }
+  }
+}
+
+@container admissions (780px <= width < 960px) {
+  .admissions .adm-table:not([data-unit="response"]) {
+    table { width: 100%; }
+    th, td { padding-inline: 6px; }
+    th .sort-header-btn { white-space: normal; height: auto; padding-block: 6px; }
+    th { white-space: normal; }
+    td { overflow-wrap: normal; }
   }
 }
