@@ -1,16 +1,24 @@
-export default function BuilderPageTabs({
+function BuilderPageTabs({
   pages,
   activePageIndex,
   onSelectPage,
   onAddPage,
   onRemovePage,
 }) {
+  const handleTabKeyDown = (event, index) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      onSelectPage(index);
+    }
+  };
+
+  const handleRemovePage = (event, index) => {
+    event.stopPropagation();
+    onRemovePage(index);
+  };
+
   return (
-    <div
-      className="builder-chrome-tabs"
-      role="tablist"
-      aria-label="Form pages"
-    >
+    <div className="builder-chrome-tabs" role="tablist" aria-label="Form pages">
       <div className="builder-chrome-tab-list">
         {pages.map((page, index) => {
           const isActive = index === activePageIndex;
@@ -22,12 +30,7 @@ export default function BuilderPageTabs({
               tabIndex={0}
               className={`builder-chrome-tab${isActive ? " is-active" : ""}`}
               onClick={() => onSelectPage(index)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  onSelectPage(index);
-                }
-              }}
+              onKeyDown={(event) => handleTabKeyDown(event, index)}
             >
               <span className="builder-chrome-tab-main">
                 <i
@@ -44,10 +47,7 @@ export default function BuilderPageTabs({
                   className="builder-chrome-tab-close"
                   aria-label={`Remove Page ${index + 1}`}
                   title={`Remove Page ${index + 1}`}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    onRemovePage(index);
-                  }}
+                  onClick={(event) => handleRemovePage(event, index)}
                 >
                   <i className="bi bi-x" aria-hidden="true"></i>
                 </button>
@@ -68,3 +68,5 @@ export default function BuilderPageTabs({
     </div>
   );
 }
+
+export default BuilderPageTabs;

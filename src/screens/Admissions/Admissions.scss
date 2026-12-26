@@ -14,7 +14,10 @@
   --adm-copy: clamp(13px, 1.55dvh, 14px);
   font-size: var(--adm-copy);
   padding-top: var(--adm-pad);
-  button, summary, select {
+
+  button,
+  summary,
+  select {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -30,9 +33,18 @@
     font-size: 13px;
     font-weight: 500;
     white-space: nowrap;
-    &:disabled { cursor: default; }
-    &:hover:not(:disabled), &[aria-pressed="true"] { background: $primary-light; color: $primary; }
+
+    &:disabled {
+      cursor: default;
+    }
+
+    &:hover:not(:disabled),
+    &[aria-pressed="true"] {
+      background: $primary-light;
+      color: $primary;
+    }
   }
+
   .adm-pages {
     position: relative;
     z-index: 1;
@@ -43,7 +55,10 @@
     margin-bottom: -1px;
     background: transparent;
     scroll-padding-inline: 10px;
-    &::-webkit-scrollbar { display: none; }
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
 
     button {
       position: relative;
@@ -51,17 +66,29 @@
       height: clamp(36px, 4.6dvh, 46px);
       min-width: clamp(100px, 10cqi, 160px);
       padding: 0 clamp(10px, 1.45cqi, 24px);
-      gap: clamp(5px, .6cqi, 10px);
+      gap: clamp(5px, 0.6cqi, 10px);
       border: 1px solid transparent;
       border-bottom-color: $border;
-      border-radius: .625rem .625rem 0 0;
+      border-radius: 0.625rem 0.625rem 0 0;
       background: $background;
-      font-size: max(.76rem, 13px);
-      transition: color .15s ease;
-      i { font-size: max(.85rem, 14px); }
-      &:focus-visible { outline: 2px solid $primary; outline-offset: -4px; }
-      &:hover:not(:disabled) { background: $surface-hover; color: $text; }
+      font-size: max(0.76rem, 13px);
+      transition: color 0.15s ease;
+
+      i {
+        font-size: max(0.85rem, 14px);
+      }
+
+      &:focus-visible {
+        outline: 2px solid $primary;
+        outline-offset: -4px;
+      }
+
+      &:hover:not(:disabled) {
+        background: $surface-hover;
+        color: $text;
+      }
     }
+
     button[aria-pressed="false"] + button[aria-pressed="false"]::before {
       content: "";
       position: absolute;
@@ -70,14 +97,19 @@
       height: 1rem;
       background: $border-strong;
     }
-    button[aria-pressed="true"], button[aria-pressed="true"]:hover {
+
+    button[aria-pressed="true"],
+    button[aria-pressed="true"]:hover {
       z-index: 2;
       background: $white;
       border-color: $border;
       border-bottom-color: $white;
       color: $text;
       font-weight: 600;
-      i { color: $primary; }
+
+      i {
+        color: $primary;
+      }
       &::before,
       &::after {
         content: "";
@@ -116,19 +148,29 @@
       }
     }
   }
+
   .adm-page {
     min-width: 0;
     padding-top: var(--adm-pad);
     border-top: 1px solid $border;
-    > .adm-overview { padding-bottom: 0; }
+
     @media (prefers-reduced-motion: no-preference) {
-      > :not(.flow-message) { animation: admissions-enter .15s ease-out; }
+      > :not(.flow-message) {
+        animation: admissions-enter 0.15s ease-out;
+      }
     }
   }
+
   @keyframes admissions-enter {
-    from { opacity: .65; }
-    to { opacity: 1; }
+    from {
+      opacity: 0.65;
+    }
+
+    to {
+      opacity: 1;
+    }
   }
+
   .adm-menu {
     position: absolute;
     top: calc(100% + 6px);
@@ -144,7 +186,6 @@
     box-shadow: $shadow-hover;
     border-radius: 12px;
 
-    button,
     label {
       display: flex;
       align-items: center;
@@ -166,23 +207,37 @@
 
     input[type="checkbox"] {
       flex-shrink: 0;
-      width: 1rem;
-      height: 1rem;
+      width: 1.05rem;
+      height: 1.05rem;
       margin: 0;
       accent-color: $primary;
       cursor: pointer;
     }
   }
-  .adm-pages, .flow-message, .record-tabs { flex: none; }
-  .adm-page, .adm-page .adm-records, .adm-page > .adm-overview {
+
+  .adm-pages,
+  .flow-message,
+  .record-tabs {
+    flex: none;
+  }
+
+  .adm-page,
+  .adm-page .adm-records,
+  .adm-page > .adm-overview {
     display: flex;
     flex-direction: column;
     min-height: 0;
     flex: 1 1 auto;
   }
-  .flow-message { overflow-wrap: anywhere; }
+
+  .flow-message {
+    overflow-wrap: anywhere;
+  }
 }
 
 @container admissions (max-width: 760px) {
-  .admissions .adm-pages button { min-width: auto; padding-inline: 10px; }
+  .admissions .adm-pages button {
+    min-width: auto;
+    padding-inline: 10px;
+  }
 }

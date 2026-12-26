@@ -5,19 +5,79 @@
 const STORAGE_KEY = "school_custom_forms";
 
 export const FORM_FIELD_TYPES = [
-  { value: "short_answer", label: "Text Input", group: "Basic Fields", icon: "bi-input-cursor-text" },
-  { value: "paragraph", label: "Text Area", group: "Basic Fields", icon: "bi-textarea-resize" },
+  {
+    value: "short_answer",
+    label: "Text Input",
+    group: "Basic Fields",
+    icon: "bi-input-cursor-text",
+  },
+  {
+    value: "paragraph",
+    label: "Text Area",
+    group: "Basic Fields",
+    icon: "bi-textarea-resize",
+  },
   { value: "number", label: "Number", group: "Basic Fields", icon: "bi-123" },
-  { value: "phone", label: "Phone", group: "Basic Fields", icon: "bi-telephone" },
-  { value: "dropdown", label: "Dropdown", group: "Basic Fields", icon: "bi-menu-button-wide" },
-  { value: "multiple_choice", label: "Radio Group", group: "Basic Fields", icon: "bi-ui-radios" },
-  { value: "checkboxes", label: "Checkboxes", group: "Basic Fields", icon: "bi-ui-checks" },
-  { value: "date", label: "Date Picker", group: "Basic Fields", icon: "bi-calendar-event" },
-  { value: "time", label: "Time Picker", group: "Basic Fields", icon: "bi-clock" },
-  { value: "file_upload", label: "File Upload", group: "Advanced Fields", icon: "bi-upload" },
-  { value: "image", label: "Image", group: "Advanced Fields", icon: "bi-image" },
-  { value: "rating", label: "Rating", group: "Advanced Fields", icon: "bi-star" },
-  { value: "linear_scale", label: "Slider", group: "Advanced Fields", icon: "bi-sliders" },
+  {
+    value: "phone",
+    label: "Phone",
+    group: "Basic Fields",
+    icon: "bi-telephone",
+  },
+  {
+    value: "dropdown",
+    label: "Dropdown",
+    group: "Basic Fields",
+    icon: "bi-menu-button-wide",
+  },
+  {
+    value: "multiple_choice",
+    label: "Radio Group",
+    group: "Basic Fields",
+    icon: "bi-ui-radios",
+  },
+  {
+    value: "checkboxes",
+    label: "Checkboxes",
+    group: "Basic Fields",
+    icon: "bi-ui-checks",
+  },
+  {
+    value: "date",
+    label: "Date Picker",
+    group: "Basic Fields",
+    icon: "bi-calendar-event",
+  },
+  {
+    value: "time",
+    label: "Time Picker",
+    group: "Basic Fields",
+    icon: "bi-clock",
+  },
+  {
+    value: "file_upload",
+    label: "File Upload",
+    group: "Advanced Fields",
+    icon: "bi-upload",
+  },
+  {
+    value: "image",
+    label: "Image",
+    group: "Advanced Fields",
+    icon: "bi-image",
+  },
+  {
+    value: "rating",
+    label: "Rating",
+    group: "Advanced Fields",
+    icon: "bi-star",
+  },
+  {
+    value: "linear_scale",
+    label: "Slider",
+    group: "Advanced Fields",
+    icon: "bi-sliders",
+  },
 ];
 
 const CHOICE_TYPES = new Set(["multiple_choice", "checkboxes", "dropdown"]);
@@ -104,7 +164,8 @@ export const MOCK_FORMS = [
 function normalizeField(field) {
   return {
     id: field.id,
-    admissionKey: field.admissionKey, autoAdmission: field.autoAdmission,
+    admissionKey: field.admissionKey,
+    autoAdmission: field.autoAdmission,
     type: field.type,
     label: field.label || "",
     placeholder:
@@ -155,7 +216,9 @@ function normalizeForm(form) {
       : [
           {
             id: "page-1",
-            fields: Array.isArray(form.fields) ? form.fields.map(normalizeField) : [],
+            fields: Array.isArray(form.fields)
+              ? form.fields.map(normalizeField)
+              : [],
           },
         ];
 
@@ -167,7 +230,9 @@ function normalizeForm(form) {
     published: form.published === undefined ? true : Boolean(form.published),
     isAdmissions: Boolean(form.isAdmissions),
     createdAt: form.createdAt,
-    pages: form.isAdmissions ? configureAdmissions(pages, true, form.id) : pages,
+    pages: form.isAdmissions
+      ? configureAdmissions(pages, true, form.id)
+      : pages,
   };
 }
 
@@ -180,9 +245,7 @@ function readStoredForms() {
     }
 
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed)
-      ? parsed.map(normalizeForm)
-      : [];
+    return Array.isArray(parsed) ? parsed.map(normalizeForm) : [];
   } catch {
     return [];
   }
@@ -245,7 +308,9 @@ export function createEmptyPage() {
 export const getForms = async () => readStoredForms();
 
 export const getForm = async (formId) => {
-  const form = readStoredForms().find((item) => String(item.id) === String(formId));
+  const form = readStoredForms().find(
+    (item) => String(item.id) === String(formId),
+  );
   if (!form) throw notFound("Form not found");
   return form;
 };
@@ -303,39 +368,61 @@ export const getPublicForm = async (publicId) => {
   return form;
 };
 
-export const admissionGrades = ["Nursery", "LKG", "UKG",
-  ...Array.from({length: 12}, (_, i) => "Class " + (i + 1))];
-export const academicYears = [0, 1, 2].map(offset => {
+export const admissionGrades = [
+  "Nursery",
+  "LKG",
+  "UKG",
+  ...Array.from({ length: 12 }, (_, i) => "Class " + (i + 1)),
+];
+export const academicYears = [0, 1, 2].map((offset) => {
   const year = new Date().getFullYear() + offset;
   return year + "–" + String(year + 1).slice(-2);
 });
 export const admissionFields = [
-  ["student", "Student Name"], ["parent", "Parent Name"], ["phone", "Phone Number", "phone"],
-  ["email", "Email"], ["grade", "Applying Class", "dropdown", admissionGrades],
-  ["year", "Academic Year", "dropdown", academicYears], ["area", "Area"],
+  ["student", "Student Name"],
+  ["parent", "Parent Name"],
+  ["phone", "Phone Number", "phone"],
+  ["email", "Email"],
+  ["grade", "Applying Class", "dropdown", admissionGrades],
+  ["year", "Academic Year", "dropdown", academicYears],
+  ["area", "Area"],
 ];
 
 export function configureAdmissions(pages, enabled, formId) {
   const used = new Set();
-  const result = pages.map(page => ({...page, fields: page.fields.flatMap(field => {
-    if (!enabled) {
-      if (field.autoAdmission) return [];
-      return [{...field, admissionKey: undefined}];
-    }
-    const match = admissionFields.find(([key, label, type = "short_answer"]) =>
-      field.admissionKey === key || (type === field.type && field.label.trim().toLowerCase() === label.toLowerCase()));
-    if (!match || used.has(match[0])) return [field];
-    used.add(match[0]);
-    return [{...field, admissionKey: match[0]}];
-  })}));
+  const result = pages.map((page) => ({
+    ...page,
+    fields: page.fields.flatMap((field) => {
+      if (!enabled) {
+        if (field.autoAdmission) return [];
+        return [{ ...field, admissionKey: undefined }];
+      }
+      const match = admissionFields.find(
+        ([key, label, type = "short_answer"]) =>
+          field.admissionKey === key ||
+          (type === field.type &&
+            field.label.trim().toLowerCase() === label.toLowerCase()),
+      );
+      if (!match || used.has(match[0])) return [field];
+      used.add(match[0]);
+      return [{ ...field, admissionKey: match[0] }];
+    }),
+  }));
   if (enabled) {
     const missing = admissionFields.filter(([key]) => !used.has(key));
-    result[0].fields.unshift(...missing.map(([key, label, type = "short_answer", options = []]) => ({
-      ...createEmptyField(type), ...(formId ? {id:formId + "-admission-" + key} : {}),
-      label, options, admissionKey: key, autoAdmission: true,
-      placeholder: key === "email" ? "name@example.com" : getDefaultPlaceholder(type),
-      required: !["area", "email"].includes(key),
-    })));
+    result[0].fields.unshift(
+      ...missing.map(([key, label, type = "short_answer", options = []]) => ({
+        ...createEmptyField(type),
+        ...(formId ? { id: formId + "-admission-" + key } : {}),
+        label,
+        options,
+        admissionKey: key,
+        autoAdmission: true,
+        placeholder:
+          key === "email" ? "name@example.com" : getDefaultPlaceholder(type),
+        required: !["area", "email"].includes(key),
+      })),
+    );
   }
   return result;
 }

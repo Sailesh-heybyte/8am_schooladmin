@@ -25,7 +25,8 @@ const MOCK_FORM_RESPONSES = [
     answers: {
       "mock-field-name": "Rahul Mehta",
       "mock-field-rating": 4,
-      "mock-field-comments": "Driver was polite. Pickup was a few minutes late.",
+      "mock-field-comments":
+        "Driver was polite. Pickup was a few minutes late.",
     },
   },
   {
@@ -222,13 +223,19 @@ function readStoredResponses() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw === null) {
       writeStoredResponses(MOCK_FORM_RESPONSES);
-      return MOCK_FORM_RESPONSES.map((item) => ({ ...item, answers: { ...item.answers } }));
+      return MOCK_FORM_RESPONSES.map((item) => ({
+        ...item,
+        answers: { ...item.answers },
+      }));
     }
 
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed) || parsed.length === 0) {
       writeStoredResponses(MOCK_FORM_RESPONSES);
-      return MOCK_FORM_RESPONSES.map((item) => ({ ...item, answers: { ...item.answers } }));
+      return MOCK_FORM_RESPONSES.map((item) => ({
+        ...item,
+        answers: { ...item.answers },
+      }));
     }
     return parsed;
   } catch {
@@ -254,13 +261,16 @@ function serializeAnswer(value) {
 
 function sortNewestFirst(responses) {
   return [...responses].sort(
-    (a, b) => new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime(),
+    (a, b) =>
+      new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime(),
   );
 }
 
 export const deleteResponsesForForm = async (formId) => {
   writeStoredResponses(
-    readStoredResponses().filter((item) => String(item.formId) !== String(formId)),
+    readStoredResponses().filter(
+      (item) => String(item.formId) !== String(formId),
+    ),
   );
 };
 
@@ -268,8 +278,16 @@ export const submitPublicForm = async (form, values) => {
   const record = {
     id: crypto.randomUUID(),
     formId: form.id,
-    admission: form.isAdmissions ? { title: form.title, fields: getAnswerFields(form).map(
-      ({ id, label, admissionKey }) => ({ id, label, admissionKey })) } : null,
+    admission: form.isAdmissions
+      ? {
+          title: form.title,
+          fields: getAnswerFields(form).map(({ id, label, admissionKey }) => ({
+            id,
+            label,
+            admissionKey,
+          })),
+        }
+      : null,
     publicId: form.publicId,
     submittedAt: new Date().toISOString(),
     answers: Object.fromEntries(
@@ -286,7 +304,9 @@ export const submitPublicForm = async (form, values) => {
 
 export const getFormResponses = async (formId) =>
   sortNewestFirst(
-    readStoredResponses().filter((item) => String(item.formId) === String(formId)),
+    readStoredResponses().filter(
+      (item) => String(item.formId) === String(formId),
+    ),
   );
 
 export const getResponseCounts = async () => {
@@ -299,5 +319,5 @@ export const getResponseCounts = async () => {
 };
 
 export function getAdmissionResponses() {
-  return sortNewestFirst(readStoredResponses().filter(row => row.admission));
+  return sortNewestFirst(readStoredResponses().filter((row) => row.admission));
 }

@@ -23,9 +23,7 @@
       background: transparent;
       color: $text-muted;
       font-weight: 500;
-      transition:
-        background-color 0.15s ease,
-        color 0.15s ease;
+      transition: background-color 0.15s ease, color 0.15s ease;
 
       &:hover:not([aria-pressed="true"]) {
         background: $surface-hover;
@@ -38,13 +36,15 @@
         font-weight: 600;
       }
     }
-
-    span {
-      font-size: 12px;
-      opacity: 0.85;
-    }
   }
-  td small { display: block; color: $text-light; margin-top: 4px; font-size: 12px; }
+
+  td small {
+    display: block;
+    color: $text-light;
+    margin-top: 4px;
+    font-size: 12px;
+  }
+
   .record-tag {
     display: inline-block;
     font-size: 12px;
@@ -52,18 +52,63 @@
     border-radius: 16px;
     background: $primary-light;
     color: $primary-dark;
-    &[data-value="Overdue"] { background: $red-light; color: $red-dark; }
-    &[data-value="Upcoming"] { background: $background; color: $text-secondary; }
-    &[data-value="Pending"], &[data-value="Part paid"] { background: $orange-light; color: $warning-dark; }
-    &[data-value="Complete"], &[data-value="Done"], &[data-value="Paid"] { background: $green-light; color: $green-dark; }
+
+    &[data-value="Overdue"] {
+      background: $red-light;
+      color: $red-dark;
+    }
+
+    &[data-value="Upcoming"] {
+      background: $background;
+      color: $text-secondary;
+    }
+
+    &[data-value="Pending"],
+    &[data-value="Part paid"] {
+      background: $orange-light;
+      color: $warning-dark;
+    }
+
+    &[data-value="Paid"] {
+      background: $green-light;
+      color: $green-dark;
+    }
   }
+
   .student-drawer {
-    section { border-top: 1px solid $border; margin-top: 20px; }
-    h3 { font-size: 15px; margin: 16px 0 12px; }
-    dl { margin: 0; }
-    dl div { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; font-size: 13px; }
-    dt { color: $text-light; }
-    dd { margin: 0; font-weight: 500; text-align: right; overflow-wrap: anywhere; }
+    section {
+      border-top: 1px solid $border;
+      margin-top: 20px;
+    }
+
+    h3 {
+      font-size: 15px;
+      margin: 16px 0 0;
+    }
+
+    dl {
+      margin: 0;
+    }
+
+    dl div {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 10px;
+      font-size: 13px;
+    }
+
+    dt {
+      color: $text-light;
+    }
+
+    dd {
+      margin: 0;
+      font-weight: 500;
+      text-align: right;
+      overflow-wrap: anywhere;
+    }
   }
 }
 
@@ -77,8 +122,13 @@
     padding: 6px 14px;
     border-radius: $radius-medium;
     margin-bottom: var(--adm-gap);
-    button { background: transparent; border: 0; }
+
+    button {
+      background: transparent;
+      border: 0;
+    }
   }
+
   .adm-records .flow-drawer {
     width: min(100%, clamp(440px, 39vw, 640px));
     --drawer-pad: clamp(16px, 2vw, 28px);
@@ -86,24 +136,73 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     scroll-padding-block: 70px 130px;
-    form > .lead-line, > .lead-line {
+
+    form > .lead-line,
+    > .lead-line {
       position: sticky;
       z-index: 1;
       background: $surface;
       padding-block: var(--adm-gap);
     }
-    > .lead-line { top: calc(-1 * var(--drawer-pad)); margin-top: calc(-1 * var(--adm-gap)); }
-    form > .lead-line { bottom: calc(-1 * var(--drawer-pad)); border-top: 1px solid $border; }
+    > .lead-line {
+      top: calc(-1 * var(--drawer-pad));
+      margin-top: calc(-1 * var(--adm-gap));
+    }
+
+    form > .lead-line {
+      bottom: calc(-1 * var(--drawer-pad));
+      border-top: 1px solid $border;
+    }
     overflow-wrap: anywhere;
-    small { color: $text-light; }
-    h3 { font-size: 15px; margin: 16px 0 0; }
-    dd { white-space: pre-wrap; }
-    dt { min-width: 30%; }
-    [role="alert"] { color: $red-dark; }
-    .flow-tabs, .flow-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 20px; }
-    .flow-tabs button { border: none; padding-inline: 9px; }
-    .flow-actions { position: sticky; bottom: calc(-1 * var(--drawer-pad)); background: $surface; padding-block: 16px; border-top: 1px solid $border; }
-    .flow-danger { background: $red-dark; color: $white; }
-    .flow-pair { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; label { min-width: 0; } }
+
+    small {
+      color: $text-light;
+    }
+
+    dd {
+      white-space: pre-wrap;
+    }
+
+    dt {
+      min-width: 30%;
+    }
+    [role="alert"] {
+      color: $red-dark;
+    }
+
+    .flow-tabs,
+    .flow-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 20px;
+    }
+
+    .flow-tabs button {
+      border: none;
+      padding-inline: 9px;
+    }
+
+    .flow-actions {
+      position: sticky;
+      bottom: calc(-1 * var(--drawer-pad));
+      background: $surface;
+      padding-block: 16px;
+      border-top: 1px solid $border;
+    }
+
+    .flow-danger {
+      background: $red-dark;
+      color: $white;
+    }
+
+    .flow-pair {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      label {
+        min-width: 0;
+      }
+    }
   }
 }
