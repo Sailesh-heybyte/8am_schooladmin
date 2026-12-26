@@ -23,6 +23,7 @@ import { formatDateTime } from "../../utils/helpers.js";
 import {
   FORM_FIELD_TYPES,
   createEmptyField,
+  configureAdmissions,
   createEmptyPage,
   createForm,
   deleteForm,
@@ -284,6 +285,9 @@ function sanitizePhoneValue(raw) {
 }
 
 function validateField(field, value) {
+  if (field.admissionKey === "email" && value && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value)) {
+    return "Enter a valid email address";
+  }
   if (isDisplayField(field)) return "";
 
   if (field.type === "phone") {
@@ -935,6 +939,16 @@ function FormFillView({
       );
     }
 
+    if (field.admissionKey && field.type === "dropdown") {
+      return (
+        <select className="typeform-input" aria-label={field.label} value={value || ""}
+          onChange={event => updateValue(field.id, event.target.value)}>
+          <option value="">Select {field.label.toLowerCase()}</option>
+          {field.options.map(option => <option key={option}>{option}</option>)}
+        </select>
+      );
+    }
+
     if (FILL_CHOICE_TYPES.has(field.type)) {
       return (
         <div className="choices-stack" role="radiogroup" aria-label={field.label}>
@@ -1074,7 +1088,7 @@ function FormFillView({
     return (
       <input
         className="typeform-input"
-        type="text"
+        type={field.admissionKey === "email" ? "email" : "text"}
         value={value ?? ""}
         placeholder={field.placeholder || getDefaultPlaceholder(field.type)}
         onChange={(event) => updateValue(field.id, event.target.value)}
@@ -1663,7 +1677,8 @@ function SortableCanvasField({
         <button
           type="button"
           className="action-icon danger"
-          title="Remove field"
+          disabled={Boolean(field.admissionKey)}
+          title={field.admissionKey ? "Standard Admissions field" : "Remove field"}
           onClick={(event) => {
             event.stopPropagation();
             onRemove();
@@ -1777,7 +1792,7 @@ function FormBuilder({ formId, onClose, onPublished }) {
         setTitle(getEditableFormTitle(form.title));
         setDescription(form.description || "");
         setIsAdmissions(Boolean(form.isAdmissions));
-        setPages(form.pages?.length ? form.pages : [createEmptyPage()]);
+        setPages(configureAdmissions(form.pages?.length ? form.pages : [createEmptyPage()], form.isAdmissions));
       })
       .catch((err) => {
         if (isMounted) setError(err.message);
@@ -1847,7 +1862,9 @@ function FormBuilder({ formId, onClose, onPublished }) {
 
   const removePageAt = (indexToRemove) => {
     if (pages.length <= 1) return;
-    setPages((prev) => prev.filter((_, index) => index !== indexToRemove));
+    const remaining = pages.filter((_, index) => index !== indexToRemove);
+    const standard = pages[indexToRemove].fields.filter(field => field.admissionKey);
+    setPages(remaining.map((page, index) => index ? page : {...page, fields: [...standard, ...page.fields]}));
     setActivePageIndex((prev) => {
       if (indexToRemove < prev) return prev - 1;
       if (indexToRemove === prev) return Math.max(0, Math.min(prev, pages.length - 2));
@@ -1886,6 +1903,12 @@ function FormBuilder({ formId, onClose, onPublished }) {
     setError("");
     if (!getEditableFormTitle(title)) {
       setError("Form title is required.");
+      return;
+    }
+    if (isAdmissions && pages.some(page => page.fields.some(field =>
+      field.admissionKey && (!field.label.trim() ||
+        (field.type === "dropdown" && !field.options.some(option => option.trim())))))) {
+      setError("Add a label and available options for each Admissions field.");
       return;
     }
     if (pages.every((page) => page.fields.length === 0)) {
@@ -1987,12 +2010,17 @@ function FormBuilder({ formId, onClose, onPublished }) {
               role="switch"
               aria-checked={isAdmissions}
               className={`builder-admissions-toggle${isAdmissions ? " is-active" : ""}`}
-              onClick={() => setIsAdmissions((prev) => !prev)}
+              onClick={() => {
+                setPages(configureAdmissions(pages, !isAdmissions));
+                setIsAdmissions(!isAdmissions);
+                setActivePageIndex(0);
+                setSelectedFieldId("");
+              }}
             >
-              <span>Admissions</span>
               <span className="builder-admissions-switch" aria-hidden="true">
                 <span className="builder-admissions-thumb" />
               </span>
+              <span>Admissions</span>
             </button>
             <div className="builder-page-bar-actions">
               <button

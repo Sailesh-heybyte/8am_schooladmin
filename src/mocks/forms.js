@@ -104,6 +104,7 @@ export const MOCK_FORMS = [
 function normalizeField(field) {
   return {
     id: field.id,
+    admissionKey: field.admissionKey, autoAdmission: field.autoAdmission,
     type: field.type,
     label: field.label || "",
     placeholder:
@@ -166,7 +167,7 @@ function normalizeForm(form) {
     published: form.published === undefined ? true : Boolean(form.published),
     isAdmissions: Boolean(form.isAdmissions),
     createdAt: form.createdAt,
-    pages,
+    pages: form.isAdmissions ? configureAdmissions(pages, true, form.id) : pages,
   };
 }
 
@@ -301,3 +302,40 @@ export const getPublicForm = async (publicId) => {
   if (!form || !form.published) throw notFound("This form is not available.");
   return form;
 };
+
+export const admissionGrades = ["Nursery", "LKG", "UKG",
+  ...Array.from({length: 12}, (_, i) => "Class " + (i + 1))];
+export const academicYears = [0, 1, 2].map(offset => {
+  const year = new Date().getFullYear() + offset;
+  return year + "–" + String(year + 1).slice(-2);
+});
+export const admissionFields = [
+  ["student", "Student Name"], ["parent", "Parent Name"], ["phone", "Phone Number", "phone"],
+  ["email", "Email"], ["grade", "Applying Class", "dropdown", admissionGrades],
+  ["year", "Academic Year", "dropdown", academicYears], ["area", "Area"],
+];
+
+export function configureAdmissions(pages, enabled, formId) {
+  const used = new Set();
+  const result = pages.map(page => ({...page, fields: page.fields.flatMap(field => {
+    if (!enabled) {
+      if (field.autoAdmission) return [];
+      return [{...field, admissionKey: undefined}];
+    }
+    const match = admissionFields.find(([key, label, type = "short_answer"]) =>
+      field.admissionKey === key || (type === field.type && field.label.trim().toLowerCase() === label.toLowerCase()));
+    if (!match || used.has(match[0])) return [field];
+    used.add(match[0]);
+    return [{...field, admissionKey: match[0]}];
+  })}));
+  if (enabled) {
+    const missing = admissionFields.filter(([key]) => !used.has(key));
+    result[0].fields.unshift(...missing.map(([key, label, type = "short_answer", options = []]) => ({
+      ...createEmptyField(type), ...(formId ? {id:formId + "-admission-" + key} : {}),
+      label, options, admissionKey: key, autoAdmission: true,
+      placeholder: key === "email" ? "name@example.com" : getDefaultPlaceholder(type),
+      required: !["area", "email"].includes(key),
+    })));
+  }
+  return result;
+}

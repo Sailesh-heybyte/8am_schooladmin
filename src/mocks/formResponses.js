@@ -268,6 +268,8 @@ export const submitPublicForm = async (form, values) => {
   const record = {
     id: crypto.randomUUID(),
     formId: form.id,
+    admission: form.isAdmissions ? { title: form.title, fields: getAnswerFields(form).map(
+      ({ id, label, admissionKey }) => ({ id, label, admissionKey })) } : null,
     publicId: form.publicId,
     submittedAt: new Date().toISOString(),
     answers: Object.fromEntries(
@@ -295,3 +297,7 @@ export const getResponseCounts = async () => {
   });
   return counts;
 };
+
+export function getAdmissionResponses() {
+  return sortNewestFirst(readStoredResponses().filter(row => row.admission));
+}

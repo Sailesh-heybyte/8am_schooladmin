@@ -6,6 +6,7 @@ import SchoolAdmin from "./screens/SchoolAdmin/index.jsx";
 import Roles from "./screens/Roles/index.jsx";
 import BranchUsers from "./screens/BranchUsers/index.jsx";
 import Buses from "./screens/Buses/index.jsx";
+import Admissions from "./screens/Admissions/index.jsx";
 import Drivers from "./screens/Drivers/index.jsx";
 import Students from "./screens/Students/index.jsx";
 import Parents from "./screens/Parents/index.jsx";
@@ -76,6 +77,7 @@ export default function App() {
           <Route path="/roles" element={<Roles />} />
           <Route path="/branch-users" element={<BranchUsers />} />
           <Route path="/buses" element={<Buses />} />
+          <Route path="/admissions" element={<Admissions />} />
           <Route path="/drivers" element={<Drivers />} />
           <Route path="/parents" element={<Parents />} />
           <Route path="/students" element={<Students />} />
@@ -89,10 +91,6 @@ export default function App() {
           <Route
             path="/create-forms/:formId/responses"
             element={<FormResponses />}
-          />
-          <Route
-            path="/admissions"
-            element={<p>This page is coming soon.</p>}
           />
           <Route path="/form-responses" element={<RedirectOldFormResponses />} />
           <Route

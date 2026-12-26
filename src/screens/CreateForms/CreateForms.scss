@@ -1859,52 +1859,40 @@ button.form-public-link.is-copyable {
 .builder-admissions-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: 8px;
   height: 2.25rem;
-  padding: 0 0.75rem;
-  border: 0.05rem solid $border;
-  border-radius: 999px;
-  background: $white;
-  color: $text;
-  font-size: max(0.75rem, 10px);
-  font-weight: 600;
+  padding: 0 4px;
+  border: none;
+  background: transparent;
+  color: $text-light;
+  font-size: 13px;
+  font-weight: 400;
   cursor: pointer;
-  transition:
-    border-color 0.2s ease,
-    background 0.2s ease,
-    color 0.2s ease;
 
-  &:hover {
-    border-color: $border-strong;
-    background: $surface-hover;
-  }
-
-  &.is-active {
-    border-color: rgba(21, 94, 239, 0.35);
-    background: $primary-light;
-    color: $primary-dark;
+  &:focus-visible {
+    outline: 2px solid $primary;
+    outline-offset: 2px;
   }
 }
 
 .builder-admissions-switch {
-  position: relative;
-  width: 2.15rem;
-  height: 1.2rem;
-  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  width: 34px;
+  height: 18px;
+  padding: 2px;
+  box-sizing: border-box;
+  border-radius: 5px;
   background: $border-strong;
   transition: background 0.2s ease;
   flex-shrink: 0;
 }
 
 .builder-admissions-thumb {
-  position: absolute;
-  top: 0.14rem;
-  left: 0.14rem;
-  width: 0.92rem;
-  height: 0.92rem;
-  border-radius: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: 5px;
   background: $white;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.18);
   transition: transform 0.2s ease;
 }
 
@@ -1914,7 +1902,7 @@ button.form-public-link.is-copyable {
   }
 
   .builder-admissions-thumb {
-    transform: translateX(0.95rem);
+    transform: translateX(16px);
   }
 }
 

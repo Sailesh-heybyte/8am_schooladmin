@@ -36,16 +36,16 @@ const menuItems = [
     label: "Buses",
   },
   {
+    id: "admissions",
+    path: "/admissions",
+    icon: <i className="bi bi-person-plus"></i>,
+    label: "Admissions",
+  },
+  {
     id: "create-forms",
     path: "/create-forms",
     icon: <i className="bi bi-ui-checks"></i>,
     label: "Forms",
-  },
-  {
-    id: "admissions",
-    path: "/admissions",
-    icon: <i className="bi bi-file-earmark-person"></i>,
-    label: "Admissions",
   },
   {
     id: "drivers",

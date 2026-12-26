@@ -1,0 +1,158 @@
+@use "../../styles/colors" as *;
+
+.admissions {
+  min-width: 0;
+  color: $text;
+  font-size: 14px;
+  padding-top: 20px;
+  button, summary, select {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    background: white;
+    color: $text-secondary;
+    border: 1px solid $border;
+    border-radius: 10px;
+    padding: 0 12px;
+    height: 36px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    &:disabled { cursor: default; }
+    &:hover:not(:disabled), &[aria-pressed="true"] { background: $primary-light; color: $primary; }
+  }
+  .adm-pages {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-right: 12px;
+    margin-bottom: -1px;
+    background: transparent;
+    scroll-padding-inline: 10px;
+    &::-webkit-scrollbar { display: none; }
+
+    button {
+      position: relative;
+      flex: 0 0 auto;
+      height: max(2.2rem, 40px);
+      min-width: 7.25rem;
+      padding: 0 1.15rem;
+      gap: .45rem;
+      border: 1px solid transparent;
+      border-bottom-color: $border;
+      border-radius: .625rem .625rem 0 0;
+      background: $background;
+      font-size: max(.76rem, 13px);
+      transition: color .15s ease;
+      i { font-size: max(.85rem, 14px); }
+      &:focus-visible { outline: 2px solid $primary; outline-offset: -4px; }
+      &:hover:not(:disabled) { background: $surface-hover; color: $text; }
+    }
+    button[aria-pressed="false"] + button[aria-pressed="false"]::before {
+      content: "";
+      position: absolute;
+      left: -1px;
+      width: 1px;
+      height: 1rem;
+      background: $border-strong;
+    }
+    button[aria-pressed="true"], button[aria-pressed="true"]:hover {
+      z-index: 2;
+      background: $white;
+      border-color: $border;
+      border-bottom-color: $white;
+      color: $text;
+      font-weight: 600;
+      i { color: $primary; }
+      &::before,
+      &::after {
+        content: "";
+        position: absolute;
+        bottom: -1px;
+        width: 10px;
+        height: 10px;
+        pointer-events: none;
+        z-index: 3;
+      }
+
+      &::before {
+        left: -10px;
+        background: radial-gradient(
+          circle at 0 0,
+          transparent 8.5px,
+          $border 9px,
+          $border 10px,
+          $white 10.5px
+        );
+      }
+
+      &::after {
+        right: -10px;
+        background: radial-gradient(
+          circle at 100% 0,
+          transparent 8.5px,
+          $border 9px,
+          $border 10px,
+          $white 10.5px
+        );
+      }
+
+      &:first-child::before {
+        display: none;
+      }
+    }
+  }
+  .adm-page {
+    min-width: 0;
+    padding-top: 20px;
+    border-top: 1px solid $border;
+    > .adm-overview { padding-bottom: 0; }
+    @media (prefers-reduced-motion: no-preference) {
+      > :not(.flow-message) { animation: admissions-enter .15s ease-out; }
+    }
+  }
+  @keyframes admissions-enter {
+    from { opacity: .65; }
+    to { opacity: 1; }
+  }
+  .adm-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 3;
+    display: grid;
+    padding: 6px;
+    background: white;
+    border: 1px solid $border;
+    box-shadow: 0 8px 24px #102a5615;
+    border-radius: 12px;
+    button, label { justify-content: flex-start; padding: 8px 12px; white-space: nowrap; }
+  }
+  .adm-empty { padding: 60px; text-align: center; background: white; border-radius: 20px; color: $text-light; }
+  .adm-person {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+    b { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; color: $primary; background: $primary-light; font-size: 12px; }
+    small { display: block; color: $text-light; font-weight: 400; font-size: 12px; margin-top: 3px; }
+  }
+  .adm-stage::before {
+    content: "";
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    background: $primary;
+    border-radius: 50%;
+    margin-right: 8px;
+  }
+  [data-stage="Called"]::before { background: #f79009; }
+  [data-stage="Visited"]::before { background: #875bf7; }
+  [data-stage="Joined"]::before { background: $green; }
+  [data-stage="Lost"]::before { background: $text-muted; }
+}
