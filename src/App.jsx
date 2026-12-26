@@ -7,6 +7,7 @@ import Roles from "./screens/Roles/index.jsx";
 import BranchUsers from "./screens/BranchUsers/index.jsx";
 import Buses from "./screens/Buses/index.jsx";
 import Admissions from "./screens/Admissions/index.jsx";
+import Finance from "./screens/Finance/index.jsx";
 import Drivers from "./screens/Drivers/index.jsx";
 import Students from "./screens/Students/index.jsx";
 import Parents from "./screens/Parents/index.jsx";
@@ -78,6 +79,7 @@ export default function App() {
           <Route path="/branch-users" element={<BranchUsers />} />
           <Route path="/buses" element={<Buses />} />
           <Route path="/admissions" element={<Admissions />} />
+          <Route path="/finance" element={<Finance />} />
           <Route path="/drivers" element={<Drivers />} />
           <Route path="/parents" element={<Parents />} />
           <Route path="/students" element={<Students />} />

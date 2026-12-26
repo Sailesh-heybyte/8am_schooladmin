@@ -42,6 +42,12 @@ const menuItems = [
     label: "Admissions",
   },
   {
+    id: "finance",
+    path: "/finance",
+    icon: <i className="bi bi-wallet2"></i>,
+    label: "Finance",
+  },
+  {
     id: "create-forms",
     path: "/create-forms",
     icon: <i className="bi bi-ui-checks"></i>,
@@ -145,6 +151,7 @@ function SidebarLink({ item, sidebarOpen, subitem = false }) {
   return (
     <NavLink
       to={item.path}
+      aria-label={item.label}
       className={({ isActive }) =>
         `menu-item${subitem ? " menu-subitem" : ""} ${isActive ? "active" : ""}`
       }
