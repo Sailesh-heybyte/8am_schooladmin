@@ -175,7 +175,7 @@ function SchoolAdmin({ onLogout }) {
   const activeMenu = menuItems.find((item) =>
     pathMatchesMenu(item.path, location.pathname),
   );
-  const hidePlatformSubtitle = /^\/(?:create-forms|admissions)\/[^/]+\/responses\/?$/.test(
+  const hidePlatformSubtitle = /^\/create-forms\/[^/]+\/responses\/?$/.test(
     location.pathname,
   );
 

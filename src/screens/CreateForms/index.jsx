@@ -2346,10 +2346,8 @@ export function PublicForm() {
   return <FormFillView form={form} onSubmit={submitPublicForm} />;
 }
 
-export default function CreateForms({ category = "forms" }) {
+export default function CreateForms() {
   const navigate = useNavigate();
-  const isAdmissionsCategory = category === "admissions";
-  const responsesBasePath = isAdmissionsCategory ? "/admissions" : "/create-forms";
   const [forms, setForms] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -2401,29 +2399,19 @@ export default function CreateForms({ category = "forms" }) {
 
   const showLoading = useDebouncedLoading(loading, 250);
 
-  const categoryForms = useMemo(
-    () =>
-      forms.filter(
-        (form) => Boolean(form.isAdmissions) === isAdmissionsCategory,
-      ),
-    [forms, isAdmissionsCategory],
-  );
-
   const formOptions = useMemo(
     () =>
-      categoryForms.map((form) => ({
+      forms.map((form) => ({
         value: form.id,
         label: form.title || DEFAULT_FORM_TITLE,
       })),
-    [categoryForms],
+    [forms],
   );
 
   const visibleForms = useMemo(() => {
-    if (!selectedFormId) return categoryForms;
-    return categoryForms.filter(
-      (form) => String(form.id) === String(selectedFormId),
-    );
-  }, [categoryForms, selectedFormId]);
+    if (!selectedFormId) return forms;
+    return forms.filter((form) => String(form.id) === String(selectedFormId));
+  }, [forms, selectedFormId]);
 
   const openCreate = () => {
     setFormIdToEdit(null);
@@ -2494,14 +2482,10 @@ export default function CreateForms({ category = "forms" }) {
   return (
     <div className="create-forms-screen">
       <PageTitle
-        title={isAdmissionsCategory ? "Admissions" : "Create Forms"}
-        description={
-          isAdmissionsCategory
-            ? "View admissions forms and their responses."
-            : "Create custom forms and review the forms already created."
-        }
-        button={isAdmissionsCategory ? undefined : "+ Create Form"}
-        onButtonClick={isAdmissionsCategory ? undefined : openCreate}
+        title="Create Forms"
+        description="Create custom forms and review the forms already created."
+        button="+ Create Form"
+        onButtonClick={openCreate}
       />
 
       <div className="filter-card admin-filter">
@@ -2548,28 +2532,20 @@ export default function CreateForms({ category = "forms" }) {
         </div>
       )}
 
-      {error && categoryForms.length === 0 ? null : loading ? (
+      {error && forms.length === 0 ? null : loading ? (
         <div className="table-card">
           <div className="table-empty">
             <span>{showLoading ? "Loading…" : ""}</span>
           </div>
         </div>
-      ) : categoryForms.length === 0 ? (
+      ) : forms.length === 0 ? (
         <div className="branch-empty-card">
-          <i className={isAdmissionsCategory ? "bi bi-file-earmark-person" : "bi bi-ui-checks"}></i>
-          <h3>
-            {isAdmissionsCategory ? "No admissions forms found" : "No forms found"}
-          </h3>
-          <p>
-            {isAdmissionsCategory
-              ? "Admissions forms created in Forms will appear here."
-              : "Created forms will appear here."}
-          </p>
-          {!isAdmissionsCategory && (
-            <button type="button" className="branch-empty-action" onClick={openCreate}>
-              + Create Form
-            </button>
-          )}
+          <i className="bi bi-ui-checks"></i>
+          <h3>No forms found</h3>
+          <p>Created forms will appear here.</p>
+          <button type="button" className="branch-empty-action" onClick={openCreate}>
+            + Create Form
+          </button>
         </div>
       ) : (
         <DataTable
@@ -2653,7 +2629,7 @@ export default function CreateForms({ category = "forms" }) {
                   className={`action-icon${isPublished ? "" : " is-unavailable"}`}
                   title={isPublished ? "View responses" : "Available after publish"}
                   disabled={!isPublished}
-                  onClick={() => navigate(`${responsesBasePath}/${form.id}/responses`)}
+                  onClick={() => navigate(`/create-forms/${form.id}/responses`)}
                 >
                   <i className="bi bi-inbox"></i>
                 </button>
@@ -2667,7 +2643,7 @@ export default function CreateForms({ category = "forms" }) {
             null,
           ])}
           itemLabel="forms"
-          totalCount={categoryForms.length}
+          totalCount={forms.length}
         />
       )}
 
