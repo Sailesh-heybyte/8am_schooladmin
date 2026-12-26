@@ -85,10 +85,20 @@ export default function App() {
           <Route path="/trips" element={<Trips />} />
           <Route path="/announcements" element={<Announcements />} />
           <Route path="/complaints" element={<Complaints />} />
-          <Route path="/create-forms" element={<CreateForms />} />
+          <Route path="/create-forms" element={<CreateForms key="forms" />} />
           <Route
             path="/create-forms/:formId/responses"
-            element={<FormResponses />}
+            element={<FormResponses key="forms-responses" />}
+          />
+          <Route
+            path="/admissions"
+            element={<CreateForms key="admissions" category="admissions" />}
+          />
+          <Route
+            path="/admissions/:formId/responses"
+            element={
+              <FormResponses key="admissions-responses" category="admissions" />
+            }
           />
           <Route path="/form-responses" element={<RedirectOldFormResponses />} />
           <Route

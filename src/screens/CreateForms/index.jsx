@@ -40,6 +40,7 @@ import { deleteResponsesForForm, submitPublicForm } from "../../mocks/formRespon
 import { downloadFormQr } from "../../utils/downloadQr.js";
 import { readFormImage } from "../../utils/readFormImage.js";
 import logoMark from "../../assets/8am-mark.png";
+import BuilderPageTabs from "./BuilderPageTabs.jsx";
 import "../Roles/RoleModal.scss";
 import "./CreateForms.scss";
 
@@ -1726,6 +1727,7 @@ function FormBuilder({ formId, onClose, onPublished }) {
   const [savedFormId, setSavedFormId] = useState(formId);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [isAdmissions, setIsAdmissions] = useState(false);
   const [pages, setPages] = useState([createEmptyPage()]);
   const [activePageIndex, setActivePageIndex] = useState(0);
   const [selectedFieldId, setSelectedFieldId] = useState("");
@@ -1774,6 +1776,7 @@ function FormBuilder({ formId, onClose, onPublished }) {
         setSavedFormId(form.id);
         setTitle(getEditableFormTitle(form.title));
         setDescription(form.description || "");
+        setIsAdmissions(Boolean(form.isAdmissions));
         setPages(form.pages?.length ? form.pages : [createEmptyPage()]);
       })
       .catch((err) => {
@@ -1809,6 +1812,7 @@ function FormBuilder({ formId, onClose, onPublished }) {
     return {
       title: nextTitle || (fallbackTitle ? DEFAULT_FORM_TITLE : ""),
       description: description.trim(),
+      isAdmissions,
       pages: previewPages,
     };
   };
@@ -1838,6 +1842,17 @@ function FormBuilder({ formId, onClose, onPublished }) {
   const addField = (type) => {
     const field = createEmptyField(type);
     updateActivePageFields((fields) => [...fields, field]);
+    setSelectedFieldId("");
+  };
+
+  const removePageAt = (indexToRemove) => {
+    if (pages.length <= 1) return;
+    setPages((prev) => prev.filter((_, index) => index !== indexToRemove));
+    setActivePageIndex((prev) => {
+      if (indexToRemove < prev) return prev - 1;
+      if (indexToRemove === prev) return Math.max(0, Math.min(prev, pages.length - 2));
+      return prev;
+    });
     setSelectedFieldId("");
   };
 
@@ -1967,32 +1982,18 @@ function FormBuilder({ formId, onClose, onPublished }) {
             >
               <i className="bi bi-arrow-left"></i>
             </button>
-            {pages.map((page, index) => (
-              <button
-                type="button"
-                key={page.id}
-                className={`builder-page-tab${index === activePageIndex ? " is-active" : ""}`}
-                onClick={() => {
-                  setActivePageIndex(index);
-                  setSelectedFieldId("");
-                }}
-              >
-                Page {index + 1}
-              </button>
-            ))}
-            {pages.length > 1 && (
-              <button
-                type="button"
-                className="builder-remove-page"
-                onClick={() => {
-                  setPages((prev) => prev.filter((_, index) => index !== activePageIndex));
-                  setActivePageIndex((prev) => Math.max(0, prev - 1));
-                  setSelectedFieldId("");
-                }}
-              >
-                Remove page
-              </button>
-            )}
+            <button
+              type="button"
+              role="switch"
+              aria-checked={isAdmissions}
+              className={`builder-admissions-toggle${isAdmissions ? " is-active" : ""}`}
+              onClick={() => setIsAdmissions((prev) => !prev)}
+            >
+              <span>Admissions</span>
+              <span className="builder-admissions-switch" aria-hidden="true">
+                <span className="builder-admissions-thumb" />
+              </span>
+            </button>
             <div className="builder-page-bar-actions">
               <button
                 type="button"
@@ -2009,13 +2010,29 @@ function FormBuilder({ formId, onClose, onPublished }) {
             </div>
           </div>
 
+          <BuilderPageTabs
+            pages={pages}
+            activePageIndex={activePageIndex}
+            onSelectPage={(index) => {
+              setActivePageIndex(index);
+              setSelectedFieldId("");
+            }}
+            onAddPage={() => {
+              setPages((prev) => [...prev, createEmptyPage()]);
+              setActivePageIndex(pages.length);
+              setSelectedFieldId("");
+            }}
+            onRemovePage={removePageAt}
+          />
+
           <div className="builder-canvas-card">
-            <div
-              className={`public-form-page is-builder-canvas${
-                activeViewMode === "mobile" ? " is-mobile-view" : ""
-              }`}
-              onClick={() => setSelectedFieldId("")}
-            >
+            <div className="builder-canvas-body">
+              <div
+                className={`public-form-page is-builder-canvas${
+                  activeViewMode === "mobile" ? " is-mobile-view" : ""
+                }`}
+                onClick={() => setSelectedFieldId("")}
+              >
               <div
                 className={`question-step is-page-stack${
                   activePage.fields.length === 1 ? " is-single-field" : ""
@@ -2101,6 +2118,7 @@ function FormBuilder({ formId, onClose, onPublished }) {
                   </button>
                 </div>
               </div>
+            </div>
             </div>
           </div>
         </main>
@@ -2328,8 +2346,10 @@ export function PublicForm() {
   return <FormFillView form={form} onSubmit={submitPublicForm} />;
 }
 
-export default function CreateForms() {
+export default function CreateForms({ category = "forms" }) {
   const navigate = useNavigate();
+  const isAdmissionsCategory = category === "admissions";
+  const responsesBasePath = isAdmissionsCategory ? "/admissions" : "/create-forms";
   const [forms, setForms] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -2381,19 +2401,29 @@ export default function CreateForms() {
 
   const showLoading = useDebouncedLoading(loading, 250);
 
+  const categoryForms = useMemo(
+    () =>
+      forms.filter(
+        (form) => Boolean(form.isAdmissions) === isAdmissionsCategory,
+      ),
+    [forms, isAdmissionsCategory],
+  );
+
   const formOptions = useMemo(
     () =>
-      forms.map((form) => ({
+      categoryForms.map((form) => ({
         value: form.id,
         label: form.title || DEFAULT_FORM_TITLE,
       })),
-    [forms],
+    [categoryForms],
   );
 
   const visibleForms = useMemo(() => {
-    if (!selectedFormId) return forms;
-    return forms.filter((form) => String(form.id) === String(selectedFormId));
-  }, [forms, selectedFormId]);
+    if (!selectedFormId) return categoryForms;
+    return categoryForms.filter(
+      (form) => String(form.id) === String(selectedFormId),
+    );
+  }, [categoryForms, selectedFormId]);
 
   const openCreate = () => {
     setFormIdToEdit(null);
@@ -2464,10 +2494,14 @@ export default function CreateForms() {
   return (
     <div className="create-forms-screen">
       <PageTitle
-        title="Create Forms"
-        description="Create custom forms and review the forms already created."
-        button="+ Create Form"
-        onButtonClick={openCreate}
+        title={isAdmissionsCategory ? "Admissions" : "Create Forms"}
+        description={
+          isAdmissionsCategory
+            ? "View admissions forms and their responses."
+            : "Create custom forms and review the forms already created."
+        }
+        button={isAdmissionsCategory ? undefined : "+ Create Form"}
+        onButtonClick={isAdmissionsCategory ? undefined : openCreate}
       />
 
       <div className="filter-card admin-filter">
@@ -2514,20 +2548,28 @@ export default function CreateForms() {
         </div>
       )}
 
-      {error && forms.length === 0 ? null : loading ? (
+      {error && categoryForms.length === 0 ? null : loading ? (
         <div className="table-card">
           <div className="table-empty">
             <span>{showLoading ? "Loading…" : ""}</span>
           </div>
         </div>
-      ) : forms.length === 0 ? (
+      ) : categoryForms.length === 0 ? (
         <div className="branch-empty-card">
-          <i className="bi bi-ui-checks"></i>
-          <h3>No forms found</h3>
-          <p>Created forms will appear here.</p>
-          <button type="button" className="branch-empty-action" onClick={openCreate}>
-            + Create Form
-          </button>
+          <i className={isAdmissionsCategory ? "bi bi-file-earmark-person" : "bi bi-ui-checks"}></i>
+          <h3>
+            {isAdmissionsCategory ? "No admissions forms found" : "No forms found"}
+          </h3>
+          <p>
+            {isAdmissionsCategory
+              ? "Admissions forms created in Forms will appear here."
+              : "Created forms will appear here."}
+          </p>
+          {!isAdmissionsCategory && (
+            <button type="button" className="branch-empty-action" onClick={openCreate}>
+              + Create Form
+            </button>
+          )}
         </div>
       ) : (
         <DataTable
@@ -2611,7 +2653,7 @@ export default function CreateForms() {
                   className={`action-icon${isPublished ? "" : " is-unavailable"}`}
                   title={isPublished ? "View responses" : "Available after publish"}
                   disabled={!isPublished}
-                  onClick={() => navigate(`/create-forms/${form.id}/responses`)}
+                  onClick={() => navigate(`${responsesBasePath}/${form.id}/responses`)}
                 >
                   <i className="bi bi-inbox"></i>
                 </button>
@@ -2625,7 +2667,7 @@ export default function CreateForms() {
             null,
           ])}
           itemLabel="forms"
-          totalCount={forms.length}
+          totalCount={categoryForms.length}
         />
       )}
 

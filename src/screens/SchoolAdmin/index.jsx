@@ -42,6 +42,12 @@ const menuItems = [
     label: "Forms",
   },
   {
+    id: "admissions",
+    path: "/admissions",
+    icon: <i className="bi bi-file-earmark-person"></i>,
+    label: "Admissions",
+  },
+  {
     id: "drivers",
     path: "/drivers",
     icon: <i className="bi bi-person-badge"></i>,
@@ -169,7 +175,7 @@ function SchoolAdmin({ onLogout }) {
   const activeMenu = menuItems.find((item) =>
     pathMatchesMenu(item.path, location.pathname),
   );
-  const hidePlatformSubtitle = /^\/create-forms\/[^/]+\/responses\/?$/.test(
+  const hidePlatformSubtitle = /^\/(?:create-forms|admissions)\/[^/]+\/responses\/?$/.test(
     location.pathname,
   );
 

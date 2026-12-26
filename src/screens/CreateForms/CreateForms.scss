@@ -1672,6 +1672,7 @@ button.form-public-link.is-copyable {
 
 .public-form-page.is-builder-canvas {
   min-height: 0;
+  flex: 1 0 auto;
   background: transparent;
 }
 
@@ -1763,9 +1764,20 @@ button.form-public-link.is-copyable {
 }
 
 .builder-canvas-card {
+  width: 100%;
+  min-width: 0;
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
   background: $white;
-  border: 0.05rem solid $border;
-  border-radius: $radius;
+  border: 1px solid $border;
+  border-radius: 0 $radius $radius $radius;
+}
+
+.builder-canvas-body {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
   padding: 1.1rem 0.4rem 1.4rem;
 }
 
@@ -1828,11 +1840,15 @@ button.form-public-link.is-copyable {
 
 .form-builder-canvas {
   min-width: 0;
+  display: flex;
+  flex-direction: column;
   overflow: auto;
+  scrollbar-gutter: stable;
   padding: 0.85rem;
 }
 
 .builder-page-bar {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -1840,17 +1856,262 @@ button.form-public-link.is-copyable {
   margin-bottom: 0.7rem;
 }
 
-.builder-page-tab {
-  padding: 0.35rem 0.7rem;
+.builder-admissions-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  height: 2.25rem;
+  padding: 0 0.75rem;
   border: 0.05rem solid $border;
   border-radius: 999px;
   background: $white;
-  color: $text-light;
+  color: $text;
+  font-size: max(0.75rem, 10px);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease,
+    color 0.2s ease;
+
+  &:hover {
+    border-color: $border-strong;
+    background: $surface-hover;
+  }
 
   &.is-active {
-    border-color: $primary;
-    color: $primary;
+    border-color: rgba(21, 94, 239, 0.35);
     background: $primary-light;
+    color: $primary-dark;
+  }
+}
+
+.builder-admissions-switch {
+  position: relative;
+  width: 2.15rem;
+  height: 1.2rem;
+  border-radius: 999px;
+  background: $border-strong;
+  transition: background 0.2s ease;
+  flex-shrink: 0;
+}
+
+.builder-admissions-thumb {
+  position: absolute;
+  top: 0.14rem;
+  left: 0.14rem;
+  width: 0.92rem;
+  height: 0.92rem;
+  border-radius: 50%;
+  background: $white;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.18);
+  transition: transform 0.2s ease;
+}
+
+.builder-admissions-toggle.is-active {
+  .builder-admissions-switch {
+    background: $primary;
+  }
+
+  .builder-admissions-thumb {
+    transform: translateX(0.95rem);
+  }
+}
+
+.builder-chrome-tabs {
+  position: relative;
+  z-index: 2;
+  flex-shrink: 0;
+  background: transparent;
+  padding: 0;
+  margin-bottom: -1px;
+}
+
+.builder-chrome-tab-list {
+  display: flex;
+  align-items: flex-end;
+  gap: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  padding: 0 10px 0 0;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.builder-chrome-tab {
+  position: relative;
+  flex: 0 1 11rem;
+  min-width: 7.25rem;
+  max-width: 12.5rem;
+  height: 2.2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  padding: 0 0.55rem 0 0.8rem;
+  border: 1px solid transparent;
+  border-bottom: 1px solid $border;
+  border-radius: 0;
+  background: $white;
+  color: $text-secondary;
+  font-size: max(0.76rem, 11px);
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+
+  &:first-child:not(.is-active) {
+    border-top-left-radius: 0.625rem;
+  }
+
+  &:not(.is-active):has(+ .builder-chrome-tab-add) {
+    border-top-right-radius: 0.625rem;
+  }
+
+  &:not(.is-active):hover {
+    background: $surface-hover;
+    border-top-left-radius: 0.5rem;
+    border-top-right-radius: 0.5rem;
+    color: $text;
+  }
+
+  &:not(.is-active) + .builder-chrome-tab:not(.is-active)::before {
+    content: "";
+    position: absolute;
+    left: -1px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 1px;
+    height: 1rem;
+    background: $border-strong;
+    pointer-events: none;
+  }
+
+  &:not(.is-active):hover + .builder-chrome-tab:not(.is-active)::before,
+  &:not(.is-active):has(+ .builder-chrome-tab:not(.is-active):hover)::before {
+    opacity: 0;
+  }
+
+  &.is-active {
+    z-index: 2;
+    background: $white;
+    border-color: $border;
+    border-bottom-color: $white;
+    border-top-left-radius: 0.625rem;
+    border-top-right-radius: 0.625rem;
+    color: $text;
+    font-weight: 600;
+
+    &::before,
+    &::after {
+      content: "";
+      position: absolute;
+      bottom: -1px;
+      width: 10px;
+      height: 10px;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    &::before {
+      left: -10px;
+      background: radial-gradient(
+        circle at 0 0,
+        transparent 8.5px,
+        $border 9px,
+        $border 10px,
+        $white 10.5px
+      );
+    }
+
+    &::after {
+      right: -10px;
+      background: radial-gradient(
+        circle at 100% 0,
+        transparent 8.5px,
+        $border 9px,
+        $border 10px,
+        $white 10.5px
+      );
+    }
+
+    &:first-child::before {
+      display: none;
+    }
+  }
+}
+
+.builder-chrome-tab-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.builder-chrome-tab-icon {
+  flex-shrink: 0;
+  font-size: 0.85rem;
+  color: $text-muted;
+
+  .builder-chrome-tab.is-active & {
+    color: $primary;
+  }
+}
+
+.builder-chrome-tab-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.builder-chrome-tab-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 1.2rem;
+  height: 1.2rem;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: $text-light;
+  font-size: 0.95rem;
+  line-height: 1;
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(23, 32, 51, 0.1);
+    color: $text;
+  }
+}
+
+.builder-chrome-tab-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  align-self: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  margin-left: 0.25rem;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: $text-secondary;
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(23, 32, 51, 0.08);
+    color: $text;
   }
 }
 
@@ -1866,13 +2127,6 @@ button.form-public-link.is-copyable {
     align-items: center;
     gap: 0.35rem;
   }
-}
-
-.builder-remove-page {
-  border: none;
-  background: transparent;
-  color: $red;
-  font-size: max(0.7rem, 10px);
 }
 
 .builder-empty-canvas {
@@ -2299,10 +2553,7 @@ button.form-public-link.is-copyable {
   }
 
   .builder-canvas-card {
-    width: 100%;
     margin: 0;
-    border-radius: $radius;
-    box-shadow: none;
   }
 
   .form-public-link-cell {

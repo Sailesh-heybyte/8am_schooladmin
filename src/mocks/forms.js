@@ -164,6 +164,7 @@ function normalizeForm(form) {
     title: form.title || "",
     description: form.description || "",
     published: form.published === undefined ? true : Boolean(form.published),
+    isAdmissions: Boolean(form.isAdmissions),
     createdAt: form.createdAt,
     pages,
   };
@@ -254,6 +255,7 @@ export const createForm = async (form) => {
     publicId: createPublicId(),
     createdAt: new Date().toISOString(),
     published: Boolean(form.published),
+    isAdmissions: Boolean(form.isAdmissions),
     title: form.title,
     description: form.description,
     pages: form.pages,
@@ -272,6 +274,10 @@ export const updateForm = async (formId, form) => {
     title: form.title,
     description: form.description,
     published: form.published ?? forms[index].published,
+    isAdmissions:
+      form.isAdmissions === undefined
+        ? forms[index].isAdmissions
+        : Boolean(form.isAdmissions),
     pages: form.pages,
   });
   forms[index] = record;

@@ -733,8 +733,9 @@ function ResponsesTable({
   );
 }
 
-function FormResponsesDetail({ formId }) {
+function FormResponsesDetail({ formId, category = "forms" }) {
   const navigate = useNavigate();
+  const basePath = category === "admissions" ? "/admissions" : "/create-forms";
   const [form, setForm] = useState(null);
   const [responses, setResponses] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -814,8 +815,10 @@ function FormResponsesDetail({ formId }) {
         <button
           type="button"
           className="form-responses-back"
-          onClick={() => navigate("/create-forms")}
-          aria-label="Back to forms"
+          onClick={() => navigate(basePath)}
+          aria-label={
+            category === "admissions" ? "Back to admissions" : "Back to forms"
+          }
         >
           <i className="bi bi-arrow-left"></i>
         </button>
@@ -855,9 +858,9 @@ function FormResponsesDetail({ formId }) {
           <button
             type="button"
             className="branch-empty-action"
-            onClick={() => navigate("/create-forms")}
+            onClick={() => navigate(basePath)}
           >
-            Back to forms
+            {category === "admissions" ? "Back to admissions" : "Back to forms"}
           </button>
         </div>
       ) : loading ? (
@@ -877,7 +880,7 @@ function FormResponsesDetail({ formId }) {
   );
 }
 
-export default function FormResponses() {
+export default function FormResponses({ category = "forms" }) {
   const { formId } = useParams();
-  return <FormResponsesDetail formId={formId} />;
+  return <FormResponsesDetail formId={formId} category={category} />;
 }
