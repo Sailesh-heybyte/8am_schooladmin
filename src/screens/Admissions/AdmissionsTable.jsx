@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./AdmissionsTable.scss";
 
 import "../../components/DataTable.scss";
@@ -18,6 +18,24 @@ export default function AdmissionsTable({ rows, columns, title, unit = "record",
   const [hidden, setHidden] = useState([]);
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(10);
+  const [sizeMenuOpen, setSizeMenuOpen] = useState(false);
+  const sizeMenuRef = useRef(null);
+
+  useEffect(() => {
+    if (!sizeMenuOpen) return undefined;
+    const handlePointerDown = event => {
+      if (!sizeMenuRef.current?.contains(event.target)) setSizeMenuOpen(false);
+    };
+    const handleKeyDown = event => {
+      if (event.key === "Escape") setSizeMenuOpen(false);
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [sizeMenuOpen]);
   const data = columns.filter(col => !isAction(col));
   const actions = columns.find(isAction);
   const visible = data.filter(col => !hidden.includes(col.key));
@@ -110,14 +128,43 @@ export default function AdmissionsTable({ rows, columns, title, unit = "record",
       </div>
       <footer>
         <span>Showing {filtered.length ? start + 1 : 0}–{start + current.length} of {filtered.length}</span>
-        <label>Rows per page
-          <span className="adm-page-size-field">
-            <select value={size} onChange={event => { setSize(Number(event.target.value)); go(0); }}>
-              {[10, 25, 50].map(n => <option key={n}>{n}</option>)}
-            </select>
-            <i className="bi bi-chevron-down" aria-hidden="true" />
-          </span>
-        </label>
+        <div className="adm-page-size" ref={sizeMenuRef}>
+          <span>Rows per page</span>
+          <div className="adm-page-size-field">
+            <button
+              type="button"
+              className="adm-page-size-trigger"
+              aria-haspopup="listbox"
+              aria-expanded={sizeMenuOpen}
+              aria-label="Rows per page"
+              onClick={() => setSizeMenuOpen(prev => !prev)}
+            >
+              <span>{size}</span>
+              <i className={`bi bi-chevron-down${sizeMenuOpen ? " is-open" : ""}`} aria-hidden="true" />
+            </button>
+            {sizeMenuOpen && (
+              <div className="adm-page-size-menu" role="listbox" aria-label="Rows per page">
+                {[10, 25, 50].map(n => (
+                  <button
+                    key={n}
+                    type="button"
+                    role="option"
+                    aria-selected={size === n}
+                    className={size === n ? "is-selected" : undefined}
+                    onClick={() => {
+                      setSize(n);
+                      go(0);
+                      setSizeMenuOpen(false);
+                    }}
+                  >
+                    <span>{n}</span>
+                    {size === n && <i className="bi bi-check2" aria-hidden="true" />}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
         <div>
           <button disabled={!active} aria-label="Previous page" onClick={() => go(active - 1)}><i className="bi bi-chevron-left" /></button>
           {Array.from({length: Math.min(pages, 5)}, (_, i) => first + i).map(index =>
