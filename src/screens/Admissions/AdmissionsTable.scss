@@ -94,10 +94,37 @@
     border-top: 1px solid $border;
     color: $text-secondary;
     font-size: var(--adm-copy);
-    > span:first-child { margin-right: auto; }
-    .adm-rows-simple { color: $text-secondary; }
+    span { margin-right: auto; }
     label, div { display: flex; flex-wrap: wrap; align-items: center; gap: clamp(5px, .55cqi, 10px); }
-    select { min-width: 4.4rem; }
+    .adm-page-size-field {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+
+      select {
+        appearance: none;
+        -webkit-appearance: none;
+        min-width: 4.4rem;
+        padding: 0 1.75rem 0 0.75rem;
+        border: 1px solid $border-strong;
+        border-radius: 0.6rem;
+        background: $white;
+        color: $text;
+        font-size: var(--adm-copy);
+        text-align: left;
+      }
+
+      i {
+        position: absolute;
+        right: 0.55rem;
+        top: 50%;
+        transform: translateY(-50%);
+        color: $text-secondary;
+        font-size: 0.72rem;
+        line-height: 1;
+        pointer-events: none;
+      }
+    }
     button { width: var(--adm-control); padding: 0; }
     button[aria-current] { color: $primary; background: $primary-light; border-color: transparent; }
     button:disabled { color: $text-muted; opacity: .55; }

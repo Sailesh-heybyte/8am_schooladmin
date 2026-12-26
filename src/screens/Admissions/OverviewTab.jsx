@@ -79,6 +79,25 @@ function Split({ items }) {
 
 const percent = (value, total) => total ? Math.round(100 * value / total) : 0;
 
+function formatYmd(value) {
+  if (!value) return "—";
+  const match = String(value).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return value;
+  return `${match[3]}/${match[2]}/${match[1]}`;
+}
+
+function formatTime12h(value) {
+  if (!value) return "";
+  const match = String(value).match(/^(\d{1,2}):(\d{2})$/);
+  if (!match) return value;
+  const hour24 = Number(match[1]);
+  const minute = match[2];
+  if (!Number.isFinite(hour24) || hour24 > 23) return value;
+  const period = hour24 >= 12 ? "pm" : "am";
+  const hour12 = String(hour24 % 12 || 12).padStart(2, "0");
+  return `${hour12}:${minute} ${period}`;
+}
+
 function DailyEnquiries({ records, open }) {
   const today = enquiryDay(0);
   const days = Array.from({length:7}, (_, i) => enquiryDay(6-i));
@@ -97,15 +116,24 @@ function DailyEnquiries({ records, open }) {
       stats={[["Today",count(recent)[6]],["Pending",pending.length],["Converted",converted.length]]} />
     <Trend daily={{days, series:[count(recent),count(pending)]}} />
     <Card span={4} title="Follow-ups due" subtitle={queue.length-late + " today · " + late + " overdue"}>
-      <div className="ov-work">{queue.map(row => <button key={row.id} onClick={() => open(row)}>
-        <span><b>{row.student}</b>{row.counselor} · {row.method}</span>
-        <span className={row.due < today ? "ov-late" : ""}>{row.due < today ? "Overdue" : row.time}</span>
-      </button>)}{!queue.length && <p>No follow-ups due.</p>}</div>
+      <div className="ov-work">{queue.map(row => {
+        const isOverdue = row.due < today;
+        return <button key={row.id} onClick={() => open(row)}>
+          <span><b>{row.student}</b>{row.counselor} · {row.method}</span>
+          <span className="ov-due-meta">
+            <span className={`ov-due-tag${isOverdue ? " is-overdue" : ""}`}>{isOverdue ? "Overdue" : "Today"}</span>
+            <span className="ov-due-dt">
+              {formatYmd(row.due)}
+              {row.time && <small>{formatTime12h(row.time)}</small>}
+            </span>
+          </span>
+        </button>;
+      })}{!queue.length && <p>No follow-ups due.</p>}</div>
     </Card>
     <Card span={7} title="Awaiting follow-up" subtitle="New enquiries and older requests still pending">
       <div className="ov-work">{pending.map(row => <button key={row.id} onClick={() => open(row)}>
         <span><b>{row.student} · {row.grade}</b>{row.form} · {row.phone}</span>
-        <span>{row.received === today ? "Today" : row.received} ↗</span>
+        <span>{row.received === today ? "Today" : formatYmd(row.received)} ↗</span>
       </button>)}{!pending.length && <p>All enquiries reviewed.</p>}</div>
     </Card>
     <Card span={5} title="Admission funnel" subtitle="Students reaching each stage">

@@ -34,11 +34,21 @@
   .ov-switch {
     background: $surface;
     border: 1px solid $border;
-    border-radius: 10px;
-    padding: 3px;
-    gap: 2px;
-    button { border: none; border-radius: 7px; height: 31px; }
-    [aria-pressed="true"] { background: $primary; color: $text-white; }
+    border-radius: 999px;
+    box-shadow: $shadow;
+    padding: 4px;
+    gap: 4px;
+    button {
+      border: none;
+      border-radius: 999px;
+      height: calc(var(--adm-control) - 4px);
+      padding: 0 14px;
+      background: transparent;
+      color: $text-muted;
+      font-weight: 500;
+      &:hover:not([aria-pressed="true"]) { background: $surface-hover; color: $text; }
+    }
+    [aria-pressed="true"] { background: $primary; color: $text-white; font-weight: 600; }
   }
   .ov-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--adm-gap); }
   section {
@@ -136,8 +146,31 @@
     overflow-wrap: anywhere;
     b { font-size: 14px; }
     span:first-child { min-width: 0; }
-    span:last-child { flex-shrink: 0; color: $primary; }
-    span.ov-late { color: $red-dark; }
+    > span:last-child { flex-shrink: 0; color: $primary; }
+    .ov-due-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-align: right;
+    }
+    .ov-due-tag {
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: $primary-light;
+      color: $primary-dark;
+      font-size: 11px;
+      font-weight: 600;
+      &.is-overdue { background: $red-light; color: $red-dark; }
+    }
+    .ov-due-dt {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      color: $text;
+      font-size: 12px;
+      font-weight: 500;
+      small { margin-top: 2px; font-size: 11px; color: $text-light; }
+    }
   }
   .ov-step {
     margin-block: auto;

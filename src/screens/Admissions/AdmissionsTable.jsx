@@ -33,13 +33,9 @@ export default function AdmissionsTable({ rows, columns, title, unit = "record",
       return sort.asc ? result : -result;
     });
   }
-  const sizeOptions = filtered.length
-    ? [...[10, 25].filter(n => n < filtered.length), filtered.length]
-    : [];
-  const effectiveSize = sizeOptions.includes(size) ? size : sizeOptions[0] || 10;
-  const pages = Math.max(1, Math.ceil(filtered.length / effectiveSize));
+  const pages = Math.max(1, Math.ceil(filtered.length / size));
   const active = Math.min(page, pages - 1);
-  const start = active * effectiveSize;
+  const start = active * size;
   const first = Math.max(0, Math.min(active - 2, pages - 5));
   function go(index) {
     setPage(index);
@@ -49,7 +45,7 @@ export default function AdmissionsTable({ rows, columns, title, unit = "record",
     setSort(sort?.key !== key ? {key, asc: true} : sort.asc ? {key, asc: false} : null);
     go(0);
   }
-  const current = filtered.slice(start, start + effectiveSize);
+  const current = filtered.slice(start, start + size);
 
   function toggle(list, key) {
     return list.includes(key) ? list.filter(value => value !== key) : [...list, key];
@@ -114,15 +110,14 @@ export default function AdmissionsTable({ rows, columns, title, unit = "record",
       </div>
       <footer>
         <span>Showing {filtered.length ? start + 1 : 0}–{start + current.length} of {filtered.length}</span>
-        {sizeOptions.length > 1 ? (
-          <label>Rows per page
-            <select value={effectiveSize} onChange={event => { setSize(Number(event.target.value)); go(0); }}>
-              {sizeOptions.map(n => <option key={n}>{n}</option>)}
+        <label>Rows per page
+          <span className="adm-page-size-field">
+            <select value={size} onChange={event => { setSize(Number(event.target.value)); go(0); }}>
+              {[10, 25, 50].map(n => <option key={n}>{n}</option>)}
             </select>
-          </label>
-        ) : (
-          <span className="adm-rows-simple">Rows per page: {filtered.length}</span>
-        )}
+            <i className="bi bi-chevron-down" aria-hidden="true" />
+          </span>
+        </label>
         <div>
           <button disabled={!active} aria-label="Previous page" onClick={() => go(active - 1)}><i className="bi bi-chevron-left" /></button>
           {Array.from({length: Math.min(pages, 5)}, (_, i) => first + i).map(index =>
