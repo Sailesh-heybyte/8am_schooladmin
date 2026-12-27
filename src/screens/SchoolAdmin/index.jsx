@@ -30,6 +30,18 @@ const menuItems = [
     label: "Branch Users",
   },
   {
+    id: "parents",
+    path: "/parents",
+    icon: <i className="bi bi-people"></i>,
+    label: "Parents",
+  },
+  {
+    id: "students",
+    path: "/students",
+    icon: <i className="bi bi-mortarboard"></i>,
+    label: "Students",
+  },
+  {
     id: "buses",
     path: "/buses",
     icon: <i className="bi bi-bus-front"></i>,
@@ -76,18 +88,6 @@ const menuItems = [
     path: "/drivers",
     icon: <i className="bi bi-person-badge"></i>,
     label: "Drivers",
-  },
-  {
-    id: "parents",
-    path: "/parents",
-    icon: <i className="bi bi-people"></i>,
-    label: "Parents",
-  },
-  {
-    id: "students",
-    path: "/students",
-    icon: <i className="bi bi-mortarboard"></i>,
-    label: "Students",
   },
   {
     id: "stops",
@@ -146,8 +146,6 @@ const sidebarGroups = [
     itemIds: new Set([
       "buses",
       "drivers",
-      "parents",
-      "students",
       "stops",
       "routes",
       "trips",
