@@ -1,600 +1,705 @@
 @use "../../styles/colors" as *;
 
 .admissions .adm-overview {
-  --c0: #{$primary};
-  --c1: #{$brand-blue};
-  --c2: #{$brand-navy};
-  --c3: #{$text-light};
-  --c4: #{$text-muted};
-  --second: #{$brand-navy};
-  --track: #{$border};
+  --ov-blue: #{$primary};
+  --ov-blue-soft: rgba(21, 94, 239, 0.08);
+  --ov-navy: #{$brand-navy};
+  --ov-orange: #{$orange};
+  --ov-green: #{$green};
+  --ov-red: #{$red};
+  --ov-muted: #{$text-muted};
+
   container-type: inline-size;
-  color: $text-light;
-  font-size: 12px;
-  line-height: 1.4;
+  overflow-y: auto;
+  background: $white;
+  color: $text;
+  scrollbar-width: thin;
+  scrollbar-color: $scrollbar transparent;
 
-  h2,
-  h3,
-  strong,
-  b {
-    color: $text;
-    font-weight: 550;
-    margin: 0;
+  .ov-canvas {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: clamp(12px, 2dvh, 24px) clamp(8px, 1.5cqi, 24px) 36px;
   }
 
-  h2 {
-    font-size: var(--adm-title);
-    letter-spacing: -0.6px;
-    font-weight: 650;
-  }
-
-  h3 {
-    font-size: 15px;
-    letter-spacing: -0.2px;
-  }
-
-  small {
-    display: block;
-    margin-top: 4px;
-    font-size: 12px;
-  }
-
-  strong {
-    font-size: 18px;
-  }
-
-  b {
-    display: block;
-    font-size: 16px;
-  }
-
-  .ov-top,
-  .ov-heading,
-  .ov-key,
-  .ov-switch,
-  .ov-split,
-  .ov-split span,
-  .ov-key span {
+  .ov-state {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 12px;
+    padding-block: 48px;
+    color: $text-light;
+    font-size: 14px;
   }
 
-  .ov-top {
-    font-size: 13px;
+  .ov-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
     flex-wrap: wrap;
-    margin-bottom: var(--adm-gap);
-    > div:first-child {
-      margin-right: auto;
-    }
-  }
+    gap: 16px;
+    padding-bottom: 22px;
 
-  .ov-date {
-    height: 39px;
-    color: $text;
-    span,
-    i {
+    h2 {
+      margin: 0;
+      font-size: clamp(22px, 2.4cqi, 28px);
+      font-weight: 500;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      color: $text;
+    }
+
+    p {
+      margin: 5px 0 0;
+      font-size: 13px;
       color: $text-light;
     }
-    i {
-      font-size: 11px;
-    }
   }
 
-  .ov-switch {
-    background: $surface;
-    border: 1px solid $border;
-    border-radius: 999px;
-    box-shadow: $shadow;
-    padding: 4px;
-    gap: 4px;
+  .ov-header-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .ov-periods {
+    display: flex;
+    gap: 2px;
 
     button {
-      border: none;
-      border-radius: 999px;
-      height: calc(var(--adm-control) - 4px);
-      padding: 0 14px;
+      height: 32px;
+      padding: 0 12px;
+      border: 1px solid transparent;
+      border-radius: 8px;
       background: transparent;
-      color: $text-muted;
+      color: $text-light;
+      font-size: 13px;
       font-weight: 500;
+      cursor: pointer;
 
-      &:hover:not([aria-pressed="true"]) {
-        background: $surface-hover;
+      &:hover {
+        background: transparent;
+        color: $text;
+      }
+
+      &.is-active {
+        background: $background;
+        border-color: $border;
         color: $text;
       }
     }
-    [aria-pressed="true"] {
-      background: $primary;
+  }
+
+  .ov-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 34px;
+    padding: 0 14px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: $primary;
+    color: $text-white;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    box-shadow: $shadow-primary;
+
+    &:hover {
+      background: $primary-dark;
       color: $text-white;
-      font-weight: 600;
     }
   }
 
-  .ov-grid {
+  // Headline 4-column hairline KPI strip
+  .ov-metrics {
     display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    gap: var(--adm-gap);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border-top: 1px solid $border;
+    border-bottom: 1px solid $border;
   }
 
-  section {
-    grid-column: span var(--span);
+  .ov-metric {
     display: flex;
     flex-direction: column;
-    gap: var(--adm-gap);
-    min-height: 215px;
-    padding: var(--adm-pad);
-    border: 1px solid $border;
-    border-radius: $radius-large;
-    background: $surface;
-    container-type: inline-size;
+    gap: 6px;
+    min-width: 0;
+    padding: 20px 22px;
+
+    & + .ov-metric {
+      border-left: 1px solid $border;
+    }
+
+    &:first-child {
+      padding-left: 0;
+    }
   }
 
-  .ov-heading {
-    flex-wrap: wrap;
-    > div:first-child {
-      margin-right: auto;
+  .ov-metric-label {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: $text-light;
+  }
+
+  .ov-metric-value {
+    font-size: clamp(26px, 2.5cqi, 32px);
+    font-weight: 400;
+    letter-spacing: -0.04em;
+    line-height: 1.1;
+    color: $text;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ov-metric-foot {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: $text-light;
+  }
+
+  .ov-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex: none;
+    background: $text-muted;
+
+    &.is-hot {
+      background: $orange;
     }
-    > i {
-      display: grid;
-      place-items: center;
-      border: 1px solid $border;
-      border-radius: 7px;
-      width: 28px;
-      height: 28px;
+
+    &.is-cold {
+      background: $primary;
+    }
+
+    &.is-dead {
+      background: $red;
+    }
+  }
+
+  // Hairline sections (no boxes, no inner scrolling)
+  .ov-section {
+    min-width: 0;
+    padding-top: 24px;
+    overflow: visible;
+  }
+
+  .ov-canvas > .ov-section {
+    margin-top: 28px;
+    border-top: 1px solid $border;
+  }
+
+  .ov-section-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+
+    h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 500;
+      color: $text;
+    }
+
+    p {
+      margin: 3px 0 0;
+      font-size: 12.5px;
+      color: $text-light;
+    }
+  }
+
+  .ov-link-btn {
+    height: auto;
+    padding: 2px 0;
+    border: none;
+    border-bottom: 1px dashed $border-strong;
+    border-radius: 0;
+    background: transparent;
+    color: $text-secondary;
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+
+    &:hover {
+      background: transparent;
+      border-bottom-color: $text;
       color: $text;
     }
   }
 
-  em {
-    width: 7px;
-    height: 7px;
-    background: $primary;
-    border-radius: 2px;
-  }
+  .ov-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    font-size: 12px;
+    color: $text-light;
 
-  .ov-key {
+    span {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    i {
+      width: 14px;
+      height: 3px;
+      border-radius: 2px;
+      background: var(--c);
+
+      &.is-dashed {
+        height: 0;
+        border-top: 2px dashed var(--c);
+        background: none;
+      }
+    }
+
     b {
-      font-size: 13px;
-    }
-
-    span:last-child em {
-      background: $brand-navy;
+      font-weight: 600;
+      color: $text;
+      font-variant-numeric: tabular-nums;
     }
   }
 
-  .ov-plot {
-    flex: 1;
+  // Trend chart
+  .ov-chart {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 12px;
+    align-items: stretch;
+  }
+
+  .ov-yaxis {
     display: flex;
     flex-direction: column;
-    gap: 7px;
-
-    svg {
-      width: 100%;
-      height: 105px;
-      flex: 1;
-      color: $primary;
-    }
-
-    line {
-      stroke: $border;
-    }
-
-    div {
-      display: flex;
-      justify-content: space-between;
-    }
+    justify-content: space-between;
+    padding: 4px 0 24px;
+    text-align: right;
+    font-size: 11px;
+    color: $text-muted;
+    font-variant-numeric: tabular-nums;
   }
 
-  .ov-minis {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    flex: 1;
-    gap: 8px;
-    > div {
-      border: 1px solid $border;
-      border-radius: 12px;
-      padding: clamp(6px, 1dvh, 12px);
-      align-content: center;
-    }
-
-    b {
-      margin: 2px 0;
-    }
-  }
-
-  .ov-gauge,
-  .ov-ring {
+  .ov-plot-area {
     position: relative;
-    margin: auto;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
 
     svg {
       display: block;
       width: 100%;
-      color: $primary;
+      height: 170px;
+      overflow: visible;
     }
 
-    div {
-      position: absolute;
-      inset: 0;
-      display: grid;
-      place-content: center;
-      text-align: center;
-    }
-  }
-
-  .ov-gauge {
-    width: min(90%, clamp(155px, 18dvh, 265px));
-    div {
-      align-content: end;
-    }
-  }
-
-  .ov-stats,
-  .ov-sources {
-    display: grid;
-    text-align: center;
-
-    b {
-      margin-top: 3px;
-    }
-  }
-
-  .ov-stats {
-    grid-template-columns: 1fr 1.3fr 1fr;
-
-    div + div {
-      border-left: 1px solid $border;
-    }
-  }
-
-  .ov-sources {
-    margin: auto 0;
-    gap: 10px 4px;
-    grid-template-columns: repeat(auto-fit, minmax(68px, 1fr));
-
-    b {
-      font-size: 13px;
-      margin-bottom: 4px;
+    line,
+    path {
+      vector-effect: non-scaling-stroke;
+      fill: none;
     }
 
-    i {
-      display: grid;
-      place-items: center;
-      margin: 0 auto 10px;
-      width: clamp(46px, 6dvh, 80px);
-      aspect-ratio: 1;
-      border-radius: 50%;
-      background: radial-gradient(closest-side, $surface 79%, transparent 81%),
-        conic-gradient($primary var(--rate), $border-light 0);
-      font-size: 16px;
+    line {
+      stroke: $border-light;
+    }
+
+    .ov-area-fill {
+      fill: var(--ov-blue-soft);
+      stroke: none;
+    }
+
+    .ov-line-total {
+      stroke: var(--ov-blue);
+      stroke-width: 2;
+      stroke-linecap: round;
+    }
+
+    .ov-line-hot {
+      stroke: var(--ov-orange);
+      stroke-width: 1.75;
+      stroke-dasharray: 4 4;
+      stroke-linecap: round;
+    }
+
+    .ov-cursor-line {
+      stroke: $border-strong;
+      stroke-dasharray: 3 3;
     }
   }
 
-  .ov-split {
-    gap: 16px;
-    margin: auto 0;
+  .ov-hit-grid {
+    position: absolute;
+    inset: 0 0 22px 0;
+    display: flex;
+  }
 
-    .ov-ring {
-      width: min(39%, clamp(110px, 14dvh, 210px));
-    }
-    > div:last-child {
-      flex: 1;
+  .ov-hit-col {
+    height: 100%;
+    cursor: crosshair;
+  }
+
+  .ov-tooltip {
+    position: absolute;
+    top: 4px;
+    transform: translateX(-50%);
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 10px;
+    border: 1px solid $border;
+    border-radius: 8px;
+    background: $white;
+    box-shadow: $shadow-hover;
+    font-size: 12px;
+    white-space: nowrap;
+
+    strong {
+      font-weight: 600;
+      color: $text;
     }
 
     span {
-      margin: 6px 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: $text-light;
     }
 
-    span b {
-      margin-left: auto;
-      font-size: 13px;
+    em {
+      font-style: normal;
+    }
+
+    b {
+      color: $text;
+      font-variant-numeric: tabular-nums;
     }
   }
 
-  .ov-work,
-  .ov-minis {
-    min-height: 0;
-    overflow: auto;
-  }
-
-  .ov-work button {
+  .ov-xaxis {
     display: flex;
     justify-content: space-between;
-    width: 100%;
-    height: auto;
-    min-height: 64px;
-    padding: 10px;
-    margin-bottom: 6px;
-    text-align: left;
-    white-space: normal;
-    overflow-wrap: anywhere;
+    padding-top: 8px;
+    font-size: 11px;
+    color: $text-muted;
 
-    b {
-      font-size: 14px;
-    }
-
-    span:first-child {
-      min-width: 0;
-    }
-    > span:last-child {
-      flex-shrink: 0;
-      color: $primary;
-    }
-
-    .ov-due-meta {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      text-align: right;
-    }
-
-    .ov-due-tag {
-      padding: 3px 9px;
-      border-radius: 999px;
-      background: $primary-light;
-      color: $primary-dark;
-      font-size: 11px;
-      font-weight: 600;
-
-      &.is-overdue {
-        background: $red-light;
-        color: $red-dark;
-      }
-    }
-
-    .ov-due-dt {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      color: $text;
-      font-size: 12px;
-      font-weight: 500;
-
-      small {
-        margin-top: 2px;
-        font-size: 11px;
-        color: $text-light;
-      }
-    }
-  }
-
-  .ov-step {
-    margin-block: auto;
-
-    b {
-      float: right;
-      font-size: 13px;
-    }
-
-    div {
-      height: 7px;
-      margin-top: 5px;
-      background: $border-light;
-      border-radius: 6px;
-    }
-
-    div div {
-      background: $primary;
-    }
-  }
-
-  .ov-grid section {
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-
-  .ov-step,
-  .ov-split,
-  .ov-stats {
-    font-size: clamp(12px, 1.4dvh, 15px);
-  }
-
-  @container (max-width: 779px) {
-    .ov-grid > section {
-      grid-column: span 6;
-    }
-
-    .ov-grid > section:last-child {
-      grid-column: span 12;
-    }
-  }
-
-  @container (max-width: 630px) {
-    .ov-grid > section {
-      grid-column: span 12;
-    }
-
-    .ov-top > div:first-child {
-      width: 100%;
-    }
-  }
-
-  @container (max-width: 340px) {
-    .ov-sources {
-      grid-template-columns: 1fr 1fr;
-    }
-
-    .ov-plot span:nth-child(even):not(:last-child) {
+    span.is-hidden {
       display: none;
     }
+  }
 
-    .ov-key {
-      order: 3;
+  // 3-column analytics row
+  .ov-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 40px;
+    margin-top: 28px;
+    border-top: 1px solid $border;
+  }
+
+  .ov-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .ov-bar-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .ov-bar-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    color: $text-secondary;
+
+    span {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    b {
+      font-weight: 500;
+      color: $text;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  .ov-bar-track {
+    height: 4px;
+    border-radius: 999px;
+    background: $border-light;
+    overflow: hidden;
+  }
+
+  .ov-bar-fill {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: $primary;
+
+    &.is-hot {
+      background: $orange;
+    }
+
+    &.is-cold {
+      background: $primary;
+    }
+
+    &.is-dead {
+      background: $red;
+    }
+  }
+
+  .ov-pairs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid $border-light;
+
+    span {
+      display: block;
+      font-size: 11.5px;
+      color: $text-light;
+    }
+
+    strong {
+      display: block;
+      margin-top: 3px;
+      font-size: 18px;
+      font-weight: 500;
+      color: $text;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  // Donut + legend
+  .ov-donut-wrap {
+    display: grid;
+    grid-template-columns: 136px minmax(0, 1fr);
+    align-items: center;
+    gap: 20px;
+  }
+
+  .ov-donut {
+    position: relative;
+    width: 136px;
+    height: 136px;
+
+    svg {
+      display: block;
       width: 100%;
+      height: 100%;
     }
   }
 
-  @media (max-height: 810px) {
-    .ov-grid section {
-      padding: 12px 14px;
-      gap: 8px;
+  .ov-donut-center {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    text-align: center;
+
+    strong {
+      font-size: 22px;
+      font-weight: 500;
+      line-height: 1.1;
+      color: $text;
+      font-variant-numeric: tabular-nums;
     }
 
-    .ov-minis b {
-      margin: 0;
-      font-size: 14px;
-    }
-
-    .ov-minis > div {
-      padding: 5px 9px;
-    }
-
-    .ov-heading small {
-      margin-top: 0;
-    }
-
-    .ov-split span {
-      margin: 4px 0;
-    }
-  }
-
-  @container admissions (min-width: 780px) {
-    .ov-grid {
-      flex: 1;
-      min-height: 442px;
-      grid-template-rows: repeat(2, minmax(0, 1fr));
-    }
-
-    .ov-grid > section {
-      min-height: 0;
-    }
-
-    .ov-plot,
-    .ov-plot svg {
-      min-height: 0;
-    }
-
-    .ov-work {
-      flex: 1;
-    }
-
-    .ov-sources {
-      overflow-y: auto;
-    }
-  }
-
-  @container admissions (max-width: 779px) {
-    .ov-work,
-    .ov-minis {
-      max-height: 230px;
-    }
-  }
-
-  @container admissions (min-width: 1500px) {
-    font-size: 14px;
-
-    h3 {
-      font-size: 17px;
-    }
-
-    small,
-    .ov-top,
-    .ov-sources b {
-      font-size: 14px;
-    }
-
-    .ov-split span {
-      margin-block: 10px;
-    }
-
-    .ov-split span b,
-    .ov-sources small {
-      font-size: 14px;
-    }
-
-    .ov-work button {
-      min-height: 74px;
-    }
-  }
-
-  @container admissions (min-width: 2000px) {
-    font-size: clamp(14px, 0.58vw, 18px);
-
-    .ov-heading h3 {
-      font-size: clamp(17px, 0.7vw, 22px);
-    }
-
-    .ov-gauge {
-      width: min(80%, 23dvh);
-    }
-
-    .ov-split .ov-ring {
-      width: min(39%, 18dvh);
-    }
-
-    .ov-sources i {
-      width: clamp(80px, 7dvh, 140px);
-      font-size: 1.4em;
-    }
-    .ov-sources b,
-    .ov-sources small,
-    .ov-stats,
-    .ov-split,
-    .ov-split span b,
-    .ov-work button,
-    .ov-work b,
-    .ov-step,
-    .ov-step b {
-      font-size: inherit;
-    }
-
-    .ov-gauge strong,
-    .ov-ring b,
-    .ov-minis b {
-      font-size: 1.5em;
-    }
-
-    .ov-work button {
-      padding: 1em;
-    }
-
-    .ov-grid section {
-      padding: clamp(22px, 1vw, 36px);
-    }
-  }
-}
-
-@container admissions (780px <= width < 960px) {
-  .admissions .adm-overview {
-    .ov-grid section {
-      padding: 10px;
-      gap: 6px;
-    }
-
-    .ov-heading {
-      gap: 4px;
-    }
-
-    .ov-heading h3 {
-      font-size: 14px;
-    }
-
-    .ov-heading > i {
-      width: 22px;
-      height: 22px;
-    }
-
-    .ov-stats,
-    .ov-key,
-    .ov-minis {
+    span {
       font-size: 11px;
+      color: $text-light;
+    }
+  }
+
+  .ov-legend-list,
+  .ov-class-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .ov-legend-list {
+    li {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 0;
+      font-size: 12.5px;
+      color: $text-secondary;
+
+      & + li {
+        border-top: 1px solid $border-light;
+      }
     }
 
-    .ov-sources {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+    i {
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      background: var(--c);
+      flex: none;
     }
 
-    .ov-sources b,
-    .ov-sources small {
-      font-size: 11px;
+    span {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
-    .ov-split {
-      gap: 8px;
+    b {
+      font-weight: 500;
+      color: $text;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  .ov-class-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    .ov-class-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 5px;
+      font-size: 13px;
+      color: $text-secondary;
+
+      b {
+        font-weight: 500;
+        color: $text;
+        font-variant-numeric: tabular-nums;
+      }
+    }
+  }
+
+  // Recent enquiries rows (no inner scrolling)
+  .ov-rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li + li {
+      border-top: 1px solid $border-light;
+    }
+  }
+
+  .ov-row-btn {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 14px;
+    width: 100%;
+    height: auto;
+    min-height: 56px;
+    padding: 10px 8px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+      background: $surface-hover;
+      color: $text;
+    }
+  }
+
+  .ov-row-main {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+    min-width: 0;
+
+    strong {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: $text;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
-    .ov-gauge {
-      width: min(90%, 138px);
+    span {
+      font-size: 12px;
+      color: $text-light;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  .ov-row-date {
+    font-size: 12px;
+    color: $text-light;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .ov-row-chevron {
+    font-size: 13px;
+    color: $text-muted;
+    flex: none;
+  }
+
+  .ov-empty-note {
+    margin: 8px 0 0;
+    font-size: 13px;
+    color: $text-light;
+  }
+
+  @container (max-width: 960px) {
+    .ov-metrics {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .ov-metric:nth-child(3) {
+      padding-left: 0;
+      border-left: none;
+    }
+
+    .ov-metric:nth-child(n + 3) {
+      border-top: 1px solid $border;
+    }
+
+    .ov-grid-3 {
+      grid-template-columns: 1fr;
+      gap: 12px 0;
+    }
+
+    .ov-grid-3 > .ov-section + .ov-section {
+      border-top: 1px solid $border;
+    }
+  }
+
+  @container (max-width: 600px) {
+    .ov-metrics {
+      grid-template-columns: 1fr;
+    }
+
+    .ov-metric + .ov-metric {
+      padding-left: 0;
+      border-left: none;
+      border-top: 1px solid $border;
+    }
+
+    .ov-donut-wrap {
+      grid-template-columns: 1fr;
     }
   }
 }

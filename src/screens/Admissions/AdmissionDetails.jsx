@@ -1,24 +1,36 @@
-import { date } from "./formatDate.js";
-import { rupees } from "./admissionHelpers.js";
+import { enquiryStatusLabel } from "../../api/enquiries.js";
+import { formatDateTime } from "../../utils/helpers.js";
 
 function AdmissionDetails({ row }) {
   return (
     <>
-      <Facts title="Student details" items={getStudentDetails(row)} />
+      <Facts
+        title="Student details"
+        items={[
+          ["Student", row.student],
+          ["Applying class", row.grade],
+          ["Academic year", row.year],
+          ["Area", row.area],
+        ]}
+      />
       <Facts
         title="Parent details"
         items={[
           ["Name", row.parent],
           ["Phone", row.phone],
           ["Email", row.email],
-          ["Address", row.address || row.area],
+          ["Address", row.area],
         ]}
       />
-      {row.step === "Joined Students" ? (
-        <JoinedStudentDetails row={row} />
-      ) : (
-        <Facts title={row.step} items={getWorkflowDetails(row)} />
-      )}
+      <Facts
+        title="Enquiry"
+        items={[
+          ["Source", row.source],
+          ["Status", enquiryStatusLabel(row.status)],
+          ["Form", row.form],
+          ["Received", formatDateTime(row.submittedAt)],
+        ]}
+      />
     </>
   );
 }
@@ -36,79 +48,6 @@ function Facts({ title, items }) {
         ))}
       </dl>
     </section>
-  );
-}
-
-function getStudentDetails(row) {
-  const details = [
-    ["Student", row.student],
-    ["Class", row.grade],
-    ["Academic year", row.year],
-    ["Area", row.area],
-  ];
-
-  if (row.step === "Joined Students") {
-    details.push(
-      ["Admission no.", row.admission],
-      ["Section", row.section],
-      ["Joined", date(row.joined)],
-      ["Date of birth", date(row.dob)],
-      ["Gender", row.gender],
-    );
-  }
-
-  return details;
-}
-
-function getWorkflowDetails(row) {
-  const details = [
-    ["Received", date(row.received)],
-    ["Form", row.form],
-  ];
-
-  if (row.step === "Enquiries") return details;
-
-  details.push(
-    ["Counselor", row.counselor],
-    ["Contact method", row.method],
-    ["Response", row.outcome],
-    ["Last contact", date(row.last)],
-  );
-
-  if (row.step === "Follow-ups") {
-    const nextContact = row.done
-      ? "Completed"
-      : `${date(row.due)} · ${row.time}`;
-    details.push(["Next contact", nextContact], ["Notes", row.task]);
-  }
-
-  if (row.step === "Leads") {
-    details.push(["Stage", row.stage], ["Created", date(row.created)]);
-  }
-
-  return details;
-}
-
-function JoinedStudentDetails({ row }) {
-  const transport = [["Mode", row.transport]];
-
-  if (row.transport === "School bus") {
-    transport.push(["Route", row.route], ["Pickup stop", row.stop]);
-  }
-
-  return (
-    <>
-      <Facts
-        title="Admission fees"
-        items={[
-          ["Total", rupees(row.total)],
-          ["Discount", rupees(row.discount)],
-          ["Paid", rupees(row.paid)],
-          ["Balance", rupees(row.balance)],
-        ]}
-      />
-      <Facts title="Transport" items={transport} />
-    </>
   );
 }
 

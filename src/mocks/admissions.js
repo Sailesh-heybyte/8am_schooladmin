@@ -1,5 +1,7 @@
-import { academicYears, admissionFields } from "./forms.js";
-import { getAdmissionResponses } from "./formResponses.js";
+import { academicYears } from "./forms.js";
+
+const STATUS_STORAGE_KEY = "8am.admissions.enquiry_status.v1";
+const DEFAULT_YEAR = academicYears[1] || academicYears[0];
 
 export function enquiryDay(daysAgo) {
   const date = new Date();
@@ -7,107 +9,229 @@ export function enquiryDay(daysAgo) {
   return date.toLocaleDateString("sv-SE");
 }
 
-// Keep IDs stable so saved workflow edits still match their sample records.
-const followUps = [
+function isoDaysAgo(daysAgo, hour = 10, minute = 30) {
+  const date = new Date();
+  date.setDate(date.getDate() - daysAgo);
+  date.setHours(hour, minute, 0, 0);
+  return date.toISOString();
+}
+
+const MOCK_ENQUIRIES = [
   {
-    id: 7,
-    student: "Tara Das",
-    parent: "Amit Das",
+    id: "enq-101",
+    student: "Aarav Kulkarni",
+    parent: "Sneha Kulkarni",
+    phone: "9849012341",
+    email: "sneha.k@example.com",
     grade: "Class 2",
-    source: "Referral",
-    note: "Requested a second visit.",
-    task: "Discuss admission fees",
-    counselor: "Ravi Shah",
-    due: enquiryDay(2),
+    year: DEFAULT_YEAR,
+    area: "Madhapur",
+    source: "Admission Form",
+    form: "Admission Enquiry 2027–28",
+    status: "hot",
+    submittedAt: isoDaysAgo(0, 11, 15),
+    notes: "Requested campus tour this Saturday morning.",
   },
   {
-    id: 5,
-    student: "Diya Nair",
-    parent: "Anil Nair",
-    grade: "Class 3",
+    id: "enq-102",
+    student: "Myra Reddy",
+    parent: "Karthik Reddy",
+    phone: "9849012342",
+    email: "karthik.r@example.com",
+    grade: "Nursery",
+    year: DEFAULT_YEAR,
+    area: "Kondapur",
     source: "Website",
-    note: "Interested in after-school activities.",
-    task: "Confirm campus visit",
-    counselor: "Neha Rao",
-    due: enquiryDay(1),
+    form: "Pre-Primary & Kindergarten Enquiry",
+    status: "hot",
+    submittedAt: isoDaysAgo(0, 9, 40),
+    notes: "Enquired about bus route & daycare option.",
   },
   {
-    id: 1,
-    student: "Anaya Rao",
-    parent: "Kavya Rao",
-    grade: "Class 1",
-    source: "Website",
-    note: "Prefers a morning visit.",
-    task: "Arrange a school tour",
-    counselor: "Priya Das",
-    due: enquiryDay(0),
-  },
-  {
-    id: 2,
-    student: "Arjun Shah",
-    parent: "Neha Shah",
-    grade: "Class 4",
-    source: "Referral",
-    note: "Share the fee structure.",
-    task: "Share fee structure",
-    counselor: "Neha Rao",
-    due: enquiryDay(0),
-  },
-  {
-    id: 3,
-    student: "Mira Patel",
-    parent: "Ravi Patel",
-    grade: "Class 2",
-    source: "Walk-in",
-    note: "Asked about transport routes.",
-    task: "Confirm transport route",
-    counselor: "Ravi Shah",
-    due: enquiryDay(-2),
-  },
-  {
-    id: 6,
-    student: "Ishaan Roy",
-    parent: "Riya Roy",
+    id: "enq-103",
+    student: "Vihaan Sharma",
+    parent: "Rohit Sharma",
+    phone: "9849012343",
+    email: "rohit.sharma@example.com",
     grade: "Class 5",
+    year: DEFAULT_YEAR,
+    area: "Gachibowli",
     source: "Walk-in",
-    note: "Call after 4 pm.",
-    task: "Call after 4 pm",
-    counselor: "Priya Das",
-    due: enquiryDay(-4),
-    done: true,
+    form: "Front Desk Walk-in",
+    status: "cold",
+    submittedAt: isoDaysAgo(1, 16, 20),
+    notes: "Collected prospectus and CBSE curriculum sheet.",
+  },
+  {
+    id: "enq-104",
+    student: "Ananya Nair",
+    parent: "Priya Nair",
+    phone: "9849012344",
+    email: "priya.nair@example.com",
+    grade: "LKG",
+    year: DEFAULT_YEAR,
+    area: "Jubilee Hills",
+    source: "Referral",
+    form: "Parent Referral",
+    status: "hot",
+    submittedAt: isoDaysAgo(1, 12, 5),
+    notes: "Referred by Kabir Ali's parent; ready for interaction.",
+  },
+  {
+    id: "enq-105",
+    student: "Reyansh Patel",
+    parent: "Meera Patel",
+    phone: "9849012345",
+    email: "meera.patel@example.com",
+    grade: "Class 1",
+    year: DEFAULT_YEAR,
+    area: "Manikonda",
+    source: "WhatsApp",
+    form: "WhatsApp Enquiry",
+    status: "cold",
+    submittedAt: isoDaysAgo(2, 14, 50),
+    notes: "Asked for fee breakup on WhatsApp.",
+  },
+  {
+    id: "enq-106",
+    student: "Ira Verma",
+    parent: "Amit Verma",
+    phone: "9849012346",
+    email: "amit.verma@example.com",
+    grade: "Class 4",
+    year: DEFAULT_YEAR,
+    area: "Banjara Hills",
+    source: "Admission Form",
+    form: "Admission Enquiry 2027–28",
+    status: "cold",
+    submittedAt: isoDaysAgo(3, 11, 10),
+    notes: "Relocating to Hyderabad next month.",
+  },
+  {
+    id: "enq-107",
+    student: "Kabir Mehta",
+    parent: "Neha Mehta",
+    phone: "9849012347",
+    email: "neha.mehta@example.com",
+    grade: "UKG",
+    year: DEFAULT_YEAR,
+    area: "Kukatpally",
+    source: "Website",
+    form: "Pre-Primary & Kindergarten Enquiry",
+    status: "dead",
+    submittedAt: isoDaysAgo(3, 17, 30),
+    notes: "Joined a school closer to residence.",
+  },
+  {
+    id: "enq-108",
+    student: "Zoya Khan",
+    parent: "Imran Khan",
+    phone: "9849012348",
+    email: "imran.khan@example.com",
+    grade: "Class 6",
+    year: DEFAULT_YEAR,
+    area: "Miyapur",
+    source: "Walk-in",
+    form: "Front Desk Walk-in",
+    status: "hot",
+    submittedAt: isoDaysAgo(4, 10, 0),
+    notes: "Seeking immediate transfer certificate admission.",
+  },
+  {
+    id: "enq-109",
+    student: "Advait Joshi",
+    parent: "Divya Joshi",
+    phone: "9849012349",
+    email: "divya.joshi@example.com",
+    grade: "LKG",
+    year: DEFAULT_YEAR,
+    area: "Madhapur",
+    source: "Instagram",
+    form: "Instagram Campaign",
+    status: "cold",
+    submittedAt: isoDaysAgo(5, 15, 25),
+    notes: "Requested callback after 5 pm.",
+  },
+  {
+    id: "enq-110",
+    student: "Diya Iyer",
+    parent: "Suresh Iyer",
+    phone: "9849012350",
+    email: "suresh.iyer@example.com",
+    grade: "Class 3",
+    year: DEFAULT_YEAR,
+    area: "Kondapur",
+    source: "Referral",
+    form: "Parent Referral",
+    status: "dead",
+    submittedAt: isoDaysAgo(6, 13, 15),
+    notes: "Postponed relocation plans to next year.",
+  },
+  {
+    id: "enq-111",
+    student: "Arnav Bose",
+    parent: "Ritu Bose",
+    phone: "9849012351",
+    email: "ritu.bose@example.com",
+    grade: "Class 8",
+    year: DEFAULT_YEAR,
+    area: "Gachibowli",
+    source: "Admission Form",
+    form: "Admission Enquiry 2027–28",
+    status: "cold",
+    submittedAt: isoDaysAgo(10, 11, 45),
+    notes: "Asked about robotics and coding labs.",
+  },
+  {
+    id: "enq-112",
+    student: "Saanvi Rao",
+    parent: "Kavya Rao",
+    phone: "9849012352",
+    email: "kavya.rao@example.com",
+    grade: "Nursery",
+    year: DEFAULT_YEAR,
+    area: "Manikonda",
+    source: "WhatsApp",
+    form: "WhatsApp Enquiry",
+    status: "hot",
+    submittedAt: isoDaysAgo(12, 10, 10),
+    notes: "Scheduled campus visit with spouse.",
   },
 ];
 
-const joinedStudents = [
-  ["Kabir Ali", "Sara Ali", "Class 6", "A", "2015-04-16", "Madhapur", 0],
-  ["Nitya Sen", "Anil Sen", "Class 2", "B", "2019-01-21", "Kondapur", 9000],
-  ["Ved Rao", "Meena Rao", "Class 4", "A", "2017-05-03", "Manikonda", 15000],
-  ["Ria Roy", "Sonia Roy", "Class 1", "C", "2020-02-12", "Jubilee Hills", 0],
-  [
-    "Dev Patel",
-    "Ravi Patel",
-    "Class 5",
-    "B",
-    "2016-03-11",
-    "Gachibowli",
-    12000,
-  ],
-].map(([student, parent, grade, section, dob, area, balance], index) => ({
-  id: index + 1,
-  admission: "ADM-26-" + (148 - index),
-  student,
-  parent,
-  grade,
-  section,
-  dob,
-  area,
-  balance,
-  phone: index ? "90000 3000" + index : "98765 43213",
-  email: parent.toLowerCase().replace(" ", ".") + "@example.com",
-  fees: balance ? "Part paid" : "Paid",
-  transport: index % 2 ? "Self pickup" : "Route 0" + (index + 1),
-}));
+function readStatusMap() {
+  try {
+    const raw = localStorage.getItem(STATUS_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
 
+export function getMockEnquiries(params = {}) {
+  const statusMap = readStatusMap();
+  return MOCK_ENQUIRIES.map((item) => ({
+    ...item,
+    status: statusMap[item.id] || item.status,
+  })).filter((item) => {
+    if (params.source && params.source !== "all" && item.source !== params.source) {
+      return false;
+    }
+    if (params.status && params.status !== "all" && item.status !== params.status) {
+      return false;
+    }
+    return true;
+  });
+}
+
+export function updateMockEnquiryStatus(id, status) {
+  const statusMap = readStatusMap();
+  statusMap[id] = status;
+  localStorage.setItem(STATUS_STORAGE_KEY, JSON.stringify(statusMap));
+  return { id, status };
+}
+
+// Legacy exports kept for existing form/action references.
 export const stages = [
   "Interested",
   "Application Started",
@@ -125,123 +249,3 @@ export const outcomes = [
   "Campus visited",
   "Not interested",
 ];
-
-function answer(value) {
-  if (Array.isArray(value)) return value.map(answer).join(", ");
-  if (value && typeof value === "object")
-    return value.name + " (" + value.size + " bytes)";
-  return String(value ?? "");
-}
-
-function fromResponse(response) {
-  const values = {};
-  const fields = [];
-  const answers = response.admission.fields.map((field) => {
-    const text = answer(response.answers[field.id]);
-    if (field.admissionKey) values[field.admissionKey] = text;
-    fields.push([field.id, field.label]);
-    return [field.label, text];
-  });
-  return {
-    ...values,
-    id: response.id,
-    formId: response.formId,
-    submittedAt: response.submittedAt,
-    student: values.student || "Unnamed student",
-    received: new Date(response.submittedAt).toLocaleDateString("sv-SE"),
-    form: response.admission.title,
-    source: "Custom form",
-    answers,
-    fields,
-    step: "Enquiries",
-    history: [{ at: response.submittedAt, label: "Enquiry received" }],
-  };
-}
-
-function sample(row, step, index) {
-  const received = enquiryDay(10 + index);
-  const result = {
-    year: academicYears[0],
-    form: "School admission enquiry",
-    source: "Website",
-    counselor: counselors[index % 3],
-    method: "Phone",
-    time: "10:30",
-    outcome: "Not contacted",
-    ...row,
-    step,
-    received,
-    id: step + "-" + row.id,
-    history: [{ label: "Enquiry received", at: received + "T09:00" }],
-  };
-  result.answers = admissionFields.map(([key, label]) => [label, result[key]]);
-  if (row.note) result.answers.push(["Message", row.note]);
-  result.history.unshift({
-    label: step,
-    at: received + "T11:00",
-    note: row.task,
-  });
-  return result;
-}
-
-const samples = [
-  ...followUps.map((row, i) =>
-    sample(
-      { phone: "98765 4321" + (row.id - 1), done: false, ...row },
-      "Follow-ups",
-      i,
-    ),
-  ),
-  ...["Aanya Kapoor", "Rahul Bose", "Sia Gill", "Rohan Verma"].map(
-    (student, i) =>
-      sample(
-        {
-          id: i,
-          student,
-          parent: ["Ritu Kapoor", "Vijay Bose", "Arya Gill", "Dev Verma"][i],
-          phone: "90000 4000" + i,
-          grade: "Class " + (i + 1),
-          stage: stages[i],
-          created: enquiryDay(i + 1),
-        },
-        "Leads",
-        i,
-      ),
-  ),
-  ...joinedStudents.map((row, i) =>
-    sample(
-      {
-        ...row,
-        joined: enquiryDay(i + 1),
-        stage: "Confirmed",
-        total: 30000,
-        discount: 0,
-        paid: 30000 - row.balance,
-        route: row.transport === "Self pickup" ? "" : row.transport,
-        stop: row.area,
-        transport:
-          row.transport === "Self pickup" ? "Self pickup" : "School bus",
-      },
-      "Joined Students",
-      i,
-    ),
-  ),
-];
-
-const key = "8am.admissions.workflow.v1";
-export function readAdmissions() {
-  const edits = JSON.parse(sessionStorage.getItem(key) || "{}");
-  return [...getAdmissionResponses().map(fromResponse), ...samples].map((row) =>
-    edits[row.id] ? { ...row, ...edits[row.id] } : row,
-  );
-}
-
-export function saveAdmission(row, changes, label, note) {
-  const edits = JSON.parse(sessionStorage.getItem(key) || "{}");
-  edits[row.id] = {
-    ...row,
-    ...changes,
-    history: [{ at: new Date().toISOString(), label, note }, ...row.history],
-  };
-  sessionStorage.setItem(key, JSON.stringify(edits));
-}

@@ -3,6 +3,7 @@
 // Forms stay here until the backend adds /forms APIs.
 
 const STORAGE_KEY = "school_custom_forms";
+const ADMISSIONS_SEED_KEY = "school_admissions_mock_seeded_v1";
 
 export const FORM_FIELD_TYPES = [
   {
@@ -161,6 +162,68 @@ export const MOCK_FORMS = [
   },
 ];
 
+export const MOCK_ADMISSION_FORMS = [
+  {
+    id: "mock-form-admission-enquiry",
+    publicId: "mockadm01",
+    title: "Admission Enquiry 2027–28",
+    description: "Share student and parent details for admission counselling.",
+    published: true,
+    isAdmissions: true,
+    createdAt: "2026-12-10T09:00:00.000Z",
+    pages: [
+      {
+        id: "mock-page-adm-1",
+        fields: [
+          {
+            id: "mock-adm-field-source",
+            type: "dropdown",
+            label: "How did you hear about us?",
+            required: false,
+            options: [
+              "Google Search",
+              "Parent Referral",
+              "Instagram / Facebook",
+              "School Website",
+              "Walk-in / Banner",
+            ],
+          },
+          {
+            id: "mock-adm-field-notes",
+            type: "paragraph",
+            label: "Preferred visit date / questions",
+            required: false,
+            placeholder: "Type your answer here...",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: "mock-form-kg-enquiry",
+    publicId: "mockadm02",
+    title: "Pre-Primary & Kindergarten Enquiry",
+    description: "Enquire for Nursery, LKG and UKG seats.",
+    published: true,
+    isAdmissions: true,
+    createdAt: "2026-12-14T10:30:00.000Z",
+    pages: [
+      {
+        id: "mock-page-kg-1",
+        fields: [
+          {
+            id: "mock-kg-field-transport",
+            type: "multiple_choice",
+            label: "School transport required?",
+            required: false,
+            options: ["Yes, school bus", "No, self pickup"],
+          },
+        ],
+      },
+    ],
+  },
+];
+
 function normalizeField(field) {
   return {
     id: field.id,
@@ -240,12 +303,28 @@ function readStoredForms() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw === null) {
-      writeStoredForms(MOCK_FORMS);
-      return MOCK_FORMS.map(normalizeForm);
+      const initial = [...MOCK_ADMISSION_FORMS, ...MOCK_FORMS].map(
+        normalizeForm,
+      );
+      writeStoredForms(initial);
+      localStorage.setItem(ADMISSIONS_SEED_KEY, "1");
+      return initial;
     }
 
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.map(normalizeForm) : [];
+    const list = Array.isArray(parsed) ? parsed : [];
+    if (!localStorage.getItem(ADMISSIONS_SEED_KEY)) {
+      const existingIds = new Set(list.map((item) => String(item.id)));
+      const additions = MOCK_ADMISSION_FORMS.filter(
+        (item) => !existingIds.has(String(item.id)),
+      );
+      const merged = [...additions, ...list].map(normalizeForm);
+      writeStoredForms(merged);
+      localStorage.setItem(ADMISSIONS_SEED_KEY, "1");
+      return merged;
+    }
+
+    return list.map(normalizeForm);
   } catch {
     return [];
   }

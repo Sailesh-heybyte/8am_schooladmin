@@ -2,12 +2,9 @@ import { useEffect, useState } from "react";
 
 import OverviewTab from "./OverviewTab.jsx";
 import EnquiriesTab from "./EnquiriesTab.jsx";
-import FollowUpsTab from "./FollowUpsTab.jsx";
-import LeadsTab from "./LeadsTab.jsx";
-import JoinedStudentsTab from "./JoinedStudentsTab.jsx";
 import AdmissionDrawer from "./AdmissionDrawer.jsx";
 
-import { readAdmissions, saveAdmission } from "../../mocks/admissions.js";
+import { getEnquiries, updateEnquiryStatus } from "../../api/enquiries.js";
 
 import "./Admissions.scss";
 import "./LeadsTab.scss";
@@ -15,43 +12,90 @@ import "./StudentRecords.scss";
 import "./EnquiriesTab.scss";
 
 function Admissions() {
-  const [records, setRecords] = useState(readAdmissions);
+  const [records, setRecords] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [retryCount, setRetryCount] = useState(0);
+  const [notice, setNotice] = useState("");
   const [active, setActive] = useState("Overview");
-
   const [drawer, setDrawer] = useState(null);
-  const [message, setMessage] = useState("");
 
   useEffect(() => {
-    const refresh = () => setRecords(readAdmissions());
-    window.addEventListener("storage", refresh);
-    window.addEventListener("focus", refresh);
-    return () => {
-      window.removeEventListener("storage", refresh);
-      window.removeEventListener("focus", refresh);
+    const controller = new AbortController();
+
+    const fetchEnquiries = async () => {
+      try {
+        const list = await getEnquiries({}, controller.signal);
+        if (!controller.signal.aborted) {
+          setRecords(list);
+          setError("");
+        }
+      } catch (err) {
+        if (!controller.signal.aborted) {
+          setError(err.message || "Unable to load enquiries.");
+        }
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
     };
-  }, []);
+
+    fetchEnquiries();
+    return () => controller.abort();
+  }, [retryCount]);
+
+  const handleRetry = () => {
+    setError("");
+    setLoading(true);
+    setRetryCount((prev) => prev + 1);
+  };
 
   const View = ADMISSION_TABS.find(([label]) => label === active)[2];
 
   const handleTabChange = (event, label) => {
     setActive(label);
-    setMessage("");
+    setNotice("");
     event.currentTarget.scrollIntoView({
       block: "nearest",
       inline: "nearest",
     });
   };
 
-  const handleOpen = (row, mode = "Details") => {
-    setMessage("");
+  const handleOpen = (row, mode = "Form Response") => {
+    setNotice("");
     setDrawer({ row, mode });
   };
 
-  const handleSave = (changes, label, note) => {
-    saveAdmission(drawer.row, changes, label, note);
-    setRecords(readAdmissions());
-    setDrawer(null);
-    setMessage(drawer.row.student + " · " + label);
+  const handleStatusChange = async (row, nextStatus) => {
+    const previousStatus = row.status;
+    if (previousStatus === nextStatus) return;
+
+    setNotice("");
+    setRecords((prev) =>
+      prev.map((item) =>
+        item.id === row.id ? { ...item, status: nextStatus } : item,
+      ),
+    );
+    setDrawer((prev) =>
+      prev && prev.row.id === row.id
+        ? { ...prev, row: { ...prev.row, status: nextStatus } }
+        : prev,
+    );
+
+    try {
+      await updateEnquiryStatus(row.id, nextStatus);
+    } catch (err) {
+      setRecords((prev) =>
+        prev.map((item) =>
+          item.id === row.id ? { ...item, status: previousStatus } : item,
+        ),
+      );
+      setDrawer((prev) =>
+        prev && prev.row.id === row.id
+          ? { ...prev, row: { ...prev.row, status: previousStatus } }
+          : prev,
+      );
+      setNotice(err.message || "Could not update enquiry status.");
+    }
   };
 
   return (
@@ -76,17 +120,21 @@ function Admissions() {
         role="region"
         aria-label={active}
       >
-        {message && (
+        {notice && (
           <div role="status" className="flow-message">
-            {message}
-            <button aria-label="Dismiss" onClick={() => setMessage("")}>
+            {notice}
+            <button aria-label="Dismiss" onClick={() => setNotice("")}>
               <i className="bi bi-x" />
             </button>
           </div>
         )}
         <View
           records={records}
-          rows={records.filter((row) => row.step === active)}
+          loading={loading}
+          error={error}
+          onRetry={handleRetry}
+          onStatusChange={handleStatusChange}
+          onViewEnquiries={() => setActive("Enquiries")}
           open={handleOpen}
         />
       </div>
@@ -94,8 +142,7 @@ function Admissions() {
         <div className="adm-leads adm-records">
           <AdmissionDrawer
             {...drawer}
-            records={records}
-            save={handleSave}
+            onStatusChange={handleStatusChange}
             close={() => setDrawer(null)}
           />
         </div>
@@ -107,9 +154,6 @@ function Admissions() {
 const ADMISSION_TABS = [
   ["Overview", "grid", OverviewTab],
   ["Enquiries", "inbox", EnquiriesTab],
-  ["Follow-ups", "telephone", FollowUpsTab],
-  ["Leads", "person-plus", LeadsTab],
-  ["Joined Students", "mortarboard", JoinedStudentsTab],
 ];
 
 export default Admissions;
