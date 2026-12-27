@@ -79,7 +79,13 @@ export default function App() {
           <Route path="/branch-users" element={<BranchUsers />} />
           <Route path="/buses" element={<Buses />} />
           <Route path="/admissions" element={<Admissions />} />
-          <Route path="/finance" element={<Finance />} />
+          <Route path="/finance" element={<Finance />}>
+            <Route index element={<Navigate to="overview" replace />} />
+            <Route path="overview" element={null} />
+            <Route path="collect-fees" element={null} />
+            <Route path="transactions" element={null} />
+            <Route path="fee-structure" element={null} />
+          </Route>
           <Route path="/drivers" element={<Drivers />} />
           <Route path="/parents" element={<Parents />} />
           <Route path="/students" element={<Students />} />

@@ -1,0 +1,679 @@
+@use "../../styles/colors" as *;
+
+.fin-structure {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  background: $white;
+  color: $text;
+  scrollbar-width: thin;
+  scrollbar-color: $scrollbar transparent;
+
+  .fin-fs-canvas {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: var(--finance-pad) 0 0;
+    min-height: 0;
+  }
+
+  // Framespik StatStrip-inspired year summary card
+  .fin-fs-strip {
+    padding: 18px 20px;
+    border: 1px solid $border;
+    border-radius: 16px;
+    background: $white;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .fin-fs-strip-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+
+    h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+      color: $text;
+    }
+
+    p {
+      margin: 3px 0 0;
+      font-size: 12.5px;
+      color: $text-light;
+    }
+  }
+
+  .fin-fs-strip-items {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    padding-top: 14px;
+    border-top: 1px solid $border-light;
+  }
+
+  .fin-fs-strip-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+
+    strong {
+      display: block;
+      font-size: 15.5px;
+      font-weight: 600;
+      color: $text;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    small {
+      display: block;
+      font-size: 12px;
+      color: $text-light;
+    }
+  }
+
+  .fin-fs-badge {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    flex: none;
+    border-radius: 10px;
+    font-size: 15px;
+
+    &.is-good {
+      background: $green-light;
+      color: $green-dark;
+    }
+
+    &.is-warn {
+      background: $orange-light;
+      color: $orange-dark;
+    }
+
+    &.is-accent {
+      background: $primary-light;
+      color: $primary;
+    }
+
+    &.is-info {
+      background: $background;
+      color: $text-secondary;
+      border: 1px solid $border;
+    }
+  }
+
+  .fin-fs-year-lock-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 13px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: $primary;
+    color: $white;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: $shadow-primary;
+
+    &:hover:enabled {
+      background: $primary-dark;
+    }
+
+    &:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+  }
+
+  .fin-fs-year-locked-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 12px;
+    border: 1px solid $border;
+    border-radius: 9px;
+    background: $background;
+    color: $text-secondary;
+    font-size: 12.5px;
+    font-weight: 600;
+
+    i {
+      font-size: 11px;
+      color: $green-dark;
+    }
+  }
+
+  .fin-fs-alert {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+
+    &.is-success {
+      background: $green-light;
+      color: $green-dark;
+    }
+
+    &.is-error {
+      background: $red-light;
+      color: $red-dark;
+    }
+
+    > button {
+      border: none;
+      background: transparent;
+      color: inherit;
+      cursor: pointer;
+    }
+  }
+
+  .fin-fs-table {
+    height: auto;
+    flex: 1 1 auto;
+    min-height: 0;
+    padding-top: 0;
+    --adm-pad: clamp(14px, 1.75dvh, 20px);
+    --adm-gap: clamp(12px, 1.5dvh, 16px);
+    --adm-control: 34px;
+    --adm-title: clamp(17px, 2dvh, 20px);
+    --adm-copy: 13px;
+  }
+
+  .fin-fs-tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .fin-fs-comp-count {
+    color: $text-secondary;
+  }
+}
+
+.fin-fs-state-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: $gray-100;
+  color: $text-secondary;
+  font-size: 11.5px;
+  font-weight: 600;
+
+  &.is-locked {
+    background: $green-light;
+    color: $green-dark;
+
+    i {
+      font-size: 10px;
+    }
+  }
+}
+
+// Slide-over Drawer
+.fin-fs-drawer {
+  position: fixed;
+  margin: 0 0 0 auto;
+  width: min(100%, 520px);
+  height: 100dvh;
+  max-height: 100dvh;
+  padding: 0;
+  border: none;
+  border-left: 1px solid $border;
+  background: $white;
+  color: $text;
+
+  &[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  &::backdrop {
+    background: rgba($brand-navy-dark, 0.34);
+  }
+}
+
+.fin-fs-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 24px;
+  border-bottom: 1px solid $border;
+
+  h2 {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 600;
+    color: $text;
+  }
+}
+
+.fin-fs-drawer-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+
+  > span:first-child {
+    font-size: 12px;
+    color: $text-light;
+  }
+}
+
+.fin-fs-drawer-close {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid $border;
+  border-radius: 8px;
+  background: $white;
+  color: $text-secondary;
+  cursor: pointer;
+
+  &:hover {
+    background: $surface-hover;
+    color: $text;
+  }
+}
+
+.fin-fs-drawer-hero {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 16px 24px;
+  border-bottom: 1px solid $border;
+  background: $background;
+
+  span {
+    font-size: 13px;
+    font-weight: 500;
+    color: $text-light;
+  }
+
+  strong {
+    font-size: 26px;
+    font-weight: 500;
+    letter-spacing: -0.03em;
+    color: $primary;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.fin-fs-drawer-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px 24px 24px;
+  scrollbar-width: thin;
+}
+
+.fin-fs-desk-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 0 0 16px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: $background;
+  border: 1px solid $border;
+  color: $text-secondary;
+  font-size: 12.5px;
+  line-height: 1.45;
+
+  i {
+    margin-top: 2px;
+    color: $text-light;
+    flex: none;
+  }
+}
+
+.fin-fs-items-head {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 4px 8px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: $text-light;
+}
+
+.fin-fs-items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fin-fs-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 124px 30px;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: $background;
+  transition: background-color 0.12s ease;
+
+  &:focus-within {
+    background: $surface-hover;
+    box-shadow: inset 0 0 0 1px $primary-chart-light;
+  }
+}
+
+.fin-fs-item-name {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+
+  input {
+    width: 100%;
+    min-width: 0;
+    padding: 2px 4px;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    font-family: inherit;
+    color: $text;
+
+    &.is-title {
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    &.is-note {
+      font-size: 12px;
+      color: $text-light;
+    }
+
+    &::placeholder {
+      color: $text-muted;
+      font-weight: 400;
+    }
+  }
+}
+
+.fin-fs-item-price {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 7px;
+  background: $white;
+  border: 1px solid $border;
+
+  span {
+    font-size: 12.5px;
+    color: $text-light;
+  }
+
+  input {
+    width: 100%;
+    min-width: 0;
+    border: none;
+    background: transparent;
+    color: $text;
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+}
+
+.fin-fs-item-remove {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: $text-muted;
+  cursor: pointer;
+
+  &:hover:enabled {
+    background: $red-light;
+    color: $red-dark;
+  }
+
+  &:disabled {
+    opacity: 0.3;
+    cursor: default;
+  }
+}
+
+.fin-fs-add-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+  padding: 4px 2px;
+  border: none;
+  border-bottom: 1px dashed $border-strong;
+  background: transparent;
+  color: $text-secondary;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+
+  &:hover {
+    border-bottom-color: $primary;
+    color: $primary;
+  }
+}
+
+.fin-fs-drawer-error {
+  margin: 12px 0 0;
+  font-size: 12.5px;
+  color: $red-dark;
+}
+
+.fin-fs-readonly-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 4px;
+
+    & + li {
+      border-top: 1px solid $border-light;
+    }
+
+    strong {
+      display: block;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: $text;
+    }
+
+    small {
+      display: block;
+      margin-top: 2px;
+      font-size: 12px;
+      color: $text-light;
+    }
+
+    b {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: $text;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+  }
+}
+
+.fin-fs-drawer-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 24px;
+  border-top: 1px solid $border;
+  background: $white;
+}
+
+.fin-fs-apply-all {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: $text-secondary;
+  cursor: pointer;
+
+  input {
+    width: 15px;
+    height: 15px;
+    accent-color: $primary;
+  }
+}
+
+.fin-fs-foot-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.fin-fs-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 16px;
+  border: 1px solid $border-strong;
+  border-radius: 9px;
+  background: $white;
+  color: $text;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+
+  &:hover:enabled {
+    background: $surface-hover;
+  }
+
+  &.is-primary {
+    border-color: transparent;
+    background: $primary;
+    color: $white;
+    font-weight: 600;
+    box-shadow: $shadow-primary;
+
+    &:hover:enabled {
+      background: $primary-dark;
+    }
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+}
+
+.fin-fs-confirm-dialog {
+  width: min(420px, 92vw);
+  margin: auto;
+  padding: 0;
+  border: 1px solid $border;
+  border-radius: 16px;
+  background: $white;
+  color: $text;
+  box-shadow: $shadow-hover;
+
+  &[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  &::backdrop {
+    background: rgba($brand-navy-dark, 0.36);
+  }
+}
+
+.fin-fs-confirm-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 22px 22px 18px;
+
+  h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: $text;
+  }
+
+  p {
+    margin: 6px 0 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: $text-light;
+  }
+}
+
+.fin-fs-confirm-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border-radius: 10px;
+  background: $primary-light;
+  color: $primary;
+  font-size: 16px;
+}
+
+.fin-fs-confirm-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 22px;
+  border-top: 1px solid $border-light;
+  background: $surface-hover;
+}
+
+.fin-fs-loading {
+  padding: 32px 16px;
+  text-align: center;
+  color: $text-light;
+}
+
+@container finance (max-width: 900px) {
+  .fin-structure .fin-fs-strip-items {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container finance (max-width: 540px) {
+  .fin-structure .fin-fs-strip-items {
+    grid-template-columns: 1fr;
+  }
+}

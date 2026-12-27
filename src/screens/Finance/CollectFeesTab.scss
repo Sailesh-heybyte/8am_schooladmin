@@ -1,0 +1,750 @@
+@use "../../styles/colors" as *;
+
+.fin-collect {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  background: $white;
+  color: $text;
+  scrollbar-width: thin;
+  scrollbar-color: $scrollbar transparent;
+
+  .fin-collect-canvas {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: clamp(14px, 2dvh, 24px) clamp(8px, 1.5cqi, 24px) 40px;
+  }
+
+  .fin-collect-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+    padding-bottom: 18px;
+
+    h2 {
+      margin: 0;
+      font-size: clamp(22px, 2.4cqi, 28px);
+      font-weight: 500;
+      letter-spacing: -0.03em;
+      color: $text;
+    }
+
+    p {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: $text-light;
+    }
+  }
+
+  .fin-collect-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .fin-lookup-modes {
+    display: flex;
+    gap: 2px;
+
+    button {
+      height: 32px;
+      padding: 0 12px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      background: transparent;
+      color: $text-light;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+
+      &:hover {
+        color: $text;
+      }
+
+      &.is-active {
+        background: $background;
+        border-color: $border;
+        color: $text;
+      }
+    }
+  }
+
+  .fin-lookup-strip {
+    padding: 14px 0;
+    border-top: 1px solid $border;
+    border-bottom: 1px solid $border;
+  }
+
+  .fin-lookup-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 42px;
+    padding: 0 6px 0 14px;
+    border: 1px solid $border;
+    border-radius: 11px;
+    background: $white;
+    color: $text-light;
+
+    &:focus-within {
+      border-color: $primary;
+      box-shadow: 0 0 0 3px $primary-light;
+    }
+
+    input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      background: transparent;
+      color: $text;
+      font-family: inherit;
+      font-size: 13.5px;
+
+      &::placeholder {
+        color: $text-muted;
+      }
+
+      &::-webkit-search-cancel-button {
+        display: none;
+      }
+    }
+  }
+
+  .fin-lookup-go {
+    height: 30px;
+    padding: 0 14px;
+    border: none;
+    border-radius: 8px;
+    background: $primary-light;
+    color: $primary-dark;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover:enabled {
+      background: $primary;
+      color: $white;
+    }
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+  }
+
+  .fin-class-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.6fr);
+    width: 100%;
+    box-sizing: border-box;
+    height: 42px;
+    border: 1px solid $border;
+    border-radius: 11px;
+    background: $white;
+    overflow: hidden;
+  }
+
+  .fin-class-cell {
+    min-width: 0;
+    height: 100%;
+
+    & + .fin-class-cell {
+      border-left: 1px solid $border;
+    }
+
+    .select-dropdown,
+    .select-dropdown-trigger {
+      width: 100%;
+      height: 100%;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    .select-dropdown-trigger.is-open {
+      background: $surface-hover;
+      box-shadow: none;
+    }
+  }
+
+  .fin-lookup-clear {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border: none;
+    border-radius: 50%;
+    background: $gray-100;
+    color: $text-secondary;
+    cursor: pointer;
+
+    &:hover {
+      background: $gray-200;
+      color: $text;
+    }
+  }
+
+  .fin-receipt-notice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 16px;
+    padding: 11px 14px;
+    border-radius: 10px;
+    background: $green-light;
+    color: $green-dark;
+    font-size: 13px;
+
+    > div {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button {
+      height: 28px;
+      padding: 0 11px;
+      border: 1px solid $green-dark;
+      border-radius: 7px;
+      background: $white;
+      color: $green-dark;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+
+      &:hover {
+        background: $green-dark;
+        color: $white;
+      }
+    }
+  }
+
+  .fin-collect-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: clamp(54px, 12dvh, 110px) 16px;
+    text-align: center;
+    color: $text-light;
+
+    i {
+      font-size: 30px;
+      color: $text-muted;
+      margin-bottom: 4px;
+    }
+
+    h3 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 500;
+      color: $text;
+    }
+
+    p {
+      max-width: 440px;
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    code {
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: $background;
+      border: 1px solid $border;
+      color: $text;
+      font-size: 12px;
+    }
+  }
+
+  .fin-collect-loading {
+    padding: 36px 0;
+    color: $text-light;
+    font-size: 13px;
+  }
+
+  // Minimal 2-column hairline workspace
+  .fin-workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 330px;
+    gap: 40px;
+    margin-top: 24px;
+    align-items: start;
+  }
+
+  .fin-sheet {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .fin-student-bar {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+
+    h3 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      color: $text;
+    }
+
+    p {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: $text-light;
+    }
+  }
+
+  .fin-progress {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .fin-progress-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12.5px;
+    color: $text-light;
+
+    b {
+      color: $text;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  .fin-progress-track {
+    height: 4px;
+    border-radius: 999px;
+    background: $border-light;
+    overflow: hidden;
+  }
+
+  .fin-progress-fill {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: $primary;
+
+    &.is-done {
+      background: $green;
+    }
+  }
+
+  .fin-lines-section {
+    padding-top: 20px;
+    border-top: 1px solid $border;
+
+    h4 {
+      margin: 0 0 12px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: $text;
+    }
+  }
+
+  .fin-lines,
+  .fin-tx-mini {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .fin-lines li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 9px 0;
+    font-size: 13.5px;
+
+    & + li {
+      border-top: 1px solid $border-light;
+    }
+
+    span {
+      display: block;
+      color: $text;
+      font-weight: 500;
+    }
+
+    small {
+      display: block;
+      font-size: 12px;
+      color: $text-light;
+    }
+
+    b {
+      font-weight: 500;
+      color: $text;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+  }
+
+  .fin-lines-totals {
+    margin-top: 10px;
+    padding-top: 12px;
+    border-top: 1px solid $border;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    > div {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: $text-light;
+
+      b {
+        font-weight: 500;
+        color: $text;
+        font-variant-numeric: tabular-nums;
+
+        &.is-paid {
+          color: $green-dark;
+        }
+      }
+
+      &.is-grand {
+        padding-top: 8px;
+        border-top: 1px solid $border-light;
+        color: $text;
+        font-size: 14px;
+        font-weight: 600;
+
+        strong {
+          font-size: 16px;
+          font-variant-numeric: tabular-nums;
+        }
+      }
+    }
+  }
+
+  .fin-tx-mini li + li {
+    border-top: 1px solid $border-light;
+  }
+
+  .fin-tx-mini button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    padding: 10px 6px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+      background: $surface-hover;
+    }
+
+    strong {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      color: $text;
+    }
+
+    small {
+      display: block;
+      margin-top: 2px;
+      font-size: 12px;
+      color: $text-light;
+    }
+
+    span {
+      font-size: 13px;
+      font-weight: 600;
+      color: $green-dark;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+  }
+
+  .fin-muted-copy {
+    margin: 0;
+    font-size: 13px;
+    color: $text-light;
+  }
+
+  // Right payment rail
+  .fin-pay-rail {
+    position: sticky;
+    top: 16px;
+    padding: 20px;
+    border: 1px solid $border;
+    border-radius: 14px;
+    background: $white;
+  }
+
+  .fin-pay-hero {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-bottom: 16px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid $border;
+
+    span {
+      font-size: 12px;
+      font-weight: 500;
+      color: $text-light;
+    }
+
+    strong {
+      font-size: 30px;
+      font-weight: 400;
+      letter-spacing: -0.04em;
+      line-height: 1.1;
+      color: $text;
+      font-variant-numeric: tabular-nums;
+    }
+
+    small {
+      font-size: 12px;
+      color: $text-light;
+    }
+  }
+
+  .fin-pay-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .fin-pay-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    label {
+      font-size: 12px;
+      font-weight: 500;
+      color: $text-secondary;
+    }
+
+    input {
+      height: 36px;
+      padding: 0 11px;
+      border: 1px solid $border;
+      border-radius: 9px;
+      background: $white;
+      color: $text;
+      font-family: inherit;
+      font-size: 13px;
+
+      &:focus {
+        border-color: $primary;
+        box-shadow: 0 0 0 3px $primary-light;
+      }
+    }
+
+    .select-dropdown,
+    .select-dropdown-trigger {
+      width: 100%;
+    }
+  }
+
+  .fin-pay-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .fin-pay-links {
+    display: flex;
+    gap: 10px;
+
+    button {
+      padding: 0;
+      border: none;
+      border-bottom: 1px dashed $border-strong;
+      background: transparent;
+      color: $text-secondary;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+
+      &:hover {
+        border-bottom-color: $primary;
+        color: $primary;
+      }
+    }
+  }
+
+  .fin-pay-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .fin-pay-after {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12.5px;
+    color: $text-light;
+
+    b {
+      color: $text;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  .fin-pay-error {
+    margin: 0;
+    font-size: 12.5px;
+    color: $red-dark;
+  }
+
+  .fin-pay-submit {
+    height: 38px;
+    border: none;
+    border-radius: 10px;
+    background: $primary;
+    color: $white;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: $shadow-primary;
+
+    &:hover:enabled {
+      background: $primary-dark;
+    }
+
+    &:disabled {
+      opacity: 0.55;
+      cursor: default;
+      box-shadow: none;
+    }
+  }
+
+  .fin-pay-settled {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    color: $green-dark;
+    font-size: 13px;
+
+    p {
+      margin: 0;
+      color: $text-secondary;
+    }
+  }
+}
+
+// Portal search suggestions menu
+.fin-suggest-menu {
+  position: fixed;
+  z-index: 10000;
+  max-height: 300px;
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid $border;
+  border-radius: 12px;
+  background: $white;
+  box-shadow: $shadow-hover;
+  box-sizing: border-box;
+  scrollbar-width: thin;
+}
+
+.fin-suggest-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: $surface-hover;
+  }
+
+  strong {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: $text;
+  }
+
+  small {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    color: $text-light;
+  }
+}
+
+.fin-suggest-due {
+  font-size: 12px;
+  font-weight: 600;
+  color: $text;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+
+  &.is-paid {
+    color: $green-dark;
+  }
+}
+
+.fin-suggest-empty {
+  margin: 0;
+  padding: 12px;
+  text-align: center;
+  font-size: 12.5px;
+  color: $text-light;
+}
+
+@container finance (max-width: 900px) {
+  .fin-collect .fin-workspace {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .fin-collect .fin-pay-rail {
+    position: static;
+  }
+}
+
+@container finance (max-width: 660px) {
+  .fin-collect .fin-class-bar {
+    grid-template-columns: 1fr;
+    height: auto;
+  }
+
+  .fin-collect .fin-class-cell + .fin-class-cell {
+    border-left: none;
+    border-top: 1px solid $border;
+  }
+
+  .fin-collect .fin-class-cell .select-dropdown-trigger {
+    height: 40px;
+  }
+}

@@ -1,0 +1,197 @@
+@use "../../../styles/colors" as *;
+
+.fin-receipt-dialog {
+  width: min(480px, 94vw);
+  max-height: 88dvh;
+  padding: 0;
+  border: 1px solid $border;
+  border-radius: 16px;
+  background: $white;
+  color: $text;
+  box-shadow: $shadow-hover;
+
+  &[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  &::backdrop {
+    background: rgba($brand-navy-dark, 0.35);
+  }
+}
+
+.fin-receipt-head,
+.fin-receipt-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+}
+
+.fin-receipt-head {
+  border-bottom: 1px solid $border;
+
+  small {
+    display: block;
+    font-size: 11.5px;
+    color: $text-light;
+    margin-bottom: 2px;
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    color: $text;
+  }
+}
+
+.fin-receipt-close {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid $border;
+  border-radius: 8px;
+  background: $white;
+  color: $text-secondary;
+  cursor: pointer;
+
+  &:hover {
+    background: $surface-hover;
+    color: $text;
+  }
+}
+
+.fin-receipt-body {
+  padding: 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.fin-receipt-amount {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 16px;
+  border-radius: 12px;
+  background: $green-light;
+  text-align: center;
+
+  span {
+    font-size: 12px;
+    font-weight: 500;
+    color: $green-dark;
+  }
+
+  strong {
+    font-size: 28px;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    color: $green-dark;
+    font-variant-numeric: tabular-nums;
+  }
+
+  small {
+    font-size: 12px;
+    color: $text-secondary;
+  }
+}
+
+.fin-receipt-facts {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 13px;
+  }
+
+  dt {
+    color: $text-light;
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 500;
+    color: $text;
+    text-align: right;
+  }
+}
+
+.fin-receipt-components {
+  padding-top: 14px;
+  border-top: 1px solid $border;
+
+  h3 {
+    margin: 0 0 10px;
+    font-size: 13px;
+    font-weight: 600;
+    color: $text;
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12.5px;
+    color: $text-secondary;
+
+    b {
+      font-weight: 500;
+      color: $text;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+}
+
+.fin-receipt-foot {
+  border-top: 1px solid $border;
+  justify-content: flex-end;
+}
+
+.fin-receipt-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid $border-strong;
+  border-radius: 9px;
+  background: $white;
+  color: $text;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+
+  &:hover {
+    background: $surface-hover;
+  }
+
+  &.is-primary {
+    border-color: transparent;
+    background: $primary;
+    color: $white;
+
+    &:hover {
+      background: $primary-dark;
+    }
+  }
+}

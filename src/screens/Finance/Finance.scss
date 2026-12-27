@@ -1,4 +1,3 @@
-@use "../../styles/pageTabs" as *;
 @use "../../styles/colors" as *;
 
 .finance {
@@ -8,9 +7,8 @@
   container: finance / inline-size;
   display: flex;
   flex-direction: column;
-  height: calc(100% - 1.5rem);
+  height: 100%;
   min-width: 0;
-  padding-top: var(--finance-pad);
   color: $text;
   font-size: clamp(13px, 1.55dvh, 14px);
 
@@ -25,18 +23,12 @@
     white-space: nowrap;
   }
 
-  .finance-pages {
-    @include page-tabs;
-    flex: none;
-  }
-
   .finance-page {
     display: flex;
     flex-direction: column;
     flex: 1 1 auto;
     min-height: 0;
     min-width: 0;
-    border-top: 1px solid $border;
   }
 
   .finance-header {
@@ -131,6 +123,41 @@
       font-size: 16px;
       font-weight: 600;
     }
+  }
+
+  .finance-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: $text-secondary;
+
+    &::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: $text-muted;
+    }
+
+    &[data-status="Paid"]::before {
+      background: $green-dark;
+    }
+
+    &[data-status="Partial"]::before {
+      background: $primary;
+    }
+
+    &[data-status="Pending"]::before {
+      background: $orange;
+    }
+  }
+
+  .finance-message {
+    padding: 24px;
+    text-align: center;
+    color: $text-secondary;
   }
 }
 

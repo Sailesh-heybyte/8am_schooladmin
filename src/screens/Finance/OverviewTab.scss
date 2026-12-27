@@ -1,731 +1,638 @@
 @use "../../styles/colors" as *;
 
-.finance {
-  .finance-controls,
-  .finance-period {
+.fin-overview {
+  --fin-blue: #{$primary};
+  --fin-blue-soft: rgba(21, 94, 239, 0.08);
+  --fin-navy: #{$brand-navy};
+  --fin-green: #{$green};
+  --fin-orange: #{$orange};
+  --fin-muted: #{$text-muted};
+
+  container-type: inline-size;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  background: $white;
+  color: $text;
+  scrollbar-width: thin;
+  scrollbar-color: $scrollbar transparent;
+
+  .fin-ov-canvas {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: clamp(14px, 2dvh, 24px) clamp(8px, 1.5cqi, 24px) 36px;
+  }
+
+  .fin-ov-state {
     display: flex;
     align-items: center;
-    gap: 10px;
-    max-width: 100%;
+    gap: 12px;
+    padding-block: 48px;
+    color: $text-light;
+    font-size: 14px;
+  }
+
+  .fin-ov-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
     flex-wrap: wrap;
-  }
-  .finance-period {
-    border: 1px solid $border;
-    border-radius: 10px;
-    padding: 3px;
-    gap: 4px;
-    font-size: 13px;
+    gap: 16px;
+    padding-bottom: 22px;
 
-    select,
-    button {
+    h2 {
+      margin: 0;
+      font-size: clamp(22px, 2.4cqi, 28px);
+      font-weight: 500;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
       color: $text;
-      border: 0;
-      background: transparent;
-      height: clamp(30px, 3.6dvh, 32px);
-      border-radius: 7px;
-      padding: 0 6px;
-      cursor: pointer;
-      font: inherit;
-      font-weight: 500;
-      &:focus-visible {
-        outline: 2px solid $primary;
-      }
-      &:hover:not(:disabled) {
-        background: $background;
-      }
-      &:disabled {
-        color: $border-strong;
-        cursor: default;
-      }
     }
-    button {
-      font-size: 12px;
+
+    p {
+      margin: 5px 0 0;
+      font-size: 13px;
       color: $text-light;
     }
   }
-}
 
-.finance-overview {
-  --inset: clamp(14px, 1.4cqi, 22px);
-  --mode-0: #{$primary};
-  --mode-1: #{$brand-navy};
-  --mode-2: #{$brand-blue};
-  --mode-3: #{$text-muted};
-  line-height: 1.4;
-  padding-right: 2px;
-  scrollbar-width: none;
-
-  &::-webkit-scrollbar {
-    display: none;
+  .fin-ov-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
   }
 
-  button {
-    font: inherit;
-    color: inherit;
-    border: 0;
-    padding: 0;
-    background: none;
-    &:focus-visible {
-      outline: 2px solid $primary;
-      outline-offset: -2px;
-    }
-  }
+  .fin-ov-periods {
+    display: flex;
+    gap: 2px;
 
-  strong,
-  b,
-  h3 {
-    font-weight: 600;
-    color: $text;
-  }
-  .finance-metrics,
-  .finance-grid {
-    display: grid;
-    gap: var(--finance-gap);
-  }
-  .finance-metrics {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    margin-bottom: var(--finance-gap);
     button {
-      background: $background;
+      height: 32px;
+      padding: 0 12px;
       border: 1px solid transparent;
-      border-radius: $radius;
-      text-align: left;
-      padding: clamp(12px, 1.15cqi, 18px) var(--inset);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      color: $text-secondary;
+      border-radius: 8px;
+      background: transparent;
+      color: $text-light;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+
       &:hover {
-        background: $surface-hover;
-        border-color: $primary-chart-light;
+        color: $text;
+      }
+
+      &.is-active {
+        background: $background;
+        border-color: $border;
+        color: $text;
       }
     }
-    span {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      width: 100%;
+  }
+
+  .fin-ov-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 36px;
+    padding: 0 14px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: $primary;
+    color: $text-white;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    box-shadow: $shadow-primary;
+
+    &:hover {
+      background: $primary-dark;
+    }
+  }
+
+  .fin-ov-metrics {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border-top: 1px solid $border;
+    border-bottom: 1px solid $border;
+  }
+
+  .fin-ov-metric {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    padding: 20px 22px;
+
+    & + .fin-ov-metric {
+      border-left: 1px solid $border;
+    }
+
+    &:first-child {
+      padding-left: 0;
+    }
+  }
+
+  .fin-ov-metric-label {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: $text-light;
+  }
+
+  .fin-ov-metric-value {
+    font-size: clamp(24px, 2.4cqi, 32px);
+    font-weight: 400;
+    letter-spacing: -0.04em;
+    line-height: 1.1;
+    color: $text;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .fin-ov-metric-foot {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: $text-light;
+  }
+
+  .fin-ov-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex: none;
+    background: $text-muted;
+
+    &.is-paid {
+      background: $green;
+    }
+
+    &.is-partial {
+      background: $primary;
+    }
+
+    &.is-pending {
+      background: $orange;
+    }
+  }
+
+  .fin-ov-section {
+    min-width: 0;
+    padding-top: 24px;
+    overflow: visible;
+  }
+
+  .fin-ov-canvas > .fin-ov-section {
+    margin-top: 28px;
+    border-top: 1px solid $border;
+  }
+
+  .fin-ov-section-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+
+    h3 {
+      margin: 0;
+      font-size: 15px;
       font-weight: 500;
+      color: $text;
     }
-    i {
-      color: $primary;
-      font-size: 16px;
-    }
-    strong {
-      font-size: clamp(22px, 2.1cqi, 30px);
-      letter-spacing: -0.04em;
-      margin-top: clamp(8px, 1.5dvh, 18px);
-    }
-    small {
+
+    p {
+      margin: 3px 0 0;
+      font-size: 12.5px;
       color: $text-light;
-      font-size: 12px;
     }
   }
-  .finance-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+
+  .fin-ov-link {
+    padding: 2px 0;
+    border: none;
+    border-bottom: 1px dashed $border-strong;
+    background: transparent;
+    color: $text-secondary;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+
+    &:hover {
+      border-bottom-color: $text;
+      color: $text;
+    }
   }
-  .finance-card {
-    border: 1px solid $border;
-    border-radius: $radius;
-    padding: var(--inset);
+
+  .fin-ov-legend {
+    display: flex;
+    gap: 16px;
+    font-size: 12px;
+    color: $text-light;
+
+    span {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    i {
+      width: 14px;
+      height: 3px;
+      border-radius: 2px;
+      background: var(--c);
+    }
+
+    b {
+      color: $text;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  .fin-ov-chart {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 12px;
+    align-items: stretch;
+  }
+
+  .fin-ov-yaxis {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 4px 0 24px;
+    text-align: right;
+    font-size: 11px;
+    color: $text-muted;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .fin-ov-plot {
+    position: relative;
     display: flex;
     flex-direction: column;
     min-width: 0;
-    gap: 10px;
-    &.wide {
-      grid-column: span 2;
-    }
-  }
-  .finance-heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 26px;
-    h3 {
-      font-size: max(15px, 0.85rem);
-      letter-spacing: -0.25px;
-    }
-    button {
-      width: 27px;
-      height: 27px;
-      border-radius: 7px;
-      border: 1px solid $border;
-      &:hover {
-        background: $primary-light;
-        color: $primary;
-      }
-    }
-  }
-  .finance-attention {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    button {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      min-height: clamp(33px, 4.7dvh, 48px);
-      flex: 1;
-      text-align: left;
-      & + button {
-        border-top: 1px solid $border-light;
-      }
-      strong {
-        margin-left: auto;
-      }
-      i {
-        color: $primary;
-        font-size: 12px;
-      }
-      &:hover {
-        color: $primary;
-      }
-    }
-  }
-  .finance-trend {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    min-height: clamp(166px, 24dvh, 250px);
-  }
-  .finance-legend {
-    display: flex;
-    position: absolute;
-    top: -33px;
-    right: 42px;
-    gap: 14px;
-    font-size: 12px;
-    color: $text-secondary;
-    span {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-  }
-  .finance-legend i,
-  .finance-mode-list i {
-    display: block;
-    width: 8px;
-    height: 8px;
-    border-radius: 2px;
-  }
-  i.paid {
-    background: $primary;
-  }
-  i.expected {
-    background: $brand-navy;
-  }
-  .finance-plot {
-    position: relative;
-    flex: 1;
-    margin: 0 16px 25px 50px;
-    .finance-axis {
-      position: absolute;
-      right: calc(100% + 9px);
-      font-size: 11px;
-      color: $text-light;
-      transform: translateY(-50%);
-    }
+
     svg {
-      position: absolute;
-      inset: 0;
+      display: block;
       width: 100%;
-      height: 100%;
+      height: 170px;
       overflow: visible;
     }
+
     line,
     path {
       vector-effect: non-scaling-stroke;
       fill: none;
     }
+
     line {
-      stroke: $border;
+      stroke: $border-light;
     }
-    .area {
-      fill: $primary;
-      opacity: 0.08;
+
+    .fin-ov-area {
+      fill: var(--fin-blue-soft);
+      stroke: none;
     }
-    path.paid,
-    path.expected {
-      stroke-width: 2.2;
+
+    .fin-ov-line {
+      stroke: var(--fin-blue);
+      stroke-width: 2;
       stroke-linecap: round;
     }
-    path.paid {
-      stroke: $primary;
-    }
-    path.expected {
-      stroke: $brand-navy;
-    }
-    button {
-      position: absolute;
-      height: 100%;
-      transform: translateX(-50%);
-      cursor: crosshair;
-      &:first-of-type {
-        transform: none;
-        --anchor: 0%;
-      }
-      &:last-of-type {
-        transform: translateX(-100%);
-        --anchor: 100%;
-      }
-      &:has(.finance-tooltip) {
-        z-index: 1;
-      }
-    }
-    .tick,
-    i {
-      position: absolute;
-      left: var(--anchor, 50%);
-      transform: translateX(-50%);
-      font-size: 12px;
-      white-space: nowrap;
-      color: $text-light;
-    }
-    .tick {
-      top: calc(100% + 8px);
-    }
-    i {
-      width: 10px;
-      height: 10px;
-      border: 2px solid white;
-      border-radius: 50%;
-      margin-top: -5px;
+
+    .fin-ov-cursor {
+      stroke: $border-strong;
+      stroke-dasharray: 3 3;
     }
   }
-  .finance-tooltip {
-    pointer-events: none;
+
+  .fin-ov-hits {
+    position: absolute;
+    inset: 0 0 22px 0;
+    display: flex;
+
+    > div {
+      height: 100%;
+      cursor: crosshair;
+    }
+  }
+
+  .fin-ov-tooltip {
     position: absolute;
     top: 4px;
-    left: var(--anchor, 50%);
-    width: 164px;
-    display: grid;
-    gap: 6px;
-    text-align: left;
-    font-size: 12px;
-    padding: 10px 12px;
-    background: $white;
+    transform: translateX(-50%);
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px;
     border: 1px solid $border;
+    border-radius: 8px;
+    background: $white;
     box-shadow: $shadow-hover;
-    border-radius: 10px;
+    font-size: 12px;
+    white-space: nowrap;
+
+    b {
+      color: $primary;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  .fin-ov-xaxis {
+    display: flex;
+    justify-content: space-between;
+    padding-top: 8px;
+    font-size: 11px;
+    color: $text-muted;
+
+    span.is-hidden {
+      display: none;
+    }
+  }
+
+  .fin-ov-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 40px;
+    margin-top: 28px;
+    border-top: 1px solid $border;
+  }
+
+  .fin-ov-donut-wrap {
+    display: grid;
+    grid-template-columns: 132px minmax(0, 1fr);
+    align-items: center;
+    gap: 18px;
+  }
+
+  .fin-ov-donut {
+    position: relative;
+    width: 132px;
+    height: 132px;
+
+    svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  }
+
+  .fin-ov-donut-center {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    text-align: center;
+
+    strong {
+      font-size: 18px;
+      font-weight: 500;
+      color: $text;
+      font-variant-numeric: tabular-nums;
+    }
+
     span {
-      display: flex;
-      justify-content: space-between;
+      font-size: 11px;
       color: $text-light;
     }
   }
-  .finance-class-pages {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-top: auto;
-    color: $text-light;
-    font-size: 12px;
-    span {
-      margin-right: auto;
-    }
-    button {
-      width: 28px;
-      height: 28px;
-      border: 1px solid $border;
-      border-radius: 7px;
-      &:disabled {
-        opacity: 0.45;
-        cursor: default;
-      }
-      &:hover:not(:disabled) {
-        background: $primary-light;
-        color: $primary;
-      }
-    }
-  }
-  .finance-bars {
-    --bar-height: clamp(26px, 3.5dvh, 36px);
 
-    button {
-      display: grid;
+  .fin-ov-legend-list,
+  .fin-ov-bars,
+  .fin-ov-rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .fin-ov-legend-list {
+    li {
+      display: flex;
       align-items: center;
-      grid-template-columns: 5.6em 1fr 4.3em;
-      gap: 5px;
-      height: var(--bar-height);
-      width: 100%;
-      text-align: left;
+      gap: 9px;
+      padding: 7px 0;
+      font-size: 12.5px;
       color: $text-secondary;
-      &:hover {
-        color: $primary;
-      }
-      strong {
-        text-align: right;
-        font-size: 12px;
+
+      & + li {
+        border-top: 1px solid $border-light;
       }
     }
-    span,
+
     i {
-      display: block;
-      height: 6px;
-      border-radius: 5px;
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      background: var(--c);
+      flex: none;
     }
+
     span {
-      background: $border-light;
+      flex: 1;
     }
-    i {
-      background: $brand-blue;
-    }
-    button:first-child i,
-    button:hover i {
-      background: $primary;
+
+    b {
+      font-weight: 500;
+      color: $text;
+      font-variant-numeric: tabular-nums;
     }
   }
-  .finance-modes {
+
+  .fin-ov-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .fin-ov-bar-meta {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: clamp(12px, 1.6cqi, 28px);
-    flex: 1;
-  }
-  .finance-ring {
+    margin-bottom: 5px;
+    font-size: 13px;
+    color: $text-secondary;
+
     span {
-      max-width: 70%;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    b {
+      font-weight: 500;
+      color: $text;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  .fin-ov-bar-track {
+    height: 4px;
+    border-radius: 999px;
+    background: $border-light;
+    overflow: hidden;
+  }
+
+  .fin-ov-bar-fill {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: $primary;
+
+    &.is-paid {
+      background: $green;
+    }
+
+    &.is-partial {
+      background: $primary;
+    }
+
+    &.is-pending {
+      background: $orange;
+    }
+  }
+
+  .fin-ov-pairs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid $border-light;
+
+    span {
+      display: block;
+      font-size: 11.5px;
+      color: $text-light;
+    }
+
+    strong {
+      display: block;
+      margin-top: 3px;
+      font-size: 18px;
+      font-weight: 500;
+      color: $text;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  .fin-ov-rows {
+    li + li {
+      border-top: 1px solid $border-light;
+    }
+  }
+
+  .fin-ov-row-btn {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    min-height: 56px;
+    padding: 10px 8px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+      background: $surface-hover;
+    }
+  }
+
+  .fin-ov-row-main {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+    min-width: 0;
+
+    strong {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: $text;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    position: relative;
-    flex: none;
-    width: min(44%, 16dvh, 160px);
-    aspect-ratio: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    color: $text-light;
-    font-size: 12px;
-    strong {
-      font-size: clamp(14px, 1.35cqi, 19px);
-      letter-spacing: -0.025em;
-    }
-    svg {
-      position: absolute;
-      inset: 0;
-      transform: rotate(-90deg);
-      width: 100%;
-    }
-    circle {
-      fill: none;
-      stroke: $border;
-      stroke-width: 12;
-    }
-    circle:not(:first-child) {
-      cursor: pointer;
-    }
-  }
-  .finance-plot button:only-of-type {
-    transform: translateX(-50%);
-    --anchor: 50%;
-  }
-  .finance-bars button div,
-  .finance-mode-list button span,
-  .finance-plot .tick {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .finance-plot .tick {
-    max-width: 56px;
-  }
-  .finance-mode-list {
-    min-width: 0;
-    max-height: 180px;
-    overflow: auto;
-    flex: 1;
-    display: grid;
-    gap: 10px;
-    button {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      color: $text-secondary;
-      &:hover {
-        color: $primary;
-      }
-      strong {
-        margin-left: auto;
-        font-size: 12px;
-      }
-    }
-  }
-  .finance-schedule {
-    display: grid;
-    align-content: space-evenly;
-    gap: 9px;
-    flex: 1;
-    color: $text-light;
-    b {
-      font-size: 16px;
-    }
-  }
-  .finance-days {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(28px, 1fr);
-    overflow-x: auto;
-    padding: 2px;
-    gap: 5px;
-    font-size: 12px;
-    strong {
-      display: grid;
-      place-items: center;
-      margin-top: 5px;
-      border-radius: 6px;
-      background: color-mix(in srgb, $primary var(--intensity), white);
-      height: clamp(30px, 4dvh, 40px);
-      color: $brand-navy-dark;
-      &.dark {
-        color: $white;
-      }
-    }
-    button:hover strong {
-      outline: 1px solid $primary;
-      outline-offset: 1px;
-    }
-  }
-  .finance-links {
-    display: flex;
-    gap: 15px;
-    flex-wrap: wrap;
-    a {
-      text-decoration: none;
-      color: $primary;
-      font-weight: 500;
-    }
-    a:hover {
-      text-decoration: underline;
-    }
-  }
-  .finance-note {
-    color: $text-light;
-    font-size: 12px;
-    margin: 14px 0;
-  }
-}
 
-.finance .finance-table {
-  overflow: auto;
-  table {
-    border-spacing: 0;
-    width: 100%;
-    font-size: 13px;
-  }
-  th,
-  td {
-    background: transparent;
-    padding: 7px 8px;
-    border-bottom: 1px solid $border-light;
-    font-size: inherit;
-    text-align: left;
-    line-height: 1.4;
-    white-space: nowrap;
-    color: $text-secondary;
-    &:last-child {
-      text-align: right;
-      color: $text;
-    }
-    &:first-child {
-      padding-left: 0;
-      color: $text;
-    }
-  }
-  th {
-    color: $text-light;
-    font-weight: 500;
-    font-size: 12px;
-  }
-  tr:last-child td {
-    border: none;
-  }
-  td button:hover {
-    color: $primary;
-  }
-  small {
-    display: block;
-    color: $text-light;
-  }
-  p {
-    padding: 25px;
-    text-align: center;
-    color: $text-light;
-  }
-}
-
-.finance-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  &::before {
-    content: "";
-    background: $text-muted;
-    border-radius: 50%;
-    width: 6px;
-    height: 6px;
-  }
-  &[data-status="Paid"]::before {
-    background: $green-dark;
-  }
-  &[data-status="Partial"]::before {
-    background: $primary;
-  }
-  &[data-status="Failed"]::before {
-    background: $red;
-  }
-}
-
-.finance-dialog {
-  width: min(880px, 95vw);
-  max-height: 88dvh;
-  padding: 0;
-  border: 1px solid $border;
-  border-radius: $radius;
-  color: $text;
-  &[open] {
-    display: flex;
-    flex-direction: column;
-  }
-  &::backdrop {
-    background: rgba($brand-navy-dark, 0.32);
-  }
-  header,
-  footer,
-  .finance-totals {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 12px;
-    padding: 16px 22px;
-  }
-  header {
-    justify-content: space-between;
-  }
-  h2 {
-    font-size: 20px;
-  }
-  p,
-  span {
-    color: $text-light;
-  }
-  .finance-totals {
-    border-block: 1px solid $border;
-    background: $background;
-    gap: 20px;
-  }
-  strong {
-    display: block;
-    color: $text;
-    margin-top: 4px;
-    font-size: 16px;
-  }
-  input,
-  button {
-    border-radius: 8px;
-    border: 1px solid $border-strong;
-    color: $text;
-    height: 34px;
-    padding: 0 10px;
-    background: $white;
-    &:focus-visible {
-      outline: 2px solid $primary;
-    }
-  }
-  input {
-    margin-left: auto;
-  }
-  button:disabled {
-    opacity: 0.4;
-  }
-  button:hover:not(:disabled) {
-    color: $primary;
-    background: $primary-light;
-  }
-  .finance-table {
-    padding: 0 22px;
-    th {
-      position: sticky;
-      top: 0;
-      background: white;
-    }
-    td {
-      padding-block: 10px;
-    }
-  }
-  footer {
-    border-top: 1px solid $border;
     span {
-      margin-right: auto;
+      font-size: 12px;
+      color: $text-light;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
   }
-}
 
-@container finance (max-width: 960px) {
-  .finance-overview {
-    .finance-grid {
+  .fin-ov-row-amount {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: $green-dark;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .fin-ov-row-date {
+    font-size: 12px;
+    color: $text-light;
+    white-space: nowrap;
+  }
+
+  .fin-ov-row-chevron {
+    font-size: 13px;
+    color: $text-muted;
+    flex: none;
+  }
+
+  .fin-ov-empty {
+    margin: 8px 0 0;
+    font-size: 13px;
+    color: $text-light;
+  }
+
+  @container (max-width: 960px) {
+    .fin-ov-metrics {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .finance-card.wide {
-      grid-column: span 2;
+
+    .fin-ov-metric:nth-child(3) {
+      padding-left: 0;
+      border-left: none;
     }
-    .finance-metrics {
-      gap: 7px;
-      button {
-        padding: 11px;
-      }
-      small {
-        font-size: 11px;
-      }
+
+    .fin-ov-metric:nth-child(n + 3) {
+      border-top: 1px solid $border;
     }
-  }
-}
-@container finance (max-width: 740px) {
-  .finance-overview {
-    .finance-metrics {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+
+    .fin-ov-grid-3 {
+      grid-template-columns: 1fr;
+      gap: 12px 0;
     }
-    .finance-legend {
-      position: static;
-      margin-bottom: 8px;
+
+    .fin-ov-grid-3 > .fin-ov-section + .fin-ov-section {
+      border-top: 1px solid $border;
     }
   }
-}
-@container finance (max-width: 610px) {
-  .finance-overview {
-    .finance-grid {
+
+  @container (max-width: 600px) {
+    .fin-ov-metrics {
       grid-template-columns: 1fr;
     }
-    .finance-card.wide {
-      grid-column: auto;
-    }
-    .finance-metrics {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    .finance-plot .tick {
-      font-size: 10px;
-    }
-    .finance-plot button:nth-of-type(even):not(:last-of-type) .tick {
-      visibility: hidden;
-    }
-  }
-}
 
-.finance-message {
-  padding: 24px;
-  text-align: center;
-  color: $text-secondary;
-  button {
-    color: $primary;
-    background: transparent;
-    border: 0;
-    cursor: pointer;
-    font: inherit;
+    .fin-ov-metric + .fin-ov-metric {
+      padding-left: 0;
+      border-left: none;
+      border-top: 1px solid $border;
+    }
+
+    .fin-ov-donut-wrap {
+      grid-template-columns: 1fr;
+    }
   }
 }

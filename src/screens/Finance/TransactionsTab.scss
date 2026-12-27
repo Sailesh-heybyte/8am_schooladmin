@@ -1,0 +1,53 @@
+@use "../../styles/colors" as *;
+
+.finance .fin-transactions {
+  height: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding-top: var(--finance-pad);
+  --adm-pad: clamp(14px, 1.75dvh, 20px);
+  --adm-gap: clamp(12px, 1.5dvh, 16px);
+  --adm-control: 34px;
+  --adm-title: clamp(18px, 2dvh, 22px);
+  --adm-copy: 13px;
+
+  .fin-tx-tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .fin-tx-student {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+
+    small {
+      color: $text-light;
+      font-size: 12px;
+    }
+  }
+
+  .fin-tx-mode {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: $background;
+    border: 1px solid $border;
+    color: $text-secondary;
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  .fin-tx-amount {
+    color: $green-dark;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.fin-tx-loading {
+  padding: 32px 16px;
+  text-align: center;
+  color: $text-light;
+}

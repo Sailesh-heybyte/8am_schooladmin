@@ -42,10 +42,28 @@ const menuItems = [
     label: "Admissions",
   },
   {
-    id: "finance",
-    path: "/finance",
-    icon: <i className="bi bi-wallet2"></i>,
-    label: "Finance",
+    id: "finance-overview",
+    path: "/finance/overview",
+    icon: <i className="bi bi-house"></i>,
+    label: "Overview",
+  },
+  {
+    id: "finance-collect",
+    path: "/finance/collect-fees",
+    icon: <i className="bi bi-cash-coin"></i>,
+    label: "Collect Fees",
+  },
+  {
+    id: "finance-transactions",
+    path: "/finance/transactions",
+    icon: <i className="bi bi-receipt"></i>,
+    label: "Transactions",
+  },
+  {
+    id: "finance-structure",
+    path: "/finance/fee-structure",
+    icon: <i className="bi bi-layers"></i>,
+    label: "Fee Structure",
   },
   {
     id: "create-forms",
@@ -110,6 +128,17 @@ const menuItems = [
 ];
 
 const sidebarGroups = [
+  {
+    id: "finance",
+    label: "Finance",
+    icon: <i className="bi bi-wallet2"></i>,
+    itemIds: new Set([
+      "finance-overview",
+      "finance-collect",
+      "finance-transactions",
+      "finance-structure",
+    ]),
+  },
   {
     id: "transport",
     label: "Transport",

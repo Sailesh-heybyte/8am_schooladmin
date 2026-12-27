@@ -1,89 +1,112 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
 
-import FinanceTabs from "./FinanceTabs.jsx";
-import StudentFeesTab from "./StudentFeesTab.jsx";
 import OverviewTab from "./OverviewTab.jsx";
+import CollectFeesTab from "./CollectFeesTab.jsx";
+import TransactionsTab from "./TransactionsTab.jsx";
+import FeeStructureTab from "./FeeStructureTab.jsx";
+import ReceiptModal from "./components/ReceiptModal.jsx";
 
 import financeSections from "./financeSections.js";
+import { getFinanceOptions } from "../../api/financeCollections.js";
 
 import "./Finance.scss";
 
 function Finance() {
-  // State management
-  const [activeTab, setActiveTab] = useState(financeSections[0].id);
-  const [activeView, setActiveView] = useState(null);
+  const location = useLocation();
+  const navigate = useNavigate();
 
-  // Data processing
-  const section = financeSections.find((item) => item.id === activeTab);
-  const view =
-    section.views.find((item) => item.id === activeView) || section.views[0];
+  const [options, setOptions] = useState(null);
+  const [yearId, setYearId] = useState("");
+  const [refreshTick, setRefreshTick] = useState(0);
+  const [receipt, setReceipt] = useState(null);
 
-  // Event handlers
-  const handleTabChange = (tab) => {
-    if (tab === activeTab) return;
+  useEffect(() => {
+    let active = true;
+    getFinanceOptions().then((data) => {
+      if (!active) return;
+      setOptions(data);
+      setYearId((prev) => prev || data.year);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
-    setActiveTab(tab);
-    setActiveView(null);
-  };
+  const currentYear = yearId || options?.year || "2026";
+  const academicYears = options?.academic_years || [];
+  const classes = options?.classes || [];
+  const paymentModes = options?.payment_modes || [];
 
-  // UI rendering
-  const views = (
-    <FinanceTabs
-      secondary
-      label={`${section.label} views`}
-      items={section.views}
-      active={view.id}
-      onChange={setActiveView}
-    />
-  );
+  const segment = location.pathname.replace(/^\/finance\/?/, "").split("/")[0];
+  const activeTab = financeSections.some((item) => item.id === segment)
+    ? segment
+    : "overview";
+
+  const handleDataChanged = () => setRefreshTick((prev) => prev + 1);
 
   return (
     <div className="finance">
-      <FinanceTabs
-        label="Finance"
-        items={financeSections}
-        active={section.id}
-        onChange={handleTabChange}
-      />
-
+      <Outlet />
       <div
         className="finance-page"
         id="finance-page"
         role="region"
-        aria-label={section.label}
+        aria-label={
+          financeSections.find((item) => item.id === activeTab)?.label ||
+          "Finance"
+        }
       >
-        {section.id === "overview" ? (
-          <OverviewTab view={view.id}>{views}</OverviewTab>
-        ) : section.id === "student-fees" ? (
-          <StudentFeesTab views={section.views} />
-        ) : (
-          <>
-            <header className="finance-header">
-              <div>
-                <h2>{section.label}</h2>
-                <p>{section.description}</p>
-              </div>
-              {views}
-            </header>
-            <section
-              className="finance-content"
-              id="finance-content"
-              aria-label={`${section.label} — ${view.label}`}
-            >
-              <div className="finance-empty">
-                <span className="finance-icon">
-                  <i
-                    className={`bi bi-${view.icon || section.icon}`}
-                    aria-hidden="true"
-                  />
-                </span>
-                <h3>{view.title || view.label}</h3>
-                <p>This view is coming soon.</p>
-              </div>
-            </section>
-          </>
+        {activeTab === "overview" && (
+          <OverviewTab
+            year={currentYear}
+            academicYears={academicYears}
+            onYearChange={setYearId}
+            refreshTick={refreshTick}
+            onCollectFees={() => navigate("/finance/collect-fees")}
+            onViewTransactions={() => navigate("/finance/transactions")}
+            onOpenReceipt={setReceipt}
+          />
+        )}
+
+        {activeTab === "collect-fees" && (
+          <CollectFeesTab
+            year={currentYear}
+            academicYears={academicYears}
+            classes={classes}
+            paymentModes={paymentModes}
+            onYearChange={setYearId}
+            onPaymentRecorded={handleDataChanged}
+            onOpenReceipt={setReceipt}
+          />
+        )}
+
+        {activeTab === "transactions" && (
+          <TransactionsTab
+            year={currentYear}
+            academicYears={academicYears}
+            classes={classes}
+            paymentModes={paymentModes}
+            onYearChange={setYearId}
+            refreshTick={refreshTick}
+            onOpenReceipt={setReceipt}
+          />
+        )}
+
+        {activeTab === "fee-structure" && (
+          <FeeStructureTab
+            year={currentYear}
+            academicYears={academicYears}
+            classes={classes}
+            onYearChange={setYearId}
+            onSaved={handleDataChanged}
+          />
         )}
       </div>
+
+      {receipt && (
+        <ReceiptModal receipt={receipt} onClose={() => setReceipt(null)} />
+      )}
     </div>
   );
 }
