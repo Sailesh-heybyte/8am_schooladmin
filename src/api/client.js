@@ -16,6 +16,8 @@ function buildRequest(options) {
   const token = localStorage.getItem("school_access_token");
 
   return {
+    ...(options.signal ? { signal: options.signal } : {}),
+    ...(options.cache ? { cache: options.cache } : {}),
     method: options.method || "GET",
     headers: {
       "Content-Type": "application/json",

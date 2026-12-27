@@ -1,5 +1,5 @@
-@use "../../styles/colors" as *;
 @use "../../styles/pageTabs" as *;
+@use "../../styles/colors" as *;
 
 .finance {
   --finance-pad: clamp(14px, 1.75dvh, 20px);
@@ -30,13 +30,22 @@
     flex: none;
   }
 
+  .finance-page {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    min-width: 0;
+    border-top: 1px solid $border;
+  }
+
   .finance-header {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: var(--finance-gap);
-    border-top: 1px solid $border;
+
     padding-block: var(--finance-pad);
 
     h2 {
@@ -107,47 +116,6 @@
     font-size: 18px;
   }
 
-  .finance-shortcuts {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--finance-gap);
-
-    a {
-      display: grid;
-      grid-template-columns: auto 1fr auto;
-      align-items: start;
-      gap: 14px;
-      padding: clamp(16px, 1.8cqi, 24px);
-      border: 1px solid $border;
-      border-radius: $radius;
-      color: $text-light;
-      line-height: 1.5;
-      text-decoration: none;
-      transition: border-color 0.15s, background 0.15s;
-
-      &:hover,
-      &:focus-visible {
-        background: $surface-hover;
-        border-color: $primary-chart-light;
-        outline-offset: -2px;
-
-        strong,
-        > i {
-          color: $primary;
-        }
-      }
-    }
-
-    strong {
-      display: block;
-      font-size: max(15px, 0.85rem);
-      font-weight: 600;
-      letter-spacing: -0.2px;
-      color: $text;
-      margin-bottom: 4px;
-    }
-  }
-
   .finance-empty {
     display: flex;
     flex-direction: column;
@@ -169,19 +137,11 @@
 @container finance (max-width: 955px) {
   .finance .finance-pages button {
     min-width: auto;
-    padding-inline: clamp(6px, 1cqi, 9px);
-  }
-
-  .finance .finance-shortcuts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-inline: 10px;
   }
 }
 
 @container finance (max-width: 620px) {
-  .finance .finance-shortcuts {
-    grid-template-columns: 1fr;
-  }
-
   .finance .finance-views {
     flex-wrap: wrap;
     border-radius: $radius;

@@ -2,7 +2,7 @@ const financeSections = [
   {
     id: "overview",
     label: "Overview",
-    icon: "grid",
+    icon: "house",
     description: "Student fees, payments and outstanding balances",
     views: [
       { id: "summary", label: "Summary" },
@@ -12,7 +12,7 @@ const financeSections = [
   {
     id: "student-fees",
     label: "Student Fees",
-    icon: "person-vcard",
+    icon: "layers",
     description: "Fee accounts, installments and student balances",
     views: [
       { id: "all", label: "All", title: "All student accounts" },
@@ -25,7 +25,7 @@ const financeSections = [
   {
     id: "collections",
     label: "Collections",
-    icon: "receipt",
+    icon: "credit-card",
     description: "Payments, receipts and refunds",
     views: [
       {
@@ -51,7 +51,7 @@ const financeSections = [
   {
     id: "dues",
     label: "Dues",
-    icon: "clock-history",
+    icon: "calendar4",
     description: "Due dates, late fines and reminders",
     views: [
       { id: "upcoming", label: "Upcoming", title: "Upcoming installments" },
@@ -62,7 +62,7 @@ const financeSections = [
   {
     id: "fee-plans",
     label: "Fee Plans",
-    icon: "journal-text",
+    icon: "file-earmark-text",
     description: "Class fees, installment schedules and fine rules",
     views: [
       {
@@ -82,7 +82,7 @@ const financeSections = [
   {
     id: "approvals",
     label: "Approvals",
-    icon: "clipboard-check",
+    icon: "check-circle",
     description: "Concessions, waivers and payment adjustments",
     views: [
       { id: "pending", label: "Pending", title: "Requests awaiting approval" },
@@ -93,7 +93,7 @@ const financeSections = [
   {
     id: "reports",
     label: "Reports",
-    icon: "file-earmark-bar-graph",
+    icon: "bar-chart",
     description: "Collection reports, reconciliation and audit history",
     views: [
       { id: "collection", label: "Collection", title: "Collection reports" },

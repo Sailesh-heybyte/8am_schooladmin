@@ -9,6 +9,8 @@ function AdmissionsTable({
   title,
   unit = "record",
   onBack,
+  toolbar,
+  onExport,
   emptyText = "No records found",
   onRowOpen,
   searchKeys = [],
@@ -140,6 +142,7 @@ function AdmissionsTable({
         <div className="adm-count">
           <h2 title={title}>{title}</h2>
         </div>
+        {toolbar}
         <label className="adm-search">
           <i className="bi bi-search" />
           <input
@@ -167,7 +170,12 @@ function AdmissionsTable({
             ))}
           </div>
         </details>
-        <button disabled aria-label="Export" title="Export">
+        <button
+          disabled={!onExport || !filtered.length}
+          aria-label="Export"
+          title="Export"
+          onClick={() => onExport?.(filtered, visible)}
+        >
           <i className="bi bi-download" />
         </button>
       </div>
