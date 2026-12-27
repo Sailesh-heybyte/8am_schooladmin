@@ -53,8 +53,11 @@
   --mode-3: #{$text-muted};
   line-height: 1.4;
   padding-right: 2px;
-  scrollbar-width: thin;
-  scrollbar-color: $scrollbar transparent;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 
   button {
     font: inherit;

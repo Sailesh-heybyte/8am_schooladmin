@@ -266,6 +266,11 @@ button.form-public-link.is-copyable {
   &.is-columns {
     max-height: 16rem;
     overflow: auto;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
   }
 
   &.is-calendar {
@@ -404,6 +409,11 @@ button.form-public-link.is-copyable {
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 .responses-table-card table {

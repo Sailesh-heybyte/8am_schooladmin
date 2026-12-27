@@ -161,8 +161,11 @@
   flex-direction: column;
   gap: 2px;
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: $scrollbar transparent;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 .select-dropdown-option {

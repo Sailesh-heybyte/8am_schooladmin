@@ -13,8 +13,11 @@
   overflow-y: auto;
   background: $white;
   color: $text;
-  scrollbar-width: thin;
-  scrollbar-color: $scrollbar transparent;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 
   .ov-canvas {
     max-width: 1240px;
