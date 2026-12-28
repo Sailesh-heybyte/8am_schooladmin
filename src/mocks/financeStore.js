@@ -1,6 +1,6 @@
 const STORE_KEY = "8am.finance.simple.store.v1";
 
-export const PAYMENT_MODES = [
+const PAYMENT_MODES = [
   "UPI",
   "Cash",
   "Card",

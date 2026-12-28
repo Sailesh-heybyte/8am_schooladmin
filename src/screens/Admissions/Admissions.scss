@@ -132,7 +132,140 @@
   }
 
   .flow-message {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: $primary-light;
+    color: $primary-dark;
+    padding: 6px 14px;
+    border-radius: $radius-medium;
+    margin-bottom: var(--adm-gap);
     overflow-wrap: anywhere;
+
+    button {
+      background: transparent;
+      border: 0;
+    }
+  }
+
+  .adm-leads {
+    .adm-table td button {
+      padding: 0 6px;
+    }
+
+    .lead-drawer {
+      position: fixed;
+      margin: 0 0 0 auto;
+      max-width: 100%;
+      height: 100dvh;
+      max-height: 100dvh;
+      border: 0;
+      color: $text;
+      background: $surface;
+
+      &::backdrop {
+        background: rgba($brand-navy-dark, 0.34);
+      }
+
+      h2 {
+        margin: 0;
+        font-size: 21px;
+      }
+
+      .lead-line {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+    }
+  }
+
+  .adm-records {
+    td small {
+      display: block;
+      color: $text-light;
+      margin-top: 4px;
+      font-size: 12px;
+    }
+
+    .student-drawer {
+      section {
+        border-top: 1px solid $border;
+        margin-top: 20px;
+      }
+
+      h3 {
+        font-size: 15px;
+        margin: 16px 0 0;
+      }
+
+      dl {
+        margin: 0;
+      }
+
+      dl div {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 10px;
+        font-size: 13px;
+      }
+
+      dt {
+        color: $text-light;
+      }
+
+      dd {
+        margin: 0;
+        font-weight: 500;
+        text-align: right;
+        overflow-wrap: anywhere;
+      }
+    }
+
+    .flow-drawer {
+      width: min(100%, clamp(440px, 39vw, 640px));
+      --drawer-pad: clamp(16px, 2vw, 28px);
+      padding: var(--drawer-pad);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scroll-padding-block: 70px 130px;
+      overflow-wrap: anywhere;
+
+      > .lead-line {
+        position: sticky;
+        z-index: 1;
+        top: calc(-1 * var(--drawer-pad));
+        margin-top: calc(-1 * var(--adm-gap));
+        background: $surface;
+        padding-block: var(--adm-gap);
+      }
+
+      small {
+        color: $text-light;
+      }
+
+      dd {
+        white-space: pre-wrap;
+      }
+
+      dt {
+        min-width: 30%;
+      }
+
+      .flow-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 20px;
+
+        button {
+          border: none;
+          padding-inline: 9px;
+        }
+      }
+    }
   }
 }
 

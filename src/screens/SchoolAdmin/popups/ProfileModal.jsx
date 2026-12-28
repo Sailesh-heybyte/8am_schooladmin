@@ -7,12 +7,12 @@ function formatPermissionName(codename) {
 }
 
 export default function ProfileModal({ isOpen, me, onClose }) {
-  if (!isOpen) return null;
+  // Data processing
+  const isPlatformLevel = !me?.school_id && !me?.branch_id;
+  const permissions = me?.permissions || [];
 
-  const isPlatformLevel = !me.school_id && !me.branch_id;
-  const permissions = me.permissions;
-
-  return (
+  // UI rendering
+  return !isOpen ? null : (
     <div className="profile-modal-overlay" onMouseDown={onClose}>
       <div className="profile-modal" onMouseDown={(e) => e.stopPropagation()}>
         <div className="profile-modal-header">

@@ -3,12 +3,15 @@ import { useRef } from "react";
 import { clamp } from "./formHelpers.js";
 
 function FormImage({ field, resizable = false, onResize }) {
+  // State management
   const wrapRef = useRef(null);
 
+  // Data processing
   const width = Number(field.imageWidth) || 100;
   const height = Number(field.imageHeight) || 0;
   const align = field.imageAlign || "center";
 
+  // Event handlers
   const startResize = (event, axis) => {
     if (!resizable || !onResize || !wrapRef.current) return;
     event.preventDefault();
@@ -46,16 +49,13 @@ function FormImage({ field, resizable = false, onResize }) {
     window.addEventListener("pointerup", handleUp);
   };
 
-  if (!field.imageSrc) {
-    return (
-      <div className="form-image-empty">
-        <i className="bi bi-image" aria-hidden="true"></i>
-        <span>Add an image or map</span>
-      </div>
-    );
-  }
-
-  return (
+  // UI rendering
+  return !field.imageSrc ? (
+    <div className="form-image-empty">
+      <i className="bi bi-image" aria-hidden="true"></i>
+      <span>Add an image or map</span>
+    </div>
+  ) : (
     <div className={`form-image-block is-${align}`}>
       <div
         ref={wrapRef}

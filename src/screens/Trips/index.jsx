@@ -18,15 +18,20 @@ const formatTime = (dateStr) => {
 };
 
 export default function Trips() {
+  // State management
   const [trips, setTrips] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [reloadTick, setReloadTick] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
   const [direction, setDirection] = useState("");
   const [status, setStatus] = useState("");
   const [selectedDate, setSelectedDate] = useState("");
   const [selectedTripId, setSelectedTripId] = useState(null);
 
+  const showLoading = useDebouncedLoading(loading, 250);
+
+  // Effects
   useEffect(() => {
     let isMounted = true;
 
@@ -34,6 +39,7 @@ export default function Trips() {
       .then((data) => {
         if (!isMounted) return;
         setTrips(data);
+        setError(null);
       })
       .catch((err) => {
         if (!isMounted) return;
@@ -46,21 +52,9 @@ export default function Trips() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [reloadTick]);
 
-  const reloadTrips = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await getTrips();
-      setTrips(data);
-    } catch (err) {
-      setError(err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
+  // Data processing
   const filteredTrips = useMemo(() => {
     const query = searchQuery.toLowerCase().trim();
 
@@ -101,6 +95,13 @@ export default function Trips() {
     searchQuery || direction || status || selectedDate
   );
 
+  // Event handlers
+  const reloadTrips = () => {
+    setLoading(true);
+    setError(null);
+    setReloadTick((prev) => prev + 1);
+  };
+
   const handleClearFilters = () => {
     setSearchQuery("");
     setDirection("");
@@ -108,22 +109,16 @@ export default function Trips() {
     setSelectedDate("");
   };
 
-  const showLoading = useDebouncedLoading(loading, 250);
-
-  if (isPermissionDenied(error)) {
-    return (
-      <>
-        <PageTitle
-          title="Trips"
-          description="View driver trips and transport runs."
-        />
-        <AccessRestricted resource="trips" onRetry={reloadTrips} />
-      </>
-    );
-  }
-
-
-  return (
+  // UI rendering
+  return isPermissionDenied(error) ? (
+    <>
+      <PageTitle
+        title="Trips"
+        description="View driver trips and transport runs."
+      />
+      <AccessRestricted resource="trips" onRetry={reloadTrips} />
+    </>
+  ) : (
     <>
       <PageTitle
         title="Trips"

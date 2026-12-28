@@ -12,20 +12,21 @@ function FormShareModal({
   heading = "Form published",
   qrView = false,
 }) {
+  // State management
   const [qrSrc, setQrSrc] = useState("");
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
 
-  const publicUrl = getPublicFormUrl(form);
-
+  // Effects
   useEffect(() => {
-    if (!publicUrl) {
+    const shareUrl = getPublicFormUrl(form);
+    if (!shareUrl) {
       setQrSrc("");
       return;
     }
 
     let isMounted = true;
-    QRCode.toDataURL(publicUrl, { width: 240, margin: 1 })
+    QRCode.toDataURL(shareUrl, { width: 240, margin: 1 })
       .then((src) => {
         if (isMounted) setQrSrc(src);
       })
@@ -36,7 +37,7 @@ function FormShareModal({
     return () => {
       isMounted = false;
     };
-  }, [publicUrl]);
+  }, [form]);
 
   useEffect(() => {
     if (!copied) return undefined;
@@ -44,6 +45,10 @@ function FormShareModal({
     return () => window.clearTimeout(timeoutId);
   }, [copied]);
 
+  // Data processing
+  const publicUrl = getPublicFormUrl(form);
+
+  // Event handlers
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(publicUrl);
@@ -62,6 +67,7 @@ function FormShareModal({
     }
   };
 
+  // UI rendering
   return (
     <div className="add-user-overlay" onMouseDown={onClose}>
       <div

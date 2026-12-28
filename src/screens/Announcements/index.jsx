@@ -15,12 +15,17 @@ const formatDate = (dateStr) => {
 };
 
 export default function Announcements() {
+  // State management
   const { me } = useOutletContext();
   const [announcements, setAnnouncements] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [reloadTick, setReloadTick] = useState(0);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
+  const showLoading = useDebouncedLoading(loading, 250);
+
+  // Effects
   useEffect(() => {
     let isMounted = true;
 
@@ -28,6 +33,7 @@ export default function Announcements() {
       .then((data) => {
         if (!isMounted) return;
         setAnnouncements(data);
+        setError(null);
       })
       .catch((err) => {
         if (!isMounted) return;
@@ -40,23 +46,9 @@ export default function Announcements() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [reloadTick]);
 
-  const reloadAnnouncements = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await getAnnouncements();
-      setAnnouncements(data);
-    } catch (err) {
-      setError(err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const showLoading = useDebouncedLoading(loading, 250);
-
+  // Data processing
   const sortedAnnouncements = useMemo(
     () =>
       [...announcements].sort((a, b) =>
@@ -65,22 +57,26 @@ export default function Announcements() {
     [announcements],
   );
 
-  if (isPermissionDenied(error)) {
-    return (
-      <>
-        <PageTitle
-          title="Announcements"
-          description="Send messages to parents on selected routes."
-        />
-        <AccessRestricted
-          resource="announcements"
-          onRetry={reloadAnnouncements}
-        />
-      </>
-    );
-  }
+  // Event handlers
+  const reloadAnnouncements = () => {
+    setLoading(true);
+    setError(null);
+    setReloadTick((prev) => prev + 1);
+  };
 
-  return (
+  // UI rendering
+  return isPermissionDenied(error) ? (
+    <>
+      <PageTitle
+        title="Announcements"
+        description="Send messages to parents on selected routes."
+      />
+      <AccessRestricted
+        resource="announcements"
+        onRetry={reloadAnnouncements}
+      />
+    </>
+  ) : (
     <>
       <PageTitle
         title="Announcements"

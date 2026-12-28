@@ -11,11 +11,13 @@ import { useDebouncedLoading } from "../../hooks/useDebouncedLoading.js";
 import { getDrivers } from "../../api/drivers.js";
 
 export default function Drivers() {
+  // State management
   const { me } = useOutletContext();
 
   const [drivers, setDrivers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [reloadTick, setReloadTick] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
   const [branchFilter, setBranchFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
@@ -23,15 +25,17 @@ export default function Drivers() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [driverToEdit, setDriverToEdit] = useState(null);
 
+  const showLoading = useDebouncedLoading(loading, 250);
+
+  // Effects
   useEffect(() => {
     let isMounted = true;
-    setLoading(true);
-    setError(null);
 
     getDrivers()
       .then((data) => {
         if (!isMounted) return;
         setDrivers(data);
+        setError(null);
       })
       .catch((err) => {
         if (!isMounted) return;
@@ -44,21 +48,9 @@ export default function Drivers() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [reloadTick]);
 
-  const reloadDrivers = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await getDrivers();
-      setDrivers(data);
-    } catch (err) {
-      setError(err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
+  // Data processing
   const branchOptions = [
     ...new Set(drivers.map((driver) => driver.branchName).filter(Boolean)),
   ].sort((a, b) => a.localeCompare(b));
@@ -67,12 +59,6 @@ export default function Drivers() {
     searchQuery.trim() !== "" ||
     branchFilter !== "" ||
     statusFilter !== "";
-
-  const handleClear = () => {
-    setSearchQuery("");
-    setBranchFilter("");
-    setStatusFilter("");
-  };
 
   const filteredDrivers = drivers.filter((driver) => {
     const search = searchQuery.trim().toLowerCase();
@@ -94,6 +80,19 @@ export default function Drivers() {
     return matchesSearch && matchesBranch && matchesStatus;
   });
 
+  // Event handlers
+  const reloadDrivers = () => {
+    setLoading(true);
+    setError(null);
+    setReloadTick((prev) => prev + 1);
+  };
+
+  const handleClear = () => {
+    setSearchQuery("");
+    setBranchFilter("");
+    setStatusFilter("");
+  };
+
   const openCreate = () => {
     setDriverToEdit(null);
     setIsModalOpen(true);
@@ -104,22 +103,16 @@ export default function Drivers() {
     setIsModalOpen(true);
   };
 
-  const showLoading = useDebouncedLoading(loading, 250);
-
-  if (isPermissionDenied(error)) {
-    return (
-      <>
-        <PageTitle
-          title="Drivers"
-          description="Manage school drivers and licenses."
-        />
-        <AccessRestricted resource="drivers" onRetry={reloadDrivers} />
-      </>
-    );
-  }
-
-
-  return (
+  // UI rendering
+  return isPermissionDenied(error) ? (
+    <>
+      <PageTitle
+        title="Drivers"
+        description="Manage school drivers and licenses."
+      />
+      <AccessRestricted resource="drivers" onRetry={reloadDrivers} />
+    </>
+  ) : (
     <>
       <PageTitle
         title="Drivers"

@@ -24,24 +24,41 @@ const RECEIVED_OPTIONS = [
   { value: "week", label: "This week" },
 ];
 
-function TransactionsFilterButton({
-  paymentModes,
+const SEARCH_KEYS = [
+  "receipt_no",
+  "admission",
+  "student",
+  "grade",
+  "section",
+  "mode",
+  "reference",
+  "note",
+];
+
+function TransactionsTab({
+  year,
+  academicYears,
   classes,
-  filters,
-  onChange,
+  paymentModes,
+  onYearChange,
+  refreshTick,
+  onOpenReceipt,
 }) {
-  const [open, setOpen] = useState(false);
+  // State management
+  const [rows, setRows] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [filters, setFilters] = useState(DEFAULT_FILTERS);
+  const [exportError, setExportError] = useState("");
+  const [filterOpen, setFilterOpen] = useState(false);
   const [menuStyle, setMenuStyle] = useState(null);
-  const triggerRef = useRef(null);
-  const popoverRef = useRef(null);
 
-  const activeCount =
-    (filters.mode !== "all" ? 1 : 0) +
-    (filters.class_id !== "all" ? 1 : 0) +
-    (filters.received !== "all" ? 1 : 0);
+  const filterTriggerRef = useRef(null);
+  const filterPopoverRef = useRef(null);
 
-  const place = () => {
-    const rect = triggerRef.current?.getBoundingClientRect();
+  // Effects
+  const placeFilters = () => {
+    const rect = filterTriggerRef.current?.getBoundingClientRect();
     if (!rect) return null;
     const width = Math.min(340, window.innerWidth - 16);
     const left = Math.max(
@@ -61,22 +78,22 @@ function TransactionsFilterButton({
   };
 
   useEffect(() => {
-    if (!open) return undefined;
+    if (!filterOpen) return undefined;
     const onDown = (event) => {
       if (
-        triggerRef.current?.contains(event.target) ||
-        popoverRef.current?.contains(event.target)
+        filterTriggerRef.current?.contains(event.target) ||
+        filterPopoverRef.current?.contains(event.target)
       ) {
         return;
       }
-      setOpen(false);
+      setFilterOpen(false);
     };
     const onReposition = () => {
-      const next = place();
+      const next = placeFilters();
       if (next) setMenuStyle(next);
     };
     const onKey = (event) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") setFilterOpen(false);
     };
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);
@@ -88,159 +105,7 @@ function TransactionsFilterButton({
       window.removeEventListener("scroll", onReposition, true);
       window.removeEventListener("resize", onReposition);
     };
-  }, [open]);
-
-  const toggle = () => {
-    if (open) {
-      setOpen(false);
-      return;
-    }
-    const pos = place();
-    if (pos) {
-      setMenuStyle(pos);
-      setOpen(true);
-    }
-  };
-
-  return (
-    <>
-      <button
-        ref={triggerRef}
-        type="button"
-        className={`enq-filters-trigger${open ? " is-open" : ""}${
-          activeCount > 0 ? " is-set" : ""
-        }`}
-        aria-expanded={open}
-        aria-haspopup="dialog"
-        onClick={toggle}
-      >
-        <i className="bi bi-sliders2" aria-hidden="true" />
-        <span>Filters</span>
-        {activeCount > 0 && (
-          <span className="enq-filters-badge">{activeCount}</span>
-        )}
-      </button>
-
-      {open &&
-        menuStyle &&
-        createPortal(
-          <div
-            ref={popoverRef}
-            role="dialog"
-            aria-label="Filter transactions"
-            className="enq-filters-popover"
-            style={menuStyle}
-          >
-            <div className="enq-filters-head">
-              <p className="enq-filters-title">Filters</p>
-              {activeCount > 0 && (
-                <button
-                  type="button"
-                  className="enq-filters-reset"
-                  onClick={() => onChange(DEFAULT_FILTERS)}
-                >
-                  Reset
-                </button>
-              )}
-            </div>
-
-            <section className="enq-filters-group">
-              <p className="enq-filters-label">Payment mode</p>
-              <div className="enq-filters-choices">
-                {["all", ...paymentModes].map((mode) => (
-                  <button
-                    key={mode}
-                    type="button"
-                    className={`enq-filter-chip${
-                      filters.mode === mode ? " is-active" : ""
-                    }`}
-                    onClick={() => onChange({ ...filters, mode })}
-                  >
-                    {mode === "all" ? "All modes" : mode}
-                  </button>
-                ))}
-              </div>
-            </section>
-
-            <section className="enq-filters-group">
-              <p className="enq-filters-label">Class</p>
-              <div className="enq-filters-choices">
-                <button
-                  type="button"
-                  className={`enq-filter-chip${
-                    filters.class_id === "all" ? " is-active" : ""
-                  }`}
-                  onClick={() => onChange({ ...filters, class_id: "all" })}
-                >
-                  All classes
-                </button>
-                {classes.map((grade) => (
-                  <button
-                    key={grade.id}
-                    type="button"
-                    className={`enq-filter-chip${
-                      filters.class_id === grade.id ? " is-active" : ""
-                    }`}
-                    onClick={() =>
-                      onChange({ ...filters, class_id: grade.id })
-                    }
-                  >
-                    {grade.label}
-                  </button>
-                ))}
-              </div>
-            </section>
-
-            <section className="enq-filters-group">
-              <p className="enq-filters-label">Date</p>
-              <div className="enq-filters-choices">
-                {RECEIVED_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    className={`enq-filter-chip${
-                      filters.received === opt.value ? " is-active" : ""
-                    }`}
-                    onClick={() =>
-                      onChange({ ...filters, received: opt.value })
-                    }
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-            </section>
-
-            <div className="enq-filters-foot">
-              <button
-                type="button"
-                className="enq-filters-done"
-                onClick={() => setOpen(false)}
-              >
-                Done
-              </button>
-            </div>
-          </div>,
-          document.body,
-        )}
-    </>
-  );
-}
-
-function TransactionsTab({
-  year,
-  academicYears,
-  classes,
-  paymentModes,
-  onYearChange,
-  refreshTick,
-  onOpenReceipt,
-}) {
-  const [rows, setRows] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [filters, setFilters] = useState(DEFAULT_FILTERS);
-  const [exportError, setExportError] = useState("");
+  }, [filterOpen]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -263,6 +128,7 @@ function TransactionsTab({
     return () => controller.abort();
   }, [year, refreshTick]);
 
+  // Data processing
   const filtered = useMemo(
     () =>
       rows.filter((tx) => {
@@ -283,6 +149,17 @@ function TransactionsTab({
       }),
     [rows, filters],
   );
+
+  const yearOptions = academicYears.map((item) => ({
+    value: item.id,
+    label: item.label,
+  }));
+
+  const filterKey = `${year}|${filters.mode}|${filters.class_id}|${filters.received}`;
+  const activeFilterCount =
+    (filters.mode !== "all" ? 1 : 0) +
+    (filters.class_id !== "all" ? 1 : 0) +
+    (filters.received !== "all" ? 1 : 0);
 
   const columns = [
     {
@@ -339,6 +216,19 @@ function TransactionsTab({
     },
   ];
 
+  // Event handlers
+  const handleToggleFilters = () => {
+    if (filterOpen) {
+      setFilterOpen(false);
+      return;
+    }
+    const pos = placeFilters();
+    if (pos) {
+      setMenuStyle(pos);
+      setFilterOpen(true);
+    }
+  };
+
   const handleExport = async (exportRows, visible) => {
     setExportError("");
     try {
@@ -358,26 +248,14 @@ function TransactionsTab({
     }
   };
 
-  const yearOptions = academicYears.map((item) => ({
-    value: item.id,
-    label: item.label,
-  }));
-
-  if (loading) {
-    return <p className="fin-tx-loading">Loading transactions…</p>;
-  }
-
-  if (error) {
-    return (
-      <div className="finance-message" role="alert">
-        {error}
-      </div>
-    );
-  }
-
-  const filterKey = `${year}|${filters.mode}|${filters.class_id}|${filters.received}`;
-
-  return (
+  // UI rendering
+  return loading ? (
+    <p className="fin-tx-loading">Loading transactions…</p>
+  ) : error ? (
+    <div className="finance-message" role="alert">
+      {error}
+    </div>
+  ) : (
     <div className="admissions fin-transactions">
       {exportError && (
         <div role="status" className="flow-message">
@@ -402,26 +280,140 @@ function TransactionsTab({
                 searchable={false}
               />
             )}
-            <TransactionsFilterButton
-              paymentModes={paymentModes}
-              classes={classes}
-              filters={filters}
-              onChange={setFilters}
-            />
+            <button
+              ref={filterTriggerRef}
+              type="button"
+              className={`enq-filters-trigger${filterOpen ? " is-open" : ""}${
+                activeFilterCount > 0 ? " is-set" : ""
+              }`}
+              aria-expanded={filterOpen}
+              aria-haspopup="dialog"
+              onClick={handleToggleFilters}
+            >
+              <i className="bi bi-sliders2" aria-hidden="true" />
+              <span>Filters</span>
+              {activeFilterCount > 0 && (
+                <span className="enq-filters-badge">{activeFilterCount}</span>
+              )}
+            </button>
+
+            {filterOpen &&
+              menuStyle &&
+              createPortal(
+                <div
+                  ref={filterPopoverRef}
+                  role="dialog"
+                  aria-label="Filter transactions"
+                  className="enq-filters-popover"
+                  style={menuStyle}
+                >
+                  <div className="enq-filters-head">
+                    <p className="enq-filters-title">Filters</p>
+                    {activeFilterCount > 0 && (
+                      <button
+                        type="button"
+                        className="enq-filters-reset"
+                        onClick={() => setFilters(DEFAULT_FILTERS)}
+                      >
+                        Reset
+                      </button>
+                    )}
+                  </div>
+
+                  <section className="enq-filters-group">
+                    <p className="enq-filters-label">Payment mode</p>
+                    <div className="enq-filters-choices">
+                      {["all", ...paymentModes].map((mode) => (
+                        <button
+                          key={mode}
+                          type="button"
+                          className={`enq-filter-chip${
+                            filters.mode === mode ? " is-active" : ""
+                          }`}
+                          onClick={() =>
+                            setFilters((prev) => ({ ...prev, mode }))
+                          }
+                        >
+                          {mode === "all" ? "All modes" : mode}
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+
+                  <section className="enq-filters-group">
+                    <p className="enq-filters-label">Class</p>
+                    <div className="enq-filters-choices">
+                      <button
+                        type="button"
+                        className={`enq-filter-chip${
+                          filters.class_id === "all" ? " is-active" : ""
+                        }`}
+                        onClick={() =>
+                          setFilters((prev) => ({ ...prev, class_id: "all" }))
+                        }
+                      >
+                        All classes
+                      </button>
+                      {classes.map((grade) => (
+                        <button
+                          key={grade.id}
+                          type="button"
+                          className={`enq-filter-chip${
+                            filters.class_id === grade.id ? " is-active" : ""
+                          }`}
+                          onClick={() =>
+                            setFilters((prev) => ({
+                              ...prev,
+                              class_id: grade.id,
+                            }))
+                          }
+                        >
+                          {grade.label}
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+
+                  <section className="enq-filters-group">
+                    <p className="enq-filters-label">Date</p>
+                    <div className="enq-filters-choices">
+                      {RECEIVED_OPTIONS.map((opt) => (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          className={`enq-filter-chip${
+                            filters.received === opt.value ? " is-active" : ""
+                          }`}
+                          onClick={() =>
+                            setFilters((prev) => ({
+                              ...prev,
+                              received: opt.value,
+                            }))
+                          }
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+
+                  <div className="enq-filters-foot">
+                    <button
+                      type="button"
+                      className="enq-filters-done"
+                      onClick={() => setFilterOpen(false)}
+                    >
+                      Done
+                    </button>
+                  </div>
+                </div>,
+                document.body,
+              )}
           </div>
         }
         rows={filtered}
         columns={columns}
-        searchKeys={[
-          "receipt_no",
-          "admission",
-          "student",
-          "grade",
-          "section",
-          "mode",
-          "reference",
-          "note",
-        ]}
+        searchKeys={SEARCH_KEYS}
         onExport={handleExport}
         onRowOpen={onOpenReceipt}
         emptyText="No fee transactions found for the selected filters."

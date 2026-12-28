@@ -2,35 +2,7 @@ import { useState } from "react";
 import "../../Roles/RoleModal.scss";
 import "./ChangePasswordModal.scss";
 import { changePassword } from "../../../api/auth.js";
-
-function PasswordField({ id, label, value, onChange, autoComplete, disabled }) {
-  const [isVisible, setIsVisible] = useState(false);
-
-  return (
-    <div className="form-field role-description-field">
-      <label htmlFor={id}>{label}</label>
-      <div className="password-shell">
-        <input
-          id={id}
-          type={isVisible ? "text" : "password"}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          autoComplete={autoComplete}
-          disabled={disabled}
-        />
-        <button
-          type="button"
-          className="password-eye"
-          onClick={() => setIsVisible((visible) => !visible)}
-          aria-label={isVisible ? "Hide password" : "Show password"}
-          disabled={disabled}
-        >
-          <i className={`bi ${isVisible ? "bi-eye-slash" : "bi-eye"}`}></i>
-        </button>
-      </div>
-    </div>
-  );
-}
+import PasswordField from "./PasswordField.jsx";
 
 export default function ChangePasswordModal({ onClose, onChanged }) {
   const [currentPassword, setCurrentPassword] = useState("");

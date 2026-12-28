@@ -18,6 +18,7 @@ function SelectDropdown({
   className = "",
   disabled = false,
 }) {
+  // State management
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -29,22 +30,7 @@ function SelectDropdown({
   const searchRef = useRef(null);
   const listboxId = useId();
 
-  const showSearch = searchable ?? options.length > 6;
-
-  const selected = useMemo(
-    () =>
-      options.find((opt) => String(opt.value) === String(value)) || options[0],
-    [options, value],
-  );
-
-  const filteredOptions = useMemo(() => {
-    const term = query.trim().toLowerCase();
-    if (!term) return options;
-    return options.filter((opt) =>
-      String(opt.label || "").toLowerCase().includes(term),
-    );
-  }, [options, query]);
-
+  // Effects
   const computePosition = useCallback(() => {
     const el = triggerRef.current;
     if (!el) return null;
@@ -73,19 +59,6 @@ function SelectDropdown({
     setQuery("");
     setActiveIndex(-1);
   }, []);
-
-  const openMenu = useCallback(() => {
-    if (disabled || options.length === 0) return;
-    const nextPos = computePosition();
-    if (!nextPos) return;
-    setMenuStyle(nextPos);
-    setQuery("");
-    const selectedIdx = options.findIndex(
-      (opt) => String(opt.value) === String(value),
-    );
-    setActiveIndex(selectedIdx >= 0 ? selectedIdx : 0);
-    setOpen(true);
-  }, [computePosition, disabled, options, value]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -118,7 +91,8 @@ function SelectDropdown({
     window.addEventListener("scroll", handleReposition, true);
     window.addEventListener("resize", handleReposition);
 
-    const timer = showSearch
+    const shouldFocusSearch = searchable ?? options.length > 6;
+    const timer = shouldFocusSearch
       ? window.setTimeout(() => searchRef.current?.focus(), 0)
       : null;
 
@@ -129,7 +103,38 @@ function SelectDropdown({
       window.removeEventListener("resize", handleReposition);
       if (timer !== null) window.clearTimeout(timer);
     };
-  }, [open, closeMenu, computePosition, showSearch]);
+  }, [open, closeMenu, computePosition, searchable, options.length]);
+
+  // Data processing
+  const showSearch = searchable ?? options.length > 6;
+
+  const selected = useMemo(
+    () =>
+      options.find((opt) => String(opt.value) === String(value)) || options[0],
+    [options, value],
+  );
+
+  const filteredOptions = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    if (!term) return options;
+    return options.filter((opt) =>
+      String(opt.label || "").toLowerCase().includes(term),
+    );
+  }, [options, query]);
+
+  // Event handlers
+  const openMenu = useCallback(() => {
+    if (disabled || options.length === 0) return;
+    const nextPos = computePosition();
+    if (!nextPos) return;
+    setMenuStyle(nextPos);
+    setQuery("");
+    const selectedIdx = options.findIndex(
+      (opt) => String(opt.value) === String(value),
+    );
+    setActiveIndex(selectedIdx >= 0 ? selectedIdx : 0);
+    setOpen(true);
+  }, [computePosition, disabled, options, value]);
 
   const handleSelect = (option) => {
     onChange?.(option.value);
@@ -183,6 +188,7 @@ function SelectDropdown({
     }
   };
 
+  // UI rendering
   return (
     <div
       ref={rootRef}

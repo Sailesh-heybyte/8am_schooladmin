@@ -10,7 +10,7 @@ export default function ParentModal({
   onClose,
   onSaved,
 }) {
-  const isPinned = Boolean(me.branch_id);
+  // State management
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [branchId, setBranchId] = useState("");
@@ -20,25 +20,27 @@ export default function ParentModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
 
+  // Effects
   useEffect(() => {
     if (!isOpen) return;
 
     setFullName("");
     setPhone("");
-    setBranchId(isPinned ? me.branch_id : "");
+    setBranchId(me.branch_id || "");
     setError("");
     setIsSubmitting(false);
-  }, [isOpen, isPinned, me.branch_id]);
+  }, [isOpen, me.branch_id]);
 
   useEffect(() => {
-    if (!isOpen) return;
-    if (isPinned) return;
+    if (!isOpen || me.branch_id) return;
 
     loadBranches();
-  }, [isOpen, isPinned, loadBranches]);
+  }, [isOpen, me.branch_id, loadBranches]);
 
-  if (!isOpen) return null;
+  // Data processing
+  const isPinned = Boolean(me.branch_id);
 
+  // Event handlers
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
@@ -89,7 +91,8 @@ export default function ParentModal({
     onClose();
   };
 
-  return (
+  // UI rendering
+  return !isOpen ? null : (
     <div className="add-user-overlay">
       <div
         className="add-user-modal"

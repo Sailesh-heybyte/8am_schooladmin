@@ -46,8 +46,7 @@ export default function AssignBusModal({
     };
   }, [isOpen, route]);
 
-  if (!isOpen || !route) return null;
-
+  // Event handlers
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
@@ -84,7 +83,8 @@ export default function AssignBusModal({
     onClose();
   };
 
-  return (
+  // UI rendering
+  return !isOpen || !route ? null : (
     <div className="add-user-overlay">
       <div
         className="add-user-modal is-narrow"

@@ -46,11 +46,6 @@ export const getBuses = async () => {
   return data.map(toUiBus);
 };
 
-export const getBus = async (id) => {
-  const data = await apiCall(`/fleet/buses/${id}`);
-  return toUiBus(data);
-};
-
 export const createBus = (data) =>
   apiCall("/fleet/buses", {
     method: "POST",

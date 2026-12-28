@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
-import { Outlet, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import "../../App.scss";
 import { logout, getMe } from "../../api/auth.js";
 import { getTokenPermissions, refreshSession } from "../../api/client.js";
+import SidebarLink from "./SidebarLink.jsx";
 import ProfileModal from "./popups/ProfileModal.jsx";
 import ChangePasswordModal from "./popups/ChangePasswordModal.jsx";
 import { BranchesProvider } from "../../context/BranchesContext.jsx";
@@ -174,22 +175,8 @@ function getGroupItems(group) {
   return menuItems.filter((item) => group.itemIds.has(item.id));
 }
 
-function SidebarLink({ item, sidebarOpen, subitem = false }) {
-  return (
-    <NavLink
-      to={item.path}
-      aria-label={item.label}
-      className={({ isActive }) =>
-        `menu-item${subitem ? " menu-subitem" : ""} ${isActive ? "active" : ""}`
-      }
-    >
-      <span className="menu-icon">{item.icon}</span>
-      {sidebarOpen && <span>{item.label}</span>}
-    </NavLink>
-  );
-}
-
 function SchoolAdmin({ onLogout }) {
+  // State management
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -206,13 +193,6 @@ function SchoolAdmin({ onLogout }) {
   const [loadError, setLoadError] = useState("");
   const [me, setMe] = useState(null);
 
-  const activeMenu = menuItems.find((item) =>
-    pathMatchesMenu(item.path, location.pathname),
-  );
-  const hidePlatformSubtitle = /^\/create-forms\/[^/]+\/responses\/?$/.test(
-    location.pathname,
-  );
-
   if (location.pathname !== prevPathname) {
     setPrevPathname(location.pathname);
     const group = getGroupForPath(location.pathname);
@@ -221,19 +201,7 @@ function SchoolAdmin({ onLogout }) {
     }
   }
 
-  const handleLogout = async () => {
-    await logout();
-    onLogout?.();
-  };
-
-  const handlePasswordChanged = async () => {
-    sessionStorage.setItem(
-      "login_notice",
-      "Password changed. Please sign in with your new password.",
-    );
-    await handleLogout();
-  };
-
+  // Effects
   useEffect(() => {
     getMe()
       .then(async (data) => {
@@ -254,7 +222,8 @@ function SchoolAdmin({ onLogout }) {
       })
       .catch(async (err) => {
         if (err.status === 401) {
-          await handleLogout();
+          await logout();
+          onLogout?.();
           navigate("/login", { replace: true });
         } else {
           setLoadError(err.message || "Something went wrong. Please try again.");
@@ -277,37 +246,52 @@ function SchoolAdmin({ onLogout }) {
     return () => document.removeEventListener("click", handleClickOutside);
   }, [isProfileMenuOpen]);
 
-  if (checkingAccess) {
-    return (
-      <div className="table-card">
-        <div className="table-empty">
-          <span>Loading…</span>
-        </div>
-      </div>
-    );
-  }
+  // Data processing
+  const activeMenu = menuItems.find((item) =>
+    pathMatchesMenu(item.path, location.pathname),
+  );
+  const hidePlatformSubtitle = /^\/create-forms\/[^/]+\/responses\/?$/.test(
+    location.pathname,
+  );
 
-  if (loadError) {
-    return (
-      <div className="table-state-card standalone">
-        <div className="state-icon-badge danger">
-          <i className="bi bi-exclamation-triangle"></i>
-        </div>
-        <h3>Couldn't load your account</h3>
-        <p>{loadError}</p>
-        <button
-          type="button"
-          className="state-action-btn secondary"
-          onClick={() => window.location.reload()}
-        >
-          <i className="bi bi-arrow-clockwise"></i>
-          <span>Retry</span>
-        </button>
-      </div>
-    );
-  }
+  // Event handlers
+  const handleLogout = async () => {
+    await logout();
+    onLogout?.();
+  };
 
-  return (
+  const handlePasswordChanged = async () => {
+    sessionStorage.setItem(
+      "login_notice",
+      "Password changed. Please sign in with your new password.",
+    );
+    await handleLogout();
+  };
+
+  // UI rendering
+  return checkingAccess ? (
+    <div className="table-card">
+      <div className="table-empty">
+        <span>Loading…</span>
+      </div>
+    </div>
+  ) : loadError ? (
+    <div className="table-state-card standalone">
+      <div className="state-icon-badge danger">
+        <i className="bi bi-exclamation-triangle"></i>
+      </div>
+      <h3>Couldn't load your account</h3>
+      <p>{loadError}</p>
+      <button
+        type="button"
+        className="state-action-btn secondary"
+        onClick={() => window.location.reload()}
+      >
+        <i className="bi bi-arrow-clockwise"></i>
+        <span>Retry</span>
+      </button>
+    </div>
+  ) : (
     <div className={`admin-app ${sidebarOpen ? "sidebar-open" : "sidebar-closed"}`}>
       <header className="topbar">
         <div className="brand">

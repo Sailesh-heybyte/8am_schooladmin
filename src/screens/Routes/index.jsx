@@ -26,11 +26,13 @@ const formatPoint = (lat, lng, key) =>
   );
 
 export default function Routes() {
+  // State management
   const { me } = useOutletContext();
 
   const [routes, setRoutes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [reloadTick, setReloadTick] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
   const [branchFilter, setBranchFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
@@ -47,15 +49,17 @@ export default function Routes() {
 
   const [openMenuRouteId, setOpenMenuRouteId] = useState(null);
 
+  const showLoading = useDebouncedLoading(loading, 250);
+
+  // Effects
   useEffect(() => {
     let isMounted = true;
-    setLoading(true);
-    setError(null);
 
     getRoutes()
       .then((data) => {
         if (!isMounted) return;
         setRoutes(data);
+        setError(null);
       })
       .catch((err) => {
         if (!isMounted) return;
@@ -68,7 +72,7 @@ export default function Routes() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [reloadTick]);
 
   useEffect(() => {
     if (!openMenuRouteId) return;
@@ -83,35 +87,7 @@ export default function Routes() {
     return () => document.removeEventListener("click", handleClickOutside);
   }, [openMenuRouteId]);
 
-  const reloadRoutes = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await getRoutes();
-      setRoutes(data);
-    } catch (err) {
-      setError(err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleConfirmUnassign = async () => {
-    if (!routeToUnassign) return;
-    setIsUnassigning(true);
-    setUnassignError("");
-
-    try {
-      await unassignBus(routeToUnassign.id);
-      setRouteToUnassign(null);
-      await reloadRoutes();
-    } catch (err) {
-      setUnassignError(err.message || "Failed to unassign bus.");
-    } finally {
-      setIsUnassigning(false);
-    }
-  };
-
+  // Data processing
   const branchOptions = [
     ...new Set(routes.map((route) => route.branchName).filter(Boolean)),
   ].sort((a, b) => a.localeCompare(b));
@@ -121,13 +97,6 @@ export default function Routes() {
     branchFilter !== "" ||
     statusFilter !== "" ||
     busFilter !== "";
-
-  const handleClear = () => {
-    setSearchQuery("");
-    setBranchFilter("");
-    setStatusFilter("");
-    setBusFilter("");
-  };
 
   const filteredRoutes = routes.filter((route) => {
     const search = searchQuery.trim().toLowerCase();
@@ -148,6 +117,36 @@ export default function Routes() {
     return matchesSearch && matchesBranch && matchesStatus && matchesBus;
   });
 
+  // Event handlers
+  const reloadRoutes = () => {
+    setLoading(true);
+    setError(null);
+    setReloadTick((prev) => prev + 1);
+  };
+
+  const handleConfirmUnassign = async () => {
+    if (!routeToUnassign) return;
+    setIsUnassigning(true);
+    setUnassignError("");
+
+    try {
+      await unassignBus(routeToUnassign.id);
+      setRouteToUnassign(null);
+      reloadRoutes();
+    } catch (err) {
+      setUnassignError(err.message || "Failed to unassign bus.");
+    } finally {
+      setIsUnassigning(false);
+    }
+  };
+
+  const handleClear = () => {
+    setSearchQuery("");
+    setBranchFilter("");
+    setStatusFilter("");
+    setBusFilter("");
+  };
+
   const openCreate = () => {
     setRouteToEdit(null);
     setIsModalOpen(true);
@@ -158,22 +157,16 @@ export default function Routes() {
     setIsModalOpen(true);
   };
 
-  const showLoading = useDebouncedLoading(loading, 250);
-
-  if (isPermissionDenied(error)) {
-    return (
-      <>
-        <PageTitle
-          title="Routes"
-          description="Manage school bus routes and stop sequences."
-        />
-        <AccessRestricted resource="routes" onRetry={reloadRoutes} />
-      </>
-    );
-  }
-
-
-  return (
+  // UI rendering
+  return isPermissionDenied(error) ? (
+    <>
+      <PageTitle
+        title="Routes"
+        description="Manage school bus routes and stop sequences."
+      />
+      <AccessRestricted resource="routes" onRetry={reloadRoutes} />
+    </>
+  ) : (
     <>
       <PageTitle
         title="Routes"

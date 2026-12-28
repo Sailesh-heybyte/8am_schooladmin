@@ -49,7 +49,7 @@ function toAnswersList(item) {
   ];
 }
 
-export function toUiEnquiry(item) {
+function toUiEnquiry(item) {
   const submittedAt =
     item.submittedAt || item.submitted_at || item.created_at || "";
   return {

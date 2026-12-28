@@ -167,10 +167,6 @@ export function getTokenPermissions() {
   return readTokenPayload().permissions;
 }
 
-export function getTokenExpiresAtMs() {
-  return readTokenPayload().exp * 1000;
-}
-
 export async function refreshSession() {
   return doRefresh();
 }

@@ -15,6 +15,7 @@ import "../Roles/RoleModal.scss";
 import "./FormResponses.scss";
 
 function FormResponses() {
+  // State management
   const { formId } = useParams();
   const navigate = useNavigate();
 
@@ -23,37 +24,11 @@ function FormResponses() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [notFound, setNotFound] = useState(false);
+  const [reloadTick, setReloadTick] = useState(0);
 
   const showLoading = useDebouncedLoading(loading, 250);
 
-  const loadDetail = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    setNotFound(false);
-    try {
-      const nextForm = await getForm(formId);
-      if (!nextForm.published) {
-        setForm(null);
-        setResponses([]);
-        setNotFound(true);
-        return;
-      }
-      const nextResponses = await getFormResponses(formId);
-      setForm(nextForm);
-      setResponses(nextResponses);
-    } catch (err) {
-      setForm(null);
-      setResponses([]);
-      if (err.status === 404) {
-        setNotFound(true);
-      } else {
-        setError(err);
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, [formId]);
-
+  // Effects
   useEffect(() => {
     let isMounted = true;
 
@@ -70,6 +45,8 @@ function FormResponses() {
         if (!isMounted) return;
         setForm(nextForm);
         setResponses(nextResponses);
+        setError(null);
+        setNotFound(false);
       })
       .catch((err) => {
         if (!isMounted) return;
@@ -88,10 +65,20 @@ function FormResponses() {
     return () => {
       isMounted = false;
     };
-  }, [formId]);
+  }, [formId, reloadTick]);
 
+  // Data processing
   const fields = form ? getAnswerFields(form) : [];
 
+  // Event handlers
+  const loadDetail = useCallback(() => {
+    setLoading(true);
+    setError(null);
+    setNotFound(false);
+    setReloadTick((prev) => prev + 1);
+  }, []);
+
+  // UI rendering
   return (
     <div className="form-responses-screen is-detail">
       <div className="form-responses-detail-heading">

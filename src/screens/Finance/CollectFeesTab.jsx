@@ -12,6 +12,14 @@ import { money } from "./overviewData.js";
 
 import "./CollectFeesTab.scss";
 
+const createInitialPayment = (defaultMode) => ({
+  amount: "",
+  mode: defaultMode || "UPI",
+  date: new Date().toLocaleDateString("sv-SE"),
+  reference: "",
+  note: "",
+});
+
 function CollectFeesTab({
   year,
   academicYears,
@@ -21,6 +29,7 @@ function CollectFeesTab({
   onPaymentRecorded,
   onOpenReceipt,
 }) {
+  // State management
   const [lookupMode, setLookupMode] = useState("admission");
   const [query, setQuery] = useState("");
   const [suggestions, setSuggestions] = useState([]);
@@ -35,13 +44,9 @@ function CollectFeesTab({
   const [detail, setDetail] = useState(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
 
-  const [payAmount, setPayAmount] = useState("");
-  const [payMode, setPayMode] = useState(paymentModes[0] || "UPI");
-  const [payDate, setPayDate] = useState(() =>
-    new Date().toLocaleDateString("sv-SE"),
+  const [payment, setPayment] = useState(() =>
+    createInitialPayment(paymentModes[0]),
   );
-  const [payRef, setPayRef] = useState("");
-  const [payNote, setPayNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [lastReceipt, setLastReceipt] = useState(null);
@@ -50,10 +55,7 @@ function CollectFeesTab({
   const dropdownRef = useRef(null);
   const lookupReqRef = useRef(null);
 
-  const selectedClass = classes.find((c) => c.id === classId) || null;
-  const sections = selectedClass?.sections || [];
-  const todayStr = new Date().toLocaleDateString("sv-SE");
-
+  // Effects
   const placeSuggestions = useCallback(() => {
     const rect = searchBoxRef.current?.getBoundingClientRect();
     if (!rect) return;
@@ -103,9 +105,11 @@ function CollectFeesTab({
         );
         if (!controller.signal.aborted) {
           setDetail(res);
-          setPayAmount(
-            res.summary.balance > 0 ? String(res.summary.balance) : "",
-          );
+          setPayment((prev) => ({
+            ...prev,
+            amount:
+              res.summary.balance > 0 ? String(res.summary.balance) : "",
+          }));
           setError("");
         }
       } catch (err) {
@@ -121,13 +125,46 @@ function CollectFeesTab({
     return () => controller.abort();
   }, [year, selectedStudentId]);
 
+  // Data processing
+  const selectedClass = classes.find((c) => c.id === classId) || null;
+  const sections = selectedClass?.sections || [];
+  const todayStr = new Date().toLocaleDateString("sv-SE");
+
+  const yearOptions = academicYears.map((item) => ({
+    value: item.id,
+    label: item.label,
+  }));
+  const classOptions = classes.map((item) => ({
+    value: item.id,
+    label: item.label,
+  }));
+  const sectionOptions = sections.map((item) => ({
+    value: item.id,
+    label: item.label,
+  }));
+  const studentOptions = sectionStudents.map((stu) => ({
+    value: stu.id,
+    label: `${stu.student} (${stu.admission})`,
+    badge: stu.balance > 0 ? money(stu.balance) : "Paid",
+  }));
+  const modeOptions = paymentModes.map((m) => ({ value: m, label: m }));
+
+  const summary = detail?.summary;
+  const collectedPct = summary?.total_fee
+    ? Math.min(100, Math.round((summary.paid / summary.total_fee) * 100))
+    : 0;
+  const payingNow = Math.max(0, Number(payment.amount) || 0);
+  const afterPayment = summary
+    ? Math.max(0, summary.balance - payingNow)
+    : 0;
+
+  // Event handlers
   const selectStudent = (studentId, displayLabel) => {
     if (displayLabel) setQuery(displayLabel);
     setDropdownOpen(false);
     setLastReceipt(null);
     setError("");
-    setPayRef("");
-    setPayNote("");
+    setPayment((prev) => ({ ...prev, reference: "", note: "" }));
     setLoadingDetail(true);
     setSelectedStudentId(studentId);
   };
@@ -216,7 +253,7 @@ function CollectFeesTab({
   const handleCollectSubmit = async (event) => {
     event.preventDefault();
     if (!detail) return;
-    const numeric = Number(payAmount);
+    const numeric = Number(payment.amount);
     if (!(numeric > 0)) {
       setError("Enter an amount greater than zero.");
       return;
@@ -235,19 +272,21 @@ function CollectFeesTab({
         year,
         student_id: detail.student.id,
         amount: numeric,
-        mode: payMode,
-        date: payDate,
-        reference: payRef,
-        note: payNote,
+        mode: payment.mode,
+        date: payment.date,
+        reference: payment.reference,
+        note: payment.note,
       });
       setDetail(res.detail);
-      setPayAmount(
-        res.detail.summary.balance > 0
-          ? String(res.detail.summary.balance)
-          : "",
-      );
-      setPayRef("");
-      setPayNote("");
+      setPayment((prev) => ({
+        ...prev,
+        amount:
+          res.detail.summary.balance > 0
+            ? String(res.detail.summary.balance)
+            : "",
+        reference: "",
+        note: "",
+      }));
       setLastReceipt({
         ...res.transaction,
         total_fee: res.detail.summary.total_fee,
@@ -265,34 +304,7 @@ function CollectFeesTab({
     }
   };
 
-  const yearOptions = academicYears.map((item) => ({
-    value: item.id,
-    label: item.label,
-  }));
-  const classOptions = classes.map((item) => ({
-    value: item.id,
-    label: item.label,
-  }));
-  const sectionOptions = sections.map((item) => ({
-    value: item.id,
-    label: item.label,
-  }));
-  const studentOptions = sectionStudents.map((stu) => ({
-    value: stu.id,
-    label: `${stu.student} (${stu.admission})`,
-    badge: stu.balance > 0 ? money(stu.balance) : "Paid",
-  }));
-  const modeOptions = paymentModes.map((m) => ({ value: m, label: m }));
-
-  const summary = detail?.summary;
-  const collectedPct = summary?.total_fee
-    ? Math.min(100, Math.round((summary.paid / summary.total_fee) * 100))
-    : 0;
-  const payingNow = Math.max(0, Number(payAmount) || 0);
-  const afterPayment = summary
-    ? Math.max(0, summary.balance - payingNow)
-    : 0;
-
+  // UI rendering
   return (
     <div className="fin-collect">
       <div className="fin-collect-canvas">
@@ -638,16 +650,22 @@ function CollectFeesTab({
                       <span className="fin-pay-links">
                         <button
                           type="button"
-                          onClick={() => setPayAmount(String(summary.balance))}
+                          onClick={() =>
+                            setPayment((prev) => ({
+                              ...prev,
+                              amount: String(summary.balance),
+                            }))
+                          }
                         >
                           Full
                         </button>
                         <button
                           type="button"
                           onClick={() =>
-                            setPayAmount(
-                              String(Math.round(summary.balance / 2)),
-                            )
+                            setPayment((prev) => ({
+                              ...prev,
+                              amount: String(Math.round(summary.balance / 2)),
+                            }))
                           }
                         >
                           50%
@@ -661,9 +679,12 @@ function CollectFeesTab({
                       max={summary.balance}
                       step="1"
                       placeholder="0"
-                      value={payAmount}
+                      value={payment.amount}
                       onChange={(e) => {
-                        setPayAmount(e.target.value);
+                        setPayment((prev) => ({
+                          ...prev,
+                          amount: e.target.value,
+                        }));
                         setError("");
                       }}
                     />
@@ -674,8 +695,10 @@ function CollectFeesTab({
                     <SelectDropdown
                       ariaLabel="Payment mode"
                       options={modeOptions}
-                      value={payMode}
-                      onChange={setPayMode}
+                      value={payment.mode}
+                      onChange={(mode) =>
+                        setPayment((prev) => ({ ...prev, mode }))
+                      }
                       searchable={false}
                     />
                   </div>
@@ -687,8 +710,13 @@ function CollectFeesTab({
                         id="collect-date"
                         type="date"
                         max={todayStr}
-                        value={payDate}
-                        onChange={(e) => setPayDate(e.target.value)}
+                        value={payment.date}
+                        onChange={(e) =>
+                          setPayment((prev) => ({
+                            ...prev,
+                            date: e.target.value,
+                          }))
+                        }
                       />
                     </div>
                     <div className="fin-pay-field">
@@ -697,8 +725,13 @@ function CollectFeesTab({
                         id="collect-ref"
                         type="text"
                         placeholder="UTR / Cheque"
-                        value={payRef}
-                        onChange={(e) => setPayRef(e.target.value)}
+                        value={payment.reference}
+                        onChange={(e) =>
+                          setPayment((prev) => ({
+                            ...prev,
+                            reference: e.target.value,
+                          }))
+                        }
                       />
                     </div>
                   </div>
@@ -709,8 +742,13 @@ function CollectFeesTab({
                       id="collect-note"
                       type="text"
                       placeholder="Remarks"
-                      value={payNote}
-                      onChange={(e) => setPayNote(e.target.value)}
+                      value={payment.note}
+                      onChange={(e) =>
+                        setPayment((prev) => ({
+                          ...prev,
+                          note: e.target.value,
+                        }))
+                      }
                     />
                   </div>
 

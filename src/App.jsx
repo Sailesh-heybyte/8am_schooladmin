@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BrowserRouter, Routes, Route, Navigate, useParams } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Login from "./screens/Login/index.jsx";
 import ChangePassword from "./screens/ChangePassword/index.jsx";
 import SchoolAdmin from "./screens/SchoolAdmin/index.jsx";
@@ -17,21 +17,10 @@ import Trips from "./screens/Trips/index.jsx";
 import Announcements from "./screens/Announcements/index.jsx";
 import Complaints from "./screens/Complaints/index.jsx";
 import NotFound from "./components/NotFound.jsx";
+import RedirectOldFormResponses from "./components/RedirectOldFormResponses.jsx";
 import LiveTracking from "./screens/LiveTracking/index.jsx";
 import CreateForms, { PublicForm } from "./screens/CreateForms/index.jsx";
 import FormResponses from "./screens/FormResponses/index.jsx";
-
-const Placeholder = ({ name }) => <p>{name} screen coming soon.</p>;
-
-function RedirectOldFormResponses() {
-  const { formId } = useParams();
-  return (
-    <Navigate
-      to={formId ? `/create-forms/${formId}/responses` : "/create-forms"}
-      replace
-    />
-  );
-}
 
 export default function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(
@@ -74,7 +63,10 @@ export default function App() {
             )
           }
         >
-          <Route path="/dashboard" element={<Placeholder name="Dashboard" />} />
+          <Route
+            path="/dashboard"
+            element={<p>Dashboard screen coming soon.</p>}
+          />
           <Route path="/roles" element={<Roles />} />
           <Route path="/branch-users" element={<BranchUsers />} />
           <Route path="/buses" element={<Buses />} />

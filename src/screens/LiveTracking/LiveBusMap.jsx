@@ -16,12 +16,14 @@ const turnBetween = (fromAngle, toAngle, progress) => {
 };
 
 export default function LiveBusMap({ location, isLive }) {
+  // State management
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const markerRef = useRef(null);
   const moveRef = useRef(null);
   const [isReady, setIsReady] = useState(false);
 
+  // Effects
   useEffect(() => {
     let cancelled = false;
 
@@ -128,6 +130,7 @@ export default function LiveBusMap({ location, isLive }) {
     }
   }, [isLive, isReady]);
 
+  // UI rendering
   return (
     <div className="live-map-wrap">
       <div ref={containerRef} className="live-map" />

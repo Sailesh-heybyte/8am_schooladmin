@@ -11,9 +11,7 @@ export default function BusModal({
   onClose,
   onSaved,
 }) {
-  const isEditMode = Boolean(bus?.id);
-  const isPinned = Boolean(me.branch_id);
-
+  // State management
   const [busName, setBusName] = useState("");
   const [registrationNumber, setRegistrationNumber] = useState("");
   const [capacity, setCapacity] = useState("");
@@ -23,6 +21,7 @@ export default function BusModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
 
+  // Effects
   useEffect(() => {
     if (!isOpen) return;
 
@@ -39,22 +38,23 @@ export default function BusModal({
       setBusName("");
       setRegistrationNumber("");
       setCapacity("");
-      setBranchId(isPinned ? me.branch_id : "");
+      setBranchId(me.branch_id || "");
     }
     setError("");
     setIsSubmitting(false);
-  }, [isOpen, bus, isPinned, me.branch_id]);
+  }, [isOpen, bus, me.branch_id]);
 
   useEffect(() => {
-    if (!isOpen) return;
-    if (bus) return;
-    if (isPinned) return;
+    if (!isOpen || bus || me.branch_id) return;
 
     loadBranches();
-  }, [isOpen, bus, isPinned, loadBranches]);
+  }, [isOpen, bus, me.branch_id, loadBranches]);
 
-  if (!isOpen) return null;
+  // Data processing
+  const isEditMode = Boolean(bus?.id);
+  const isPinned = Boolean(me.branch_id);
 
+  // Event handlers
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
@@ -116,7 +116,8 @@ export default function BusModal({
     onClose();
   };
 
-  return (
+  // UI rendering
+  return !isOpen ? null : (
     <div className="add-user-overlay">
       <div
         className="add-user-modal"

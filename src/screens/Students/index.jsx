@@ -17,27 +17,29 @@ import { getStudents, unassignStop } from "../../api/students.js";
 import { getTokenPermissions } from "../../api/client.js";
 
 function renderParentsCell(parents = []) {
-  if (!parents || parents.length === 0) {
-    return <span className="muted-cell">-</span>;
+  let content = <span className="muted-cell">-</span>;
+
+  if (parents && parents.length > 0 && parents.length <= 2) {
+    content = parents.map((p) => p.fullName).join(", ");
+  } else if (parents && parents.length > 2) {
+    const firstTwo = parents
+      .slice(0, 2)
+      .map((p) => p.fullName)
+      .join(", ");
+    content = `${firstTwo}, +${parents.length - 2} more`;
   }
-  if (parents.length <= 2) {
-    return parents.map((p) => p.fullName).join(", ");
-  }
-  const firstTwo = parents
-    .slice(0, 2)
-    .map((p) => p.fullName)
-    .join(", ");
-  const remaining = parents.length - 2;
-  return `${firstTwo}, +${remaining} more`;
+
+  return content;
 }
 
 export default function Students() {
+  // State management
   const { me } = useOutletContext();
   const [isImportOpen, setIsImportOpen] = useState(false);
-  const canImport = getTokenPermissions().includes("create_student");
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [reloadTick, setReloadTick] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
   const [branchFilter, setBranchFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
@@ -55,15 +57,17 @@ export default function Students() {
 
   const [openMenuStudentId, setOpenMenuStudentId] = useState(null);
 
+  const showLoading = useDebouncedLoading(loading, 250);
+
+  // Effects
   useEffect(() => {
     let isMounted = true;
-    setLoading(true);
-    setError(null);
 
     getStudents()
       .then((data) => {
         if (!isMounted) return;
         setStudents(data);
+        setError(null);
       })
       .catch((err) => {
         if (!isMounted) return;
@@ -76,7 +80,7 @@ export default function Students() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [reloadTick]);
 
   useEffect(() => {
     if (!openMenuStudentId) return;
@@ -91,34 +95,8 @@ export default function Students() {
     return () => document.removeEventListener("click", handleClickOutside);
   }, [openMenuStudentId]);
 
-  const reloadStudents = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await getStudents();
-      setStudents(data);
-    } catch (err) {
-      setError(err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleConfirmUnassign = async () => {
-    if (!studentToUnassign) return;
-    setIsUnassigning(true);
-    setUnassignError("");
-
-    try {
-      await unassignStop(studentToUnassign.id);
-      setStudentToUnassign(null);
-      await reloadStudents();
-    } catch (err) {
-      setUnassignError(err.message || "Failed to unassign stop.");
-    } finally {
-      setIsUnassigning(false);
-    }
-  };
+  // Data processing
+  const canImport = getTokenPermissions().includes("create_student");
 
   const branchOptions = [
     ...new Set(students.map((student) => student.branchName).filter(Boolean)),
@@ -129,13 +107,6 @@ export default function Students() {
     branchFilter !== "" ||
     statusFilter !== "" ||
     stopFilter !== "";
-
-  const handleClear = () => {
-    setSearchQuery("");
-    setBranchFilter("");
-    setStatusFilter("");
-    setStopFilter("");
-  };
 
   const filteredStudents = students.filter((student) => {
     const search = searchQuery.trim().toLowerCase();
@@ -165,6 +136,36 @@ export default function Students() {
     return matchesSearch && matchesBranch && matchesStatus && matchesStop;
   });
 
+  // Event handlers
+  const reloadStudents = () => {
+    setLoading(true);
+    setError(null);
+    setReloadTick((prev) => prev + 1);
+  };
+
+  const handleConfirmUnassign = async () => {
+    if (!studentToUnassign) return;
+    setIsUnassigning(true);
+    setUnassignError("");
+
+    try {
+      await unassignStop(studentToUnassign.id);
+      setStudentToUnassign(null);
+      reloadStudents();
+    } catch (err) {
+      setUnassignError(err.message || "Failed to unassign stop.");
+    } finally {
+      setIsUnassigning(false);
+    }
+  };
+
+  const handleClear = () => {
+    setSearchQuery("");
+    setBranchFilter("");
+    setStatusFilter("");
+    setStopFilter("");
+  };
+
   const openCreate = () => {
     setStudentToEdit(null);
     setIsModalOpen(true);
@@ -175,22 +176,16 @@ export default function Students() {
     setIsModalOpen(true);
   };
 
-  const showLoading = useDebouncedLoading(loading, 250);
-
-  if (isPermissionDenied(error)) {
-    return (
-      <>
-        <PageTitle
-          title="Students"
-          description="Manage student records, parent contacts, and enrollments."
-        />
-        <AccessRestricted resource="students" onRetry={reloadStudents} />
-      </>
-    );
-  }
-
-
-  return (
+  // UI rendering
+  return isPermissionDenied(error) ? (
+    <>
+      <PageTitle
+        title="Students"
+        description="Manage student records, parent contacts, and enrollments."
+      />
+      <AccessRestricted resource="students" onRetry={reloadStudents} />
+    </>
+  ) : (
     <>
       <PageTitle
         title="Students"

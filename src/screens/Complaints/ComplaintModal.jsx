@@ -7,6 +7,7 @@ import "../SchoolAdmin/popups/ProfileModal.scss";
 import "./ComplaintModal.scss";
 
 export default function ComplaintModal({ complaint, onClose, onSaved }) {
+  // State management
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -14,8 +15,7 @@ export default function ComplaintModal({ complaint, onClose, onSaved }) {
   const [studentLoading, setStudentLoading] = useState(Boolean(complaint.studentId));
   const [studentError, setStudentError] = useState("");
 
-  const isResolved = complaint.status === "resolved";
-
+  // Effects
   useEffect(() => {
     if (!complaint.studentId) return;
     let isMounted = true;
@@ -38,6 +38,10 @@ export default function ComplaintModal({ complaint, onClose, onSaved }) {
     };
   }, [complaint.studentId]);
 
+  // Data processing
+  const isResolved = complaint.status === "resolved";
+
+  // Event handlers
   const requestClose = () => {
     if (isSubmitting) return;
     onClose();
@@ -64,6 +68,7 @@ export default function ComplaintModal({ complaint, onClose, onSaved }) {
     }
   };
 
+  // UI rendering
   return (
     <div
       className="profile-modal-overlay"

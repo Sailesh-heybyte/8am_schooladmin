@@ -1,25 +1,24 @@
 export default function DirectionBadge({ direction }) {
-  if (direction === "AM_PICKUP") {
-    return (
-      <span className="direction-badge am-pickup">
-        <i className="bi bi-sun-fill" />
-        <span>Morning pickup</span>
-      </span>
-    );
-  }
+  // Data processing
+  const isPickup = direction === "AM_PICKUP";
+  const isDrop = direction === "PM_DROP";
+  const variant = isPickup ? "am-pickup" : isDrop ? "pm-drop" : "default";
+  const icon = isPickup
+    ? "bi-sun-fill"
+    : isDrop
+      ? "bi-moon-stars-fill"
+      : null;
+  const label = isPickup
+    ? "Morning pickup"
+    : isDrop
+      ? "Evening Drop"
+      : direction || "-";
 
-  if (direction === "PM_DROP") {
-    return (
-      <span className="direction-badge pm-drop">
-        <i className="bi bi-moon-stars-fill" />
-        <span>Evening Drop</span>
-      </span>
-    );
-  }
-
+  // UI rendering
   return (
-    <span className="direction-badge default">
-      <span>{direction || "-"}</span>
+    <span className={`direction-badge ${variant}`}>
+      {icon && <i className={`bi ${icon}`} />}
+      <span>{label}</span>
     </span>
   );
 }

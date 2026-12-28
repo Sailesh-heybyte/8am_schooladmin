@@ -8,20 +8,20 @@ function formatRelationship(rel) {
 }
 
 export default function StudentViewModal({ isOpen, student, onClose }) {
-  if (!isOpen || !student) return null;
-
-  const parents = student.parents || [];
+  // Data processing
+  const parents = student?.parents || [];
   const homeLat =
-    student.homeLatitude !== null && student.homeLatitude !== undefined
+    student?.homeLatitude !== null && student?.homeLatitude !== undefined
       ? student.homeLatitude
       : null;
   const homeLng =
-    student.homeLongitude !== null && student.homeLongitude !== undefined
+    student?.homeLongitude !== null && student?.homeLongitude !== undefined
       ? student.homeLongitude
       : null;
-  const createdDate = formatDate(student.createdAtIso) || "—";
+  const createdDate = formatDate(student?.createdAtIso) || "—";
 
-  return (
+  // UI rendering
+  return !isOpen || !student ? null : (
     <div className="profile-modal-overlay" onMouseDown={onClose}>
       <div
         className="profile-modal is-wide"

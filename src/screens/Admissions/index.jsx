@@ -7,11 +7,15 @@ import AdmissionDrawer from "./AdmissionDrawer.jsx";
 import { getEnquiries, updateEnquiryStatus } from "../../api/enquiries.js";
 
 import "./Admissions.scss";
-import "./LeadsTab.scss";
-import "./StudentRecords.scss";
 import "./EnquiriesTab.scss";
 
+const ADMISSION_TABS = [
+  ["Overview", "grid", OverviewTab],
+  ["Enquiries", "inbox", EnquiriesTab],
+];
+
 function Admissions() {
+  // State management
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -20,6 +24,7 @@ function Admissions() {
   const [active, setActive] = useState("Overview");
   const [drawer, setDrawer] = useState(null);
 
+  // Effects
   useEffect(() => {
     const controller = new AbortController();
 
@@ -43,13 +48,15 @@ function Admissions() {
     return () => controller.abort();
   }, [retryCount]);
 
+  // Data processing
+  const View = ADMISSION_TABS.find(([label]) => label === active)[2];
+
+  // Event handlers
   const handleRetry = () => {
     setError("");
     setLoading(true);
     setRetryCount((prev) => prev + 1);
   };
-
-  const View = ADMISSION_TABS.find(([label]) => label === active)[2];
 
   const handleTabChange = (event, label) => {
     setActive(label);
@@ -98,6 +105,7 @@ function Admissions() {
     }
   };
 
+  // UI rendering
   return (
     <div className="admissions">
       <nav className="adm-pages" aria-label="Admissions">
@@ -150,10 +158,5 @@ function Admissions() {
     </div>
   );
 }
-
-const ADMISSION_TABS = [
-  ["Overview", "grid", OverviewTab],
-  ["Enquiries", "inbox", EnquiriesTab],
-];
 
 export default Admissions;

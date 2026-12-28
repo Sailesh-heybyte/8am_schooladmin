@@ -83,7 +83,7 @@ export const FORM_FIELD_TYPES = [
 
 const CHOICE_TYPES = new Set(["multiple_choice", "checkboxes", "dropdown"]);
 
-export const MOCK_FORMS = [
+const MOCK_FORMS = [
   {
     id: "mock-form-parent-feedback",
     publicId: "mockfb001",
@@ -162,7 +162,7 @@ export const MOCK_FORMS = [
   },
 ];
 
-export const MOCK_ADMISSION_FORMS = [
+const MOCK_ADMISSION_FORMS = [
   {
     id: "mock-form-admission-enquiry",
     publicId: "mockadm01",
@@ -447,7 +447,7 @@ export const getPublicForm = async (publicId) => {
   return form;
 };
 
-export const admissionGrades = [
+const admissionGrades = [
   "Nursery",
   "LKG",
   "UKG",
@@ -457,7 +457,7 @@ export const academicYears = [0, 1, 2].map((offset) => {
   const year = new Date().getFullYear() + offset;
   return year + "–" + String(year + 1).slice(-2);
 });
-export const admissionFields = [
+const admissionFields = [
   ["student", "Student Name"],
   ["parent", "Parent Name"],
   ["phone", "Phone Number", "phone"],

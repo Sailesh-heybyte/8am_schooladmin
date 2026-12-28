@@ -6,6 +6,7 @@ import loginIllustration from "../../assets/login-illustration.jpg";
 import { changePassword, login, getMe } from "../../api/auth.js";
 
 export default function ChangePassword({ onSignedOut }) {
+  // State management
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -18,6 +19,7 @@ export default function ChangePassword({ onSignedOut }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
 
+  // Event handlers
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError("");
@@ -94,6 +96,7 @@ export default function ChangePassword({ onSignedOut }) {
     }
   };
 
+  // UI rendering
   return (
     <div className="login-page change-password-page">
       <section className="login-panel">

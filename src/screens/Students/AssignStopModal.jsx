@@ -46,8 +46,7 @@ export default function AssignStopModal({
     };
   }, [isOpen]);
 
-  if (!isOpen || !student) return null;
-
+  // Event handlers
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
@@ -84,7 +83,8 @@ export default function AssignStopModal({
     onClose();
   };
 
-  return (
+  // UI rendering
+  return !isOpen || !student ? null : (
     <div className="add-user-overlay">
       <div
         className="add-user-modal is-medium"

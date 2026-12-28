@@ -35,12 +35,11 @@ export default function DataTable({
   onRowClick,
   className = "",
 }) {
+  // State management
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState({ index: null, direction: null });
 
-  const hasValidSortValues =
-    Array.isArray(sortValues) && sortValues.length === rows.length;
-
+  // Effects
   useEffect(() => {
     setPage(1);
   }, [rows.length]);
@@ -49,17 +48,9 @@ export default function DataTable({
     setPage(1);
   }, [sort.index, sort.direction]);
 
-  const handleSortClick = (columnIndex) => {
-    setSort((prev) => {
-      if (prev.index !== columnIndex) {
-        return { index: columnIndex, direction: "asc" };
-      }
-      if (prev.direction === "asc") {
-        return { index: columnIndex, direction: "desc" };
-      }
-      return { index: null, direction: null };
-    });
-  };
+  // Data processing
+  const hasValidSortValues =
+    Array.isArray(sortValues) && sortValues.length === rows.length;
 
   const sortedIndices = (() => {
     const indices = Array.from({ length: rows.length }, (_, i) => i);
@@ -87,6 +78,21 @@ export default function DataTable({
     pageNumbers.push(number);
   }
 
+  const showFooter = Boolean(footer || itemLabel || rows.length > 0);
+
+  // Event handlers
+  const handleSortClick = (columnIndex) => {
+    setSort((prev) => {
+      if (prev.index !== columnIndex) {
+        return { index: columnIndex, direction: "asc" };
+      }
+      if (prev.direction === "asc") {
+        return { index: columnIndex, direction: "desc" };
+      }
+      return { index: null, direction: null };
+    });
+  };
+
   const renderFooterText = () => {
     if (footer) {
       return footer;
@@ -108,8 +114,7 @@ export default function DataTable({
     return `Showing ${visibleIndices.length} of ${rows.length}`;
   };
 
-  const showFooter = Boolean(footer || itemLabel || rows.length > 0);
-
+  // UI rendering
   return (
     <div
       className={`table-card ${withoutFilter ? "without-filter" : ""} ${className}`}

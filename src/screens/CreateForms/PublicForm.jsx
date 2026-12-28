@@ -10,6 +10,7 @@ import { submitPublicForm } from "../../mocks/formResponses.js";
 import logoMark from "../../assets/8am-mark.png";
 
 function PublicForm() {
+  // State management
   const { publicId } = useParams();
 
   const [form, setForm] = useState(null);
@@ -17,6 +18,7 @@ function PublicForm() {
   const [loadError, setLoadError] = useState("");
   const [notFound, setNotFound] = useState(false);
 
+  // Effects
   const loadForm = useCallback(() => {
     setLoading(true);
     setLoadError("");
@@ -43,51 +45,50 @@ function PublicForm() {
     loadForm();
   }, [loadForm]);
 
-  if (loading || notFound || loadError || !form) {
-    return (
-      <div className="public-form-page">
-        <header className="site-brand-bar">
-          <img src={logoMark} alt="" className="site-brand-logo" />
-          <span>8AM</span>
-        </header>
-        <main className="typeform-stage">
-          {loading ? (
-            <div className="schema-state-card" role="status">
-              <div className="schema-state-spinner" aria-hidden="true" />
-              <p>Loading form...</p>
-            </div>
-          ) : notFound ? (
-            <div className="schema-state-card" role="status">
-              <i
-                className="bi bi-file-earmark-x schema-state-icon"
-                aria-hidden="true"
-              />
-              <h2 className="schema-state-title">Form does not exist</h2>
-              <p>The link may be invalid or no longer accepting responses.</p>
-            </div>
-          ) : (
-            <div className="schema-state-card" role="alert">
-              <i
-                className="bi bi-exclamation-triangle schema-state-icon"
-                aria-hidden="true"
-              />
-              <h2 className="schema-state-title">Form unavailable</h2>
-              {loadError && <p>{loadError}</p>}
-              <button
-                type="button"
-                className="hero-register-btn"
-                onClick={loadForm}
-              >
-                Try again
-              </button>
-            </div>
-          )}
-        </main>
-      </div>
-    );
-  }
-
-  return <FormFillView form={form} onSubmit={submitPublicForm} />;
+  // UI rendering
+  return loading || notFound || loadError || !form ? (
+    <div className="public-form-page">
+      <header className="site-brand-bar">
+        <img src={logoMark} alt="" className="site-brand-logo" />
+        <span>8AM</span>
+      </header>
+      <main className="typeform-stage">
+        {loading ? (
+          <div className="schema-state-card" role="status">
+            <div className="schema-state-spinner" aria-hidden="true" />
+            <p>Loading form...</p>
+          </div>
+        ) : notFound ? (
+          <div className="schema-state-card" role="status">
+            <i
+              className="bi bi-file-earmark-x schema-state-icon"
+              aria-hidden="true"
+            />
+            <h2 className="schema-state-title">Form does not exist</h2>
+            <p>The link may be invalid or no longer accepting responses.</p>
+          </div>
+        ) : (
+          <div className="schema-state-card" role="alert">
+            <i
+              className="bi bi-exclamation-triangle schema-state-icon"
+              aria-hidden="true"
+            />
+            <h2 className="schema-state-title">Form unavailable</h2>
+            {loadError && <p>{loadError}</p>}
+            <button
+              type="button"
+              className="hero-register-btn"
+              onClick={loadForm}
+            >
+              Try again
+            </button>
+          </div>
+        )}
+      </main>
+    </div>
+  ) : (
+    <FormFillView form={form} onSubmit={submitPublicForm} />
+  );
 }
 
 export default PublicForm;

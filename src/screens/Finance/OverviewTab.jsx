@@ -2,8 +2,7 @@ import { useEffect, useState } from "react";
 
 import SelectDropdown from "../../components/SelectDropdown.jsx";
 import { getFinanceOverview } from "../../api/financeCollections.js";
-import { compact, money } from "./overviewData.js";
-import { enquiryDay } from "../../mocks/admissions.js";
+import { compact, dayOffset, money } from "./overviewData.js";
 
 import "./OverviewTab.scss";
 
@@ -21,6 +20,58 @@ const DONUT_COLORS = [
   "var(--fin-muted)",
 ];
 
+function buildDailySeries(transactions, dayCount) {
+  const days = Array.from({ length: dayCount }, (_, i) =>
+    dayOffset(dayCount - 1 - i),
+  );
+  const labels = days.map((day) => {
+    const date = new Date(day + "T12:00");
+    return dayCount <= 7
+      ? date.toLocaleDateString("en-GB", { weekday: "short" })
+      : date.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  });
+  const series = days.map((day) =>
+    transactions
+      .filter((tx) => tx.date === day)
+      .reduce((sum, tx) => sum + Number(tx.amount || 0), 0),
+  );
+  return {
+    labels,
+    series,
+    subtitle: `Collections per day, last ${dayCount} days`,
+  };
+}
+
+function buildMonthlySeries(transactions, yearStr) {
+  const labels = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+  const series = labels.map((_, i) =>
+    transactions
+      .filter(
+        (tx) =>
+          tx.date.startsWith(yearStr) &&
+          Number(tx.date.slice(5, 7)) === i + 1,
+      )
+      .reduce((sum, tx) => sum + Number(tx.amount || 0), 0),
+  );
+  return {
+    labels,
+    series,
+    subtitle: `Collections per month, ${yearStr}`,
+  };
+}
+
+function buildTrendPath(values, peak) {
+  if (values.length === 1) return `M0 ${136 - (values[0] * 124) / peak}`;
+  const step = 600 / (values.length - 1);
+  const y = (i) => 136 - (values[i] * 124) / peak;
+  return values.reduce((path, _, i) => {
+    const mid = (i - 0.5) * step;
+    return i
+      ? `${path} C${mid} ${y(i - 1)} ${mid} ${y(i)} ${step * i} ${y(i)}`
+      : `M0 ${y(0)}`;
+  }, "");
+}
+
 function OverviewTab({
   year,
   academicYears,
@@ -30,12 +81,14 @@ function OverviewTab({
   onViewTransactions,
   onOpenReceipt,
 }) {
+  // State management
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [retryTick, setRetryTick] = useState(0);
   const [period, setPeriod] = useState("30d");
   const [hoverIndex, setHoverIndex] = useState(null);
 
+  // Effects
   useEffect(() => {
     const controller = new AbortController();
     const load = async () => {
@@ -55,123 +108,80 @@ function OverviewTab({
     return () => controller.abort();
   }, [year, refreshTick, retryTick]);
 
-  if (!data && !error) {
-    return (
-      <div className="fin-overview">
-        <div className="fin-ov-canvas fin-ov-state">Loading overview…</div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="fin-overview">
-        <div className="fin-ov-canvas fin-ov-state" role="alert">
-          <span>{error}</span>
-          <button
-            type="button"
-            className="fin-ov-btn"
-            onClick={() => {
-              setError("");
-              setRetryTick((prev) => prev + 1);
-            }}
-          >
-            Retry
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  const { summary, status_counts, by_mode, by_class, transactions } = data;
+  // Data processing
   const yearOptions = academicYears.map((item) => ({
     value: item.id,
     label: item.label,
   }));
-
-  const today = enquiryDay(0);
+  const today = dayOffset(0);
   const yearStr = today.slice(0, 4);
 
-  const buildDailySeries = (dayCount) => {
-    const days = Array.from({ length: dayCount }, (_, i) =>
-      enquiryDay(dayCount - 1 - i),
-    );
-    const labels = days.map((day) => {
-      const date = new Date(day + "T12:00");
-      return dayCount <= 7
-        ? date.toLocaleDateString("en-GB", { weekday: "short" })
-        : date.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-    });
-    const series = days.map((day) =>
-      transactions
-        .filter((tx) => tx.date === day)
-        .reduce((sum, tx) => sum + Number(tx.amount || 0), 0),
-    );
-    return {
-      labels,
-      series,
-      subtitle: `Collections per day, last ${dayCount} days`,
-    };
-  };
-
-  const buildMonthlySeries = () => {
-    const labels = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(
-      " ",
-    );
-    const series = labels.map((_, i) =>
-      transactions
-        .filter(
-          (tx) =>
-            tx.date.startsWith(yearStr) &&
-            Number(tx.date.slice(5, 7)) === i + 1,
-        )
-        .reduce((sum, tx) => sum + Number(tx.amount || 0), 0),
-    );
-    return {
-      labels,
-      series,
-      subtitle: `Collections per month, ${yearStr}`,
-    };
-  };
+  const summary = data?.summary;
+  const statusCounts = data?.status_counts;
+  const byMode = data?.by_mode || [];
+  const byClass = data?.by_class || [];
+  const transactions = data?.transactions || [];
 
   const trend =
     period === "7d"
-      ? buildDailySeries(7)
+      ? buildDailySeries(transactions, 7)
       : period === "30d"
-        ? buildDailySeries(30)
-        : buildMonthlySeries();
+        ? buildDailySeries(transactions, 30)
+        : buildMonthlySeries(transactions, yearStr);
 
   const peak = Math.max(1000, ...trend.series);
   const count = Math.max(1, trend.labels.length);
-  const buildPath = (values) => {
-    if (values.length === 1) return `M0 ${136 - (values[0] * 124) / peak}`;
-    const step = 600 / (values.length - 1);
-    const y = (i) => 136 - (values[i] * 124) / peak;
-    return values.reduce((path, _, i) => {
-      const mid = (i - 0.5) * step;
-      return i
-        ? `${path} C${mid} ${y(i - 1)} ${mid} ${y(i)} ${step * i} ${y(i)}`
-        : `M0 ${y(0)}`;
-    }, "");
-  };
-  const trendPath = buildPath(trend.series);
+  const trendPath = buildTrendPath(trend.series, peak);
   const periodCollected = trend.series.reduce((s, v) => s + v, 0);
-
-  const totalByMode = by_mode.reduce((s, m) => s + m.amount, 0);
-  const topClasses = [...by_class].sort((a, b) => b.paid - a.paid).slice(0, 5);
+  const totalByMode = byMode.reduce((s, m) => s + m.amount, 0);
+  const topClasses = [...byClass].sort((a, b) => b.paid - a.paid).slice(0, 5);
   const recentTxs = transactions.slice(0, 5);
   const activeHover =
     hoverIndex !== null && hoverIndex < trend.labels.length ? hoverIndex : null;
 
-  const statusRows = [
-    { key: "Paid", label: "Paid in full", count: status_counts.Paid, tone: "is-paid" },
-    { key: "Partial", label: "Partial", count: status_counts.Partial, tone: "is-partial" },
-    { key: "Pending", label: "Pending", count: status_counts.Pending, tone: "is-pending" },
-  ];
+  const statusRows = statusCounts
+    ? [
+        {
+          key: "Paid",
+          label: "Paid in full",
+          count: statusCounts.Paid,
+          tone: "is-paid",
+        },
+        {
+          key: "Partial",
+          label: "Partial",
+          count: statusCounts.Partial,
+          tone: "is-partial",
+        },
+        {
+          key: "Pending",
+          label: "Pending",
+          count: statusCounts.Pending,
+          tone: "is-pending",
+        },
+      ]
+    : [];
 
+  // Event handlers
+  const handleRetry = () => {
+    setError("");
+    setRetryTick((prev) => prev + 1);
+  };
+
+  // UI rendering
   return (
     <div className="fin-overview">
-      <div className="fin-ov-canvas">
+      {!data && !error ? (
+        <div className="fin-ov-canvas fin-ov-state">Loading overview…</div>
+      ) : error ? (
+        <div className="fin-ov-canvas fin-ov-state" role="alert">
+          <span>{error}</span>
+          <button type="button" className="fin-ov-btn" onClick={handleRetry}>
+            Retry
+          </button>
+        </div>
+      ) : (
+        <div className="fin-ov-canvas">
         <header className="fin-ov-header">
           <div>
             <h2>Overview</h2>
@@ -357,7 +367,7 @@ function OverviewTab({
               <div className="fin-ov-donut-wrap">
                 <div className="fin-ov-donut">
                   <svg viewBox="0 0 100 100" aria-hidden="true">
-                    {by_mode.map((item, i) => (
+                    {byMode.map((item, i) => (
                       <circle
                         key={item.label}
                         cx="50"
@@ -370,7 +380,7 @@ function OverviewTab({
                         transform="rotate(-90 50 50)"
                         strokeDasharray={`${Math.max(1, (item.amount * 100) / totalByMode - 1.2)} 100`}
                         strokeDashoffset={
-                          (-by_mode
+                          (-byMode
                             .slice(0, i)
                             .reduce((s, x) => s + x.amount, 0) *
                             100) /
@@ -385,7 +395,7 @@ function OverviewTab({
                   </div>
                 </div>
                 <ul className="fin-ov-legend-list">
-                  {by_mode.map((item, i) => (
+                  {byMode.map((item, i) => (
                     <li key={item.label}>
                       <i
                         style={{
@@ -470,15 +480,15 @@ function OverviewTab({
             <div className="fin-ov-pairs">
               <div>
                 <span>Paid</span>
-                <strong>{status_counts.Paid}</strong>
+                <strong>{statusCounts.Paid}</strong>
               </div>
               <div>
                 <span>Partial</span>
-                <strong>{status_counts.Partial}</strong>
+                <strong>{statusCounts.Partial}</strong>
               </div>
               <div>
                 <span>Pending</span>
-                <strong>{status_counts.Pending}</strong>
+                <strong>{statusCounts.Pending}</strong>
               </div>
             </div>
           </section>
@@ -542,6 +552,7 @@ function OverviewTab({
           )}
         </section>
       </div>
+      )}
     </div>
   );
 }

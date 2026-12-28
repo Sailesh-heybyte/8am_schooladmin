@@ -51,11 +51,6 @@ export const getDrivers = async () => {
   return data.map(toUiDriver);
 };
 
-export const getDriver = async (id) => {
-  const data = await apiCall(`/people/drivers/${id}`);
-  return toUiDriver(data);
-};
-
 export const createDriver = (data) =>
   apiCall("/people/drivers", {
     method: "POST",

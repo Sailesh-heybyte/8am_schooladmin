@@ -17,7 +17,10 @@ import {
   pageNumbersFor,
 } from "./responseHelpers.js";
 
+const PAGE_SIZE_OPTIONS = [10, 25, 50];
+
 function ResponsesTable({ form, fields, responses }) {
+  // State management
   const [view, setView] = useState("all");
   const [search, setSearch] = useState("");
   const [dateFrom, setDateFrom] = useState("");
@@ -36,6 +39,7 @@ function ResponsesTable({ form, fields, responses }) {
 
   const toolbarRef = useRef(null);
 
+  // Effects
   useEffect(() => {
     const handlePointerDown = (event) => {
       if (!toolbarRef.current?.contains(event.target)) {
@@ -46,7 +50,7 @@ function ResponsesTable({ form, fields, responses }) {
     return () => document.removeEventListener("mousedown", handlePointerDown);
   }, []);
 
-  // Response columns and values
+  // Data processing
   const columns = useMemo(
     () => [
       { id: "submittedAt", label: "Submitted", locked: true },
@@ -133,7 +137,7 @@ function ResponsesTable({ form, fields, responses }) {
     ? responses.filter((item) => selectedSet.has(item.id))
     : sortedResponses;
 
-  // Table actions
+  // Event handlers
   const resetPage = () => setPage(1);
 
   const handleSortClick = (columnId) => {
@@ -239,6 +243,7 @@ function ResponsesTable({ form, fields, responses }) {
     }
   };
 
+  // UI rendering
   return (
     <>
       {downloadError && (
@@ -553,7 +558,5 @@ function ResponsesTable({ form, fields, responses }) {
     </>
   );
 }
-
-const PAGE_SIZE_OPTIONS = [10, 25, 50];
 
 export default ResponsesTable;

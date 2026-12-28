@@ -13,13 +13,15 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 
-import BuilderPageTabs from "./BuilderPageTabs.jsx";
 import FormFillView from "./FormFillView.jsx";
-import SortableCanvasField, {
-  CanvasInlineEdit,
-} from "./SortableCanvasField.jsx";
+import SortableCanvasField from "./SortableCanvasField.jsx";
 
-import { usePhoneScreen } from "./usePhonePreview.js";
+import {
+  DEFAULT_FORM_TITLE,
+  FORM_TITLE_PLACEHOLDER,
+  getEditableFormTitle,
+  usePhoneScreen,
+} from "./formHelpers.js";
 
 import {
   FORM_FIELD_TYPES,
@@ -32,13 +34,9 @@ import {
   publishForm,
   updateForm,
 } from "../../mocks/forms.js";
-import {
-  DEFAULT_FORM_TITLE,
-  FORM_TITLE_PLACEHOLDER,
-  getEditableFormTitle,
-} from "./formHelpers.js";
 
 function FormBuilder({ formId, onClose, onPublished }) {
+  // State management
   const [savedFormId, setSavedFormId] = useState(formId);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -48,6 +46,7 @@ function FormBuilder({ formId, onClose, onPublished }) {
   const [activePageIndex, setActivePageIndex] = useState(0);
   const [selectedFieldId, setSelectedFieldId] = useState("");
   const [fieldSearch, setFieldSearch] = useState("");
+  const [editingHeader, setEditingHeader] = useState("");
   const [previewOpen, setPreviewOpen] = useState(false);
 
   const [loading, setLoading] = useState(Boolean(formId));
@@ -59,6 +58,7 @@ function FormBuilder({ formId, onClose, onPublished }) {
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
   );
 
+  // Effects
   useEffect(() => {
     if (!formId) return undefined;
     let isMounted = true;
@@ -88,6 +88,7 @@ function FormBuilder({ formId, onClose, onPublished }) {
     };
   }, [formId]);
 
+  // Data processing
   const activeViewMode = isPhoneScreen ? "mobile" : "desktop";
   const activePage = pages[activePageIndex] || pages[0];
 
@@ -116,6 +117,7 @@ function FormBuilder({ formId, onClose, onPublished }) {
     }));
   }, [fieldSearch]);
 
+  // Event handlers
   const buildPayload = ({ fallbackTitle = false } = {}) => {
     const normalizedPages = pages.map((page) => ({
       ...page,
@@ -180,6 +182,13 @@ function FormBuilder({ formId, onClose, onPublished }) {
   const handleSelectPage = (index) => {
     setActivePageIndex(index);
     setSelectedFieldId("");
+  };
+
+  const handleTabKeyDown = (event, index) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      handleSelectPage(index);
+    }
   };
 
   const handleRemoveField = (field) => {
@@ -302,15 +311,12 @@ function FormBuilder({ formId, onClose, onPublished }) {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="form-builder-shell">
-        <p>Loading form...</p>
-      </div>
-    );
-  }
-
-  return (
+  // UI rendering
+  return loading ? (
+    <div className="form-builder-shell">
+      <p>Loading form...</p>
+    </div>
+  ) : (
     <div className="form-builder-shell">
       {error && (
         <div className="form-builder-error" role="alert">
@@ -406,13 +412,59 @@ function FormBuilder({ formId, onClose, onPublished }) {
             </div>
           </div>
 
-          <BuilderPageTabs
-            pages={pages}
-            activePageIndex={activePageIndex}
-            onSelectPage={handleSelectPage}
-            onAddPage={handleAddPage}
-            onRemovePage={handleRemovePage}
-          />
+          <div className="builder-chrome-tabs" role="tablist" aria-label="Form pages">
+            <div className="builder-chrome-tab-list">
+              {pages.map((page, index) => {
+                const isActive = index === activePageIndex;
+                return (
+                  <div
+                    key={page.id}
+                    role="tab"
+                    aria-selected={isActive}
+                    tabIndex={0}
+                    className={`builder-chrome-tab${
+                      isActive ? " is-active" : ""
+                    }`}
+                    onClick={() => handleSelectPage(index)}
+                    onKeyDown={(event) => handleTabKeyDown(event, index)}
+                  >
+                    <span className="builder-chrome-tab-main">
+                      <i
+                        className="bi bi-file-earmark-text builder-chrome-tab-icon"
+                        aria-hidden="true"
+                      ></i>
+                      <span className="builder-chrome-tab-title">
+                        Page {index + 1}
+                      </span>
+                    </span>
+                    {pages.length > 1 && (
+                      <button
+                        type="button"
+                        className="builder-chrome-tab-close"
+                        aria-label={`Remove Page ${index + 1}`}
+                        title={`Remove Page ${index + 1}`}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          handleRemovePage(index);
+                        }}
+                      >
+                        <i className="bi bi-x" aria-hidden="true"></i>
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+              <button
+                type="button"
+                className="builder-chrome-tab-add"
+                aria-label="Add page"
+                title="Add page"
+                onClick={handleAddPage}
+              >
+                <i className="bi bi-plus" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
 
           <div className="builder-canvas-card">
             <div className="builder-canvas-body">
@@ -432,22 +484,55 @@ function FormBuilder({ formId, onClose, onPublished }) {
                       className="page-form-header"
                       onClick={(event) => event.stopPropagation()}
                     >
-                      <CanvasInlineEdit
-                        value={getEditableFormTitle(title)}
-                        placeholder={FORM_TITLE_PLACEHOLDER}
-                        className="page-form-title builder-canvas-heading"
-                        displayClassName="page-form-title"
-                        selected
-                        onChange={setTitle}
-                      />
-                      <CanvasInlineEdit
-                        value={description}
-                        placeholder="Form description"
-                        className="page-form-description builder-canvas-help"
-                        displayClassName="page-form-description"
-                        selected
-                        onChange={setDescription}
-                      />
+                      {editingHeader === "title" ? (
+                        <input
+                          autoFocus
+                          className="page-form-title builder-canvas-heading"
+                          value={getEditableFormTitle(title)}
+                          onClick={(event) => event.stopPropagation()}
+                          onChange={(event) => setTitle(event.target.value)}
+                          onBlur={() => setEditingHeader("")}
+                          placeholder={FORM_TITLE_PLACEHOLDER}
+                        />
+                      ) : (
+                        <div
+                          className={`page-form-title${
+                            getEditableFormTitle(title) ? "" : " is-empty"
+                          }`}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            setEditingHeader("title");
+                          }}
+                        >
+                          {getEditableFormTitle(title) || FORM_TITLE_PLACEHOLDER}
+                        </div>
+                      )}
+
+                      {editingHeader === "description" ? (
+                        <input
+                          autoFocus
+                          className="page-form-description builder-canvas-help"
+                          value={description}
+                          onClick={(event) => event.stopPropagation()}
+                          onChange={(event) =>
+                            setDescription(event.target.value)
+                          }
+                          onBlur={() => setEditingHeader("")}
+                          placeholder="Form description"
+                        />
+                      ) : (
+                        <div
+                          className={`page-form-description${
+                            description ? "" : " is-empty"
+                          }`}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            setEditingHeader("description");
+                          }}
+                        >
+                          {description || "Form description"}
+                        </div>
+                      )}
                     </div>
                   )}
                   {activePage.fields.length === 0 ? (

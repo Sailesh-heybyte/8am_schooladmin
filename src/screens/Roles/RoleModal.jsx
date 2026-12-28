@@ -8,8 +8,7 @@ import {
 import "./RoleModal.scss";
 
 export default function RoleModal({ isOpen, role, me, onClose, onSaved }) {
-  const isEditMode = Boolean(role && role.id);
-
+  // State management
   const [name, setName] = useState(role ? role.name : "");
   const [permissionsList, setPermissionsList] = useState([]);
   const [checkedCodenames, setCheckedCodenames] = useState([]);
@@ -20,16 +19,18 @@ export default function RoleModal({ isOpen, role, me, onClose, onSaved }) {
   const [saveError, setSaveError] = useState("");
   const [confirmZeroWarning, setConfirmZeroWarning] = useState(false);
 
+  // Effects
   useEffect(() => {
     if (!isOpen) return;
 
     let isMounted = true;
+    const editMode = Boolean(role && role.id);
     setIsLoading(true);
     setError("");
     setSaveError("");
     setConfirmZeroWarning(false);
 
-    if (isEditMode) {
+    if (editMode) {
       setName(role.name);
       setCheckedCodenames([]);
       setIsRoleLoaded(false);
@@ -75,16 +76,22 @@ export default function RoleModal({ isOpen, role, me, onClose, onSaved }) {
     return () => {
       isMounted = false;
     };
-  }, [isOpen, isEditMode, role]);
+  }, [isOpen, role]);
 
-  if (!isOpen) return null;
-
+  // Data processing
+  const isEditMode = Boolean(role && role.id);
   const allSelected =
     permissionsList.length > 0 &&
     permissionsList.every((permission) =>
       checkedCodenames.includes(permission.codename),
     );
+  const isSaveDisabled =
+    isSubmitting ||
+    isLoading ||
+    (isEditMode && !isRoleLoaded) ||
+    Boolean(error);
 
+  // Event handlers
   const handleToggleSelectAll = () => {
     setSaveError("");
     setConfirmZeroWarning(false);
@@ -136,18 +143,13 @@ export default function RoleModal({ isOpen, role, me, onClose, onSaved }) {
     }
   };
 
-  const isSaveDisabled =
-    isSubmitting ||
-    isLoading ||
-    (isEditMode && !isRoleLoaded) ||
-    Boolean(error);
-
   const requestClose = () => {
     if (isSubmitting) return;
     onClose();
   };
 
-  return (
+  // UI rendering
+  return !isOpen ? null : (
     <div className="add-user-overlay">
       <div
         className="add-user-modal role-modal"

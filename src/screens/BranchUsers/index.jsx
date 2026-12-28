@@ -10,25 +10,29 @@ import { useDebouncedLoading } from "../../hooks/useDebouncedLoading.js";
 import { getUsers } from "../../api/users.js";
 
 export default function BranchUsers() {
+  // State management
   const { me } = useOutletContext();
 
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [reloadTick, setReloadTick] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
   const [branchFilter, setBranchFilter] = useState("");
   const [roleFilter, setRoleFilter] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
 
+  const showLoading = useDebouncedLoading(loading, 250);
+
+  // Effects
   useEffect(() => {
     let isMounted = true;
-    setLoading(true);
-    setError(null);
 
     getUsers()
       .then((usersData) => {
         if (!isMounted) return;
         setUsers(usersData);
+        setError(null);
       })
       .catch((err) => {
         if (!isMounted) return;
@@ -41,21 +45,9 @@ export default function BranchUsers() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [reloadTick]);
 
-  const reloadUsers = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const usersData = await getUsers();
-      setUsers(usersData);
-    } catch (err) {
-      setError(err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
+  // Data processing
   const branchOptions = [
     ...new Set(users.map((user) => user.branchName).filter(Boolean)),
   ].sort((a, b) => a.localeCompare(b));
@@ -68,12 +60,6 @@ export default function BranchUsers() {
     searchQuery.trim() !== "" ||
     branchFilter !== "" ||
     roleFilter !== "";
-
-  const handleClear = () => {
-    setSearchQuery("");
-    setBranchFilter("");
-    setRoleFilter("");
-  };
 
   const filteredUsers = users.filter((user) => {
     const search = searchQuery.trim().toLowerCase();
@@ -91,26 +77,33 @@ export default function BranchUsers() {
     return matchesSearch && matchesBranch && matchesRole;
   });
 
+  // Event handlers
+  const reloadUsers = () => {
+    setLoading(true);
+    setError(null);
+    setReloadTick((prev) => prev + 1);
+  };
+
+  const handleClear = () => {
+    setSearchQuery("");
+    setBranchFilter("");
+    setRoleFilter("");
+  };
+
   const openCreate = () => {
     setIsModalOpen(true);
   };
 
-  const showLoading = useDebouncedLoading(loading, 250);
-
-  if (isPermissionDenied(error)) {
-    return (
-      <>
-        <PageTitle
-          title="Branch Users"
-          description="Manage branch users and their access permissions."
-        />
-        <AccessRestricted resource="branch users" onRetry={reloadUsers} />
-      </>
-    );
-  }
-
-
-  return (
+  // UI rendering
+  return isPermissionDenied(error) ? (
+    <>
+      <PageTitle
+        title="Branch Users"
+        description="Manage branch users and their access permissions."
+      />
+      <AccessRestricted resource="branch users" onRetry={reloadUsers} />
+    </>
+  ) : (
     <>
       <PageTitle
         title="Branch Users"

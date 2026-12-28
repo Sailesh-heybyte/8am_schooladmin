@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import LiveBusMap from "./LiveBusMap.jsx";
 import { useBusLocation } from "../../hooks/useBusLocation.js";
 
-const STATUS_LABELS = {
+const TRACKER_STATUS_LABELS = {
   connecting: "Connecting…",
   waiting: "Trip started, waiting for GPS",
   live: "Live",
@@ -12,8 +12,10 @@ const STATUS_LABELS = {
 };
 
 export default function BusTracker({ bus, onClose }) {
+  // State management
   const { status, location, error } = useBusLocation(bus.id);
 
+  // Effects
   useEffect(() => {
     const closeOnEscape = (e) => {
       if (e.key === "Escape") onClose();
@@ -22,6 +24,7 @@ export default function BusTracker({ bus, onClose }) {
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [onClose]);
 
+  // UI rendering
   return (
     <div className="bus-tracker">
       <div className="bus-tracker-bar">
@@ -32,7 +35,9 @@ export default function BusTracker({ bus, onClose }) {
           <h2>{bus.busName}</h2>
           <p>{bus.registrationNumber}</p>
         </div>
-        <span className={`live-status is-${status}`}>{STATUS_LABELS[status]}</span>
+        <span className={`live-status is-${status}`}>
+          {TRACKER_STATUS_LABELS[status]}
+        </span>
       </div>
 
       <div className="bus-tracker-body">
@@ -40,7 +45,7 @@ export default function BusTracker({ bus, onClose }) {
 
         {!location && (
           <div className="live-map-message">
-            <p>{status === "error" ? error : STATUS_LABELS[status]}</p>
+            <p>{status === "error" ? error : TRACKER_STATUS_LABELS[status]}</p>
           </div>
         )}
 

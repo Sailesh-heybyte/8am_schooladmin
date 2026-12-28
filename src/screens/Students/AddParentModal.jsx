@@ -34,10 +34,9 @@ export default function AddParentModal({ isOpen, student, onClose, onSaved }) {
       });
   }, [isOpen, student]);
 
-  if (!isOpen || !student) return null;
-
+  // Data processing
   const linkedParentIds = new Set(
-    (student.parents || []).map((p) => p.parentId)
+    (student?.parents || []).map((p) => p.parentId)
   );
 
   const parentOptions = parents
@@ -85,7 +84,8 @@ export default function AddParentModal({ isOpen, student, onClose, onSaved }) {
     onClose();
   };
 
-  return (
+  // UI rendering
+  return !isOpen || !student ? null : (
     <div className="add-user-overlay">
       <div
         className="add-user-modal is-medium"

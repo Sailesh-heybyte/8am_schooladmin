@@ -2,6 +2,23 @@ import { useState, useRef, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
 import "./TypeAhead.scss";
 
+function normalizeTypeAheadOptions(options) {
+  return options.map((opt) => {
+    if (typeof opt === "object" && opt !== null) {
+      return {
+        value: opt.value ?? opt.id ?? "",
+        label:
+          opt.label ??
+          opt.name ??
+          opt.schoolName ??
+          String(opt.value ?? opt.id ?? ""),
+        raw: opt,
+      };
+    }
+    return { value: String(opt), label: String(opt), raw: opt };
+  });
+}
+
 export default function TypeAhead({
   options = [],
   value = "",
@@ -14,14 +31,18 @@ export default function TypeAhead({
   className = "",
   style = {},
 }) {
+  // State management
   const [isOpen, setIsOpen] = useState(false);
   const [searchText, setSearchText] = useState("");
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
+  const [dropdownPosition, setDropdownPosition] = useState(null);
+
   const containerRef = useRef(null);
   const inputRef = useRef(null);
   const dropdownRef = useRef(null);
-  const [dropdownPosition, setDropdownPosition] = useState(null);
+  const selectedOptionRef = useRef(null);
 
+  // Effects
   const placeDropdown = () => {
     const rect = containerRef.current.getBoundingClientRect();
     const spaceBelow = window.innerHeight - rect.bottom;
@@ -34,37 +55,15 @@ export default function TypeAhead({
     });
   };
 
-  const normalizedOptions = useMemo(() => {
-    return options.map((opt) => {
-      if (typeof opt === "object" && opt !== null) {
-        return {
-          value: opt.value ?? opt.id ?? "",
-          label:
-            opt.label ??
-            opt.name ??
-            opt.schoolName ??
-            String(opt.value ?? opt.id ?? ""),
-          raw: opt,
-        };
-      }
-      return { value: String(opt), label: String(opt), raw: opt };
-    });
-  }, [options]);
-
-  const selectedOption = useMemo(() => {
-    return normalizedOptions.find((opt) => String(opt.value) === String(value));
-  }, [normalizedOptions, value]);
-
-  const selectedOptionRef = useRef(selectedOption);
   useEffect(() => {
-    selectedOptionRef.current = selectedOption;
-  }, [selectedOption]);
-
-  useEffect(() => {
+    const match = normalizeTypeAheadOptions(options).find(
+      (opt) => String(opt.value) === String(value),
+    );
+    selectedOptionRef.current = match;
     if (!isOpen) {
-      setSearchText(selectedOption ? selectedOption.label : "");
+      setSearchText(match ? match.label : "");
     }
-  }, [isOpen, selectedOption]);
+  }, [isOpen, options, value]);
 
   useEffect(() => {
     const closeIfOutside = (event) => {
@@ -75,7 +74,7 @@ export default function TypeAhead({
       }
       setIsOpen(false);
       setSearchText(
-        selectedOptionRef.current ? selectedOptionRef.current.label : ""
+        selectedOptionRef.current ? selectedOptionRef.current.label : "",
       );
       setHighlightedIndex(-1);
     };
@@ -98,17 +97,29 @@ export default function TypeAhead({
     };
   }, [isOpen]);
 
+  // Data processing
+  const normalizedOptions = useMemo(
+    () => normalizeTypeAheadOptions(options),
+    [options],
+  );
+
+  const selectedOption = useMemo(
+    () => normalizedOptions.find((opt) => String(opt.value) === String(value)),
+    [normalizedOptions, value],
+  );
+
   const filteredOptions = useMemo(() => {
     if (!searchText.trim()) return normalizedOptions;
     const query = searchText.toLowerCase().trim();
     return normalizedOptions.filter((opt) =>
-      opt.label.toLowerCase().includes(query)
+      opt.label.toLowerCase().includes(query),
     );
   }, [normalizedOptions, searchText]);
 
   const visibleOptions = filteredOptions.slice(0, 50);
   const hasMore = filteredOptions.length > 50;
 
+  // Event handlers
   const handleOpen = () => {
     if (disabled || isOpen) return;
     placeDropdown();
@@ -172,6 +183,7 @@ export default function TypeAhead({
     }
   };
 
+  // UI rendering
   return (
     <div
       ref={containerRef}
@@ -230,43 +242,43 @@ export default function TypeAhead({
             className="typeahead-dropdown"
             style={dropdownPosition}
           >
-          <div className="typeahead-options">
-            {loading ? (
-              <div className="typeahead-status">Loading options...</div>
-            ) : normalizedOptions.length === 0 ? (
-              <div className="typeahead-status">{emptyMessage}</div>
-            ) : filteredOptions.length === 0 ? (
-              <div className="typeahead-status">{noMatchMessage}</div>
-            ) : (
-              <>
-                {visibleOptions.map((opt, index) => {
-                  const isSelected = String(opt.value) === String(value);
-                  const isHighlighted = index === highlightedIndex;
+            <div className="typeahead-options">
+              {loading ? (
+                <div className="typeahead-status">Loading options...</div>
+              ) : normalizedOptions.length === 0 ? (
+                <div className="typeahead-status">{emptyMessage}</div>
+              ) : filteredOptions.length === 0 ? (
+                <div className="typeahead-status">{noMatchMessage}</div>
+              ) : (
+                <>
+                  {visibleOptions.map((opt, index) => {
+                    const isSelected = String(opt.value) === String(value);
+                    const isHighlighted = index === highlightedIndex;
 
-                  return (
-                    <div
-                      key={opt.value}
-                      className={`typeahead-option ${
-                        isSelected ? "is-selected" : ""
-                      } ${isHighlighted ? "is-highlighted" : ""}`}
-                      onClick={() => handleSelect(opt)}
-                      onMouseEnter={() => setHighlightedIndex(index)}
-                    >
-                      <span className="typeahead-label">{opt.label}</span>
-                      {isSelected && <i className="bi bi-check2 check-icon" />}
+                    return (
+                      <div
+                        key={opt.value}
+                        className={`typeahead-option ${
+                          isSelected ? "is-selected" : ""
+                        } ${isHighlighted ? "is-highlighted" : ""}`}
+                        onClick={() => handleSelect(opt)}
+                        onMouseEnter={() => setHighlightedIndex(index)}
+                      >
+                        <span className="typeahead-label">{opt.label}</span>
+                        {isSelected && <i className="bi bi-check2 check-icon" />}
+                      </div>
+                    );
+                  })}
+
+                  {hasMore && (
+                    <div className="typeahead-more">
+                      Showing 50 of {filteredOptions.length} results. Keep typing
+                      to narrow down.
                     </div>
-                  );
-                })}
-
-                {hasMore && (
-                  <div className="typeahead-more">
-                    Showing 50 of {filteredOptions.length} results. Keep typing
-                    to narrow down.
-                  </div>
-                )}
-              </>
-            )}
-          </div>
+                  )}
+                </>
+              )}
+            </div>
           </div>,
           document.body,
         )}

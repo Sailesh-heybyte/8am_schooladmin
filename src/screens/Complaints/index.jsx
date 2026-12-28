@@ -11,14 +11,19 @@ import { formatDateTime, formatEnumLabel } from "../../utils/helpers.js";
 import { getComplaints } from "../../api/complaints.js";
 
 export default function Complaints() {
+  // State management
   const [complaints, setComplaints] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [reloadTick, setReloadTick] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
   const [selectedComplaint, setSelectedComplaint] = useState(null);
 
+  const showLoading = useDebouncedLoading(loading, 250);
+
+  // Effects
   useEffect(() => {
     let isMounted = true;
 
@@ -26,6 +31,7 @@ export default function Complaints() {
       .then((data) => {
         if (!isMounted) return;
         setComplaints(data);
+        setError(null);
       })
       .catch((err) => {
         if (!isMounted) return;
@@ -38,21 +44,9 @@ export default function Complaints() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [reloadTick]);
 
-  const reloadComplaints = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await getComplaints();
-      setComplaints(data);
-    } catch (err) {
-      setError(err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
+  // Data processing
   const sortedComplaints = useMemo(
     () =>
       [...complaints].sort((a, b) =>
@@ -109,30 +103,32 @@ export default function Complaints() {
     searchQuery || statusFilter || categoryFilter,
   );
 
+  // Event handlers
+  const reloadComplaints = () => {
+    setLoading(true);
+    setError(null);
+    setReloadTick((prev) => prev + 1);
+  };
+
   const handleClearFilters = () => {
     setSearchQuery("");
     setStatusFilter("");
     setCategoryFilter("");
   };
 
-  const showLoading = useDebouncedLoading(loading, 250);
-
-  if (isPermissionDenied(error)) {
-    return (
-      <>
-        <PageTitle
-          title="Complaints"
-          description="Review and resolve complaints from parents."
-        />
-        <AccessRestricted
-          resource="complaints"
-          onRetry={reloadComplaints}
-        />
-      </>
-    );
-  }
-
-  return (
+  // UI rendering
+  return isPermissionDenied(error) ? (
+    <>
+      <PageTitle
+        title="Complaints"
+        description="Review and resolve complaints from parents."
+      />
+      <AccessRestricted
+        resource="complaints"
+        onRetry={reloadComplaints}
+      />
+    </>
+  ) : (
     <>
       <PageTitle
         title="Complaints"

@@ -537,19 +537,3 @@ export const getFormResponses = async (formId) =>
       (item) => String(item.formId) === String(formId),
     ),
   );
-
-export const getResponseCounts = async () => {
-  const counts = {};
-  readStoredResponses().forEach((item) => {
-    const key = String(item.formId);
-    counts[key] = (counts[key] || 0) + 1;
-  });
-  return counts;
-};
-
-export const getAllFormResponses = async () =>
-  sortNewestFirst(readStoredResponses());
-
-export function getAdmissionResponses() {
-  return sortNewestFirst(readStoredResponses().filter((row) => row.admission));
-}

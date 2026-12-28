@@ -1,48 +1,28 @@
 import { useEffect, useId, useRef, useState } from "react";
 
-import AdmissionsTable from "./AdmissionsTable.jsx";
+const ACTION_MENU_LABELS = {
+  "Move to follow-up": "Follow-up",
+  "Reject enquiry": "Reject",
+};
 
-import { actionMenuLabels, actions, dangerActions } from "./recordActions.js";
+const DANGER_ACTIONS = new Set(["Reject enquiry", "Mark as lost"]);
 
-function RecordTable({ title, rows, columns, open, modes, onAction }) {
-  const fields = columns.map(([key, label, render]) => ({
-    key,
-    label,
-    render,
-  }));
-  fields.push({
-    key: "actions",
-    render: (row) => (
-      <RowActions row={row} modes={modes} open={onAction || open} />
-    ),
-  });
-
-  return (
-    <div className="adm-leads adm-records">
-      <AdmissionsTable
-        rows={rows}
-        title={title}
-        columns={fields}
-        onRowOpen={open}
-        searchKeys={["parent", "phone", "area", "email", "student", "section"]}
-      />
-    </div>
-  );
-}
-
-function RowActions({ row, open, modes = actions[row.step], disabled = [] }) {
+function RowActions({ row, open, modes = [], disabled = [] }) {
+  // State management
   const [expanded, setExpanded] = useState(false);
 
   const trigger = useRef(null);
   const panel = useRef(null);
   const id = useId();
 
+  // Effects
   useEffect(() => {
-    if (!expanded) return;
+    if (!expanded) return undefined;
     const menu = panel.current;
     const dismiss = (event) => {
-      if (event.target === window || !menu.contains(event.target))
+      if (event.target === window || !menu.contains(event.target)) {
         menu.hidePopover();
+      }
     };
     window.addEventListener("scroll", dismiss, true);
     window.addEventListener("resize", dismiss);
@@ -52,6 +32,7 @@ function RowActions({ row, open, modes = actions[row.step], disabled = [] }) {
     };
   }, [expanded]);
 
+  // Event handlers
   const handleToggle = (event) => {
     event.preventDefault();
 
@@ -88,7 +69,7 @@ function RowActions({ row, open, modes = actions[row.step], disabled = [] }) {
           window.innerWidth - menu.offsetWidth - 6,
         ),
       ) + "px";
-    menu.querySelector("button").focus({ preventScroll: true });
+    menu.querySelector("button")?.focus({ preventScroll: true });
   };
 
   const handleMenuKeyDown = (event) => {
@@ -103,7 +84,7 @@ function RowActions({ row, open, modes = actions[row.step], disabled = [] }) {
       const delta = event.key === "ArrowDown" ? 1 : -1;
       items[
         (items.indexOf(event.target) + delta + items.length) % items.length
-      ].focus();
+      ]?.focus();
     }
   };
 
@@ -113,6 +94,7 @@ function RowActions({ row, open, modes = actions[row.step], disabled = [] }) {
     open(row, mode);
   };
 
+  // UI rendering
   return (
     <>
       <button
@@ -144,10 +126,10 @@ function RowActions({ row, open, modes = actions[row.step], disabled = [] }) {
                 ? "Publish the form to copy its link"
                 : undefined
             }
-            className={dangerActions.has(mode) ? "danger" : ""}
+            className={DANGER_ACTIONS.has(mode) ? "danger" : ""}
             onClick={() => handleAction(mode)}
           >
-            {actionMenuLabels[mode] || mode}
+            {ACTION_MENU_LABELS[mode] || mode}
           </button>
         ))}
       </div>
@@ -156,4 +138,4 @@ function RowActions({ row, open, modes = actions[row.step], disabled = [] }) {
 }
 
 export { RowActions };
-export default RecordTable;
+export default RowActions;

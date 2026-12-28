@@ -2,8 +2,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import AdmissionsTable from "../Admissions/AdmissionsTable.jsx";
-import { RowActions } from "../Admissions/RecordTable.jsx";
+import RowActions from "../Admissions/RowActions.jsx";
 import SelectDropdown from "../../components/SelectDropdown.jsx";
+import FeeStructureDrawer from "./FeeStructureDrawer.jsx";
 import {
   finalizeFeeStructures,
   getFeeStructures,
@@ -16,94 +17,33 @@ import "../Admissions/Admissions.scss";
 import "../Admissions/EnquiryFiltersButton.scss";
 import "./FeeStructureTab.scss";
 
-function formatLockDate(iso) {
-  if (!iso) return "";
-  const parsed = new Date(iso);
-  if (Number.isNaN(parsed.getTime())) return "";
-  return parsed.toLocaleDateString("en-IN", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-}
-
-function ConfirmLockDialog({
-  title,
-  message,
-  confirmLabel,
-  busy,
-  onConfirm,
-  onCancel,
+function FeeStructureTab({
+  year,
+  academicYears,
+  classes,
+  onYearChange,
+  onSaved,
 }) {
-  const dialogRef = useRef(null);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (dialog && !dialog.open) dialog.showModal();
-    return () => {
-      if (dialog?.open) dialog.close();
-    };
-  }, []);
-
-  return createPortal(
-    <dialog
-      ref={dialogRef}
-      className="fin-fs-confirm-dialog"
-      aria-labelledby="fs-confirm-title"
-      onCancel={(event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        if (!busy) onCancel();
-      }}
-      onMouseDown={(event) => {
-        event.stopPropagation();
-        if (event.target === dialogRef.current && !busy) onCancel();
-      }}
-    >
-      <div className="fin-fs-confirm-body">
-        <span className="fin-fs-confirm-icon" aria-hidden="true">
-          <i className="bi bi-lock-fill" />
-        </span>
-        <div>
-          <h3 id="fs-confirm-title">{title}</h3>
-          <p>{message}</p>
-        </div>
-      </div>
-      <footer className="fin-fs-confirm-foot">
-        <button
-          type="button"
-          className="fin-fs-btn"
-          disabled={busy}
-          onClick={onCancel}
-        >
-          Cancel
-        </button>
-        <button
-          type="button"
-          className="fin-fs-btn is-primary"
-          disabled={busy}
-          onClick={onConfirm}
-        >
-          <i className="bi bi-lock-fill" aria-hidden="true" />
-          <span>{busy ? "Finalizing…" : confirmLabel}</span>
-        </button>
-      </footer>
-    </dialog>,
-    document.body,
-  );
-}
-
-function StructureFiltersButton({ classes, filters, onChange }) {
-  const [open, setOpen] = useState(false);
+  // State management
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [filters, setFilters] = useState({ status: "all", class_id: "all" });
+  const [editingId, setEditingId] = useState(null);
+  const [lockTarget, setLockTarget] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [confirmYearModal, setConfirmYearModal] = useState(false);
+  const [drawerError, setDrawerError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [filterOpen, setFilterOpen] = useState(false);
   const [menuStyle, setMenuStyle] = useState(null);
-  const triggerRef = useRef(null);
-  const popoverRef = useRef(null);
 
-  const activeCount =
-    (filters.status !== "all" ? 1 : 0) + (filters.class_id !== "all" ? 1 : 0);
+  const filterTriggerRef = useRef(null);
+  const filterPopoverRef = useRef(null);
 
-  const place = () => {
-    const rect = triggerRef.current?.getBoundingClientRect();
+  // Effects
+  const placeFilters = () => {
+    const rect = filterTriggerRef.current?.getBoundingClientRect();
     if (!rect) return null;
     const width = Math.min(340, window.innerWidth - 16);
     const left = Math.max(
@@ -123,22 +63,22 @@ function StructureFiltersButton({ classes, filters, onChange }) {
   };
 
   useEffect(() => {
-    if (!open) return undefined;
+    if (!filterOpen) return undefined;
     const onDown = (event) => {
       if (
-        triggerRef.current?.contains(event.target) ||
-        popoverRef.current?.contains(event.target)
+        filterTriggerRef.current?.contains(event.target) ||
+        filterPopoverRef.current?.contains(event.target)
       ) {
         return;
       }
-      setOpen(false);
+      setFilterOpen(false);
     };
     const onReposition = () => {
-      const next = place();
+      const next = placeFilters();
       if (next) setMenuStyle(next);
     };
     const onKey = (event) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") setFilterOpen(false);
     };
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);
@@ -150,446 +90,7 @@ function StructureFiltersButton({ classes, filters, onChange }) {
       window.removeEventListener("scroll", onReposition, true);
       window.removeEventListener("resize", onReposition);
     };
-  }, [open]);
-
-  return (
-    <>
-      <button
-        ref={triggerRef}
-        type="button"
-        className={`enq-filters-trigger${open ? " is-open" : ""}${
-          activeCount > 0 ? " is-set" : ""
-        }`}
-        aria-expanded={open}
-        aria-haspopup="dialog"
-        onClick={() => {
-          if (open) {
-            setOpen(false);
-            return;
-          }
-          const pos = place();
-          if (pos) {
-            setMenuStyle(pos);
-            setOpen(true);
-          }
-        }}
-      >
-        <i className="bi bi-sliders2" aria-hidden="true" />
-        <span>Filters</span>
-        {activeCount > 0 && (
-          <span className="enq-filters-badge">{activeCount}</span>
-        )}
-      </button>
-
-      {open &&
-        menuStyle &&
-        createPortal(
-          <div
-            ref={popoverRef}
-            role="dialog"
-            aria-label="Filter fee structures"
-            className="enq-filters-popover"
-            style={menuStyle}
-          >
-            <div className="enq-filters-head">
-              <p className="enq-filters-title">Filters</p>
-              {activeCount > 0 && (
-                <button
-                  type="button"
-                  className="enq-filters-reset"
-                  onClick={() => onChange({ status: "all", class_id: "all" })}
-                >
-                  Reset
-                </button>
-              )}
-            </div>
-
-            <section className="enq-filters-group">
-              <p className="enq-filters-label">Status</p>
-              <div className="enq-filters-choices">
-                {[
-                  { value: "all", label: "All statuses" },
-                  { value: "draft", label: "Draft" },
-                  { value: "finalized", label: "Finalized" },
-                ].map((opt) => (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    className={`enq-filter-chip${
-                      filters.status === opt.value ? " is-active" : ""
-                    }`}
-                    onClick={() => onChange({ ...filters, status: opt.value })}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-            </section>
-
-            <section className="enq-filters-group">
-              <p className="enq-filters-label">Class</p>
-              <div className="enq-filters-choices">
-                <button
-                  type="button"
-                  className={`enq-filter-chip${
-                    filters.class_id === "all" ? " is-active" : ""
-                  }`}
-                  onClick={() => onChange({ ...filters, class_id: "all" })}
-                >
-                  All classes
-                </button>
-                {classes.map((grade) => (
-                  <button
-                    key={grade.id}
-                    type="button"
-                    className={`enq-filter-chip${
-                      filters.class_id === grade.id ? " is-active" : ""
-                    }`}
-                    onClick={() => onChange({ ...filters, class_id: grade.id })}
-                  >
-                    {grade.label}
-                  </button>
-                ))}
-              </div>
-            </section>
-
-            <div className="enq-filters-foot">
-              <button
-                type="button"
-                className="enq-filters-done"
-                onClick={() => setOpen(false)}
-              >
-                Done
-              </button>
-            </div>
-          </div>,
-          document.body,
-        )}
-    </>
-  );
-}
-
-function FeeStructureDrawer({
-  structure,
-  yearLabel,
-  activeGrade,
-  siblingDraftSections,
-  saving,
-  error,
-  onSave,
-  onClose,
-}) {
-  const dialogRef = useRef(null);
-  const [draftComponents, setDraftComponents] = useState(() =>
-    structure.components.map((item) => ({ ...item })),
-  );
-  const [applyAllSections, setApplyAllSections] = useState(false);
-  const [confirmOpen, setConfirmOpen] = useState(false);
-
-  const isLocked = Boolean(structure.finalized);
-  const lockedDate = formatLockDate(structure.finalized_at);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (dialog && !dialog.open) dialog.showModal();
-    return () => {
-      if (dialog?.open) dialog.close();
-    };
-  }, []);
-
-  const handleComponentChange = (id, patch) => {
-    setDraftComponents((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, ...patch } : item)),
-    );
-  };
-
-  const handleAddComponent = () => {
-    setDraftComponents((prev) => [
-      ...prev,
-      {
-        id: `cmp-${Date.now()}-${prev.length}`,
-        name: "",
-        amount: 0,
-        note: "",
-      },
-    ]);
-  };
-
-  const handleRemoveComponent = (id) => {
-    setDraftComponents((prev) => prev.filter((item) => item.id !== id));
-  };
-
-  const draftTotal = (isLocked ? structure.components : draftComponents).reduce(
-    (sum, item) => sum + Math.max(0, Number(item.amount) || 0),
-    0,
-  );
-
-  const handleSubmit = (event) => {
-    event.preventDefault();
-    if (isLocked) return;
-    onSave(draftComponents, applyAllSections, false);
-  };
-
-  return (
-    <>
-      <dialog
-        ref={dialogRef}
-        className="fin-fs-drawer"
-        aria-labelledby="fs-drawer-heading"
-        onCancel={onClose}
-        onMouseDown={(event) => {
-          if (event.target === dialogRef.current) onClose();
-        }}
-      >
-        <header className="fin-fs-drawer-head">
-          <div>
-            <div className="fin-fs-drawer-meta">
-              <span>{yearLabel}</span>
-              <span
-                className={`fin-fs-state-tag${isLocked ? " is-locked" : ""}`}
-              >
-                {isLocked ? (
-                  <>
-                    <i className="bi bi-lock-fill" aria-hidden="true" />
-                    <span>Finalized</span>
-                  </>
-                ) : (
-                  <span>Draft</span>
-                )}
-              </span>
-            </div>
-            <h2 id="fs-drawer-heading">
-              {structure.grade} · {structure.section}
-            </h2>
-          </div>
-          <button
-            type="button"
-            className="fin-fs-drawer-close"
-            aria-label="Close"
-            onClick={onClose}
-          >
-            <i className="bi bi-x-lg" aria-hidden="true" />
-          </button>
-        </header>
-
-        <div className="fin-fs-drawer-hero">
-          <span>Total lump-sum fee</span>
-          <strong>{money(draftTotal)}</strong>
-        </div>
-
-        {isLocked ? (
-          <>
-            <div className="fin-fs-drawer-body">
-              <p className="fin-fs-desk-notice">
-                <i className="bi bi-lock-fill" aria-hidden="true" />
-                <span>
-                  This fee structure is finalized for {yearLabel}
-                  {lockedDate ? ` (${lockedDate})` : ""} and cannot be edited.
-                </span>
-              </p>
-
-              <div className="fin-fs-items-head">
-                <span>Component</span>
-                <span>Fixed price</span>
-              </div>
-
-              <ul className="fin-fs-readonly-list">
-                {structure.components.map((item) => (
-                  <li key={item.id}>
-                    <div>
-                      <strong>{item.name}</strong>
-                      {item.note && <small>{item.note}</small>}
-                    </div>
-                    <b>{money(item.amount)}</b>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <footer className="fin-fs-drawer-foot">
-              <div className="fin-fs-foot-actions">
-                <button
-                  type="button"
-                  className="fin-fs-btn is-primary"
-                  onClick={onClose}
-                >
-                  Close
-                </button>
-              </div>
-            </footer>
-          </>
-        ) : (
-          <>
-            <form
-              id="fee-structure-form"
-              className="fin-fs-drawer-body"
-              onSubmit={handleSubmit}
-            >
-              <div className="fin-fs-items-head">
-                <span>Component</span>
-                <span>Fixed price</span>
-              </div>
-
-              <div className="fin-fs-items">
-                {draftComponents.map((item, idx) => (
-                  <div className="fin-fs-item" key={item.id}>
-                    <div className="fin-fs-item-name">
-                      <input
-                        type="text"
-                        className="is-title"
-                        aria-label={`Component ${idx + 1} name`}
-                        placeholder="Component name (e.g. Tuition Fee)"
-                        value={item.name}
-                        onChange={(e) =>
-                          handleComponentChange(item.id, {
-                            name: e.target.value,
-                          })
-                        }
-                      />
-                      <input
-                        type="text"
-                        className="is-note"
-                        aria-label={`Component ${idx + 1} note`}
-                        placeholder="Add note (optional)"
-                        value={item.note || ""}
-                        onChange={(e) =>
-                          handleComponentChange(item.id, {
-                            note: e.target.value,
-                          })
-                        }
-                      />
-                    </div>
-
-                    <div className="fin-fs-item-price">
-                      <span>₹</span>
-                      <input
-                        type="number"
-                        min="0"
-                        step="1"
-                        aria-label={`Component ${idx + 1} price`}
-                        value={item.amount}
-                        onChange={(e) =>
-                          handleComponentChange(item.id, {
-                            amount: e.target.value,
-                          })
-                        }
-                      />
-                    </div>
-
-                    <button
-                      type="button"
-                      className="fin-fs-item-remove"
-                      aria-label="Remove component"
-                      disabled={draftComponents.length === 1}
-                      onClick={() => handleRemoveComponent(item.id)}
-                    >
-                      <i className="bi bi-trash" aria-hidden="true" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-
-              <button
-                type="button"
-                className="fin-fs-add-link"
-                onClick={handleAddComponent}
-              >
-                <i className="bi bi-plus-lg" aria-hidden="true" />
-                <span>Add fee component</span>
-              </button>
-
-              {error && (
-                <p className="fin-fs-drawer-error" role="alert">
-                  {error}
-                </p>
-              )}
-            </form>
-
-            <footer className="fin-fs-drawer-foot">
-              {activeGrade && siblingDraftSections.length > 1 && (
-                <label className="fin-fs-apply-all">
-                  <input
-                    type="checkbox"
-                    checked={applyAllSections}
-                    onChange={(e) => setApplyAllSections(e.target.checked)}
-                  />
-                  <span>
-                    Apply to draft sections of {structure.grade} (
-                    {siblingDraftSections.map((s) => s.section_id).join(", ")})
-                  </span>
-                </label>
-              )}
-
-              <div className="fin-fs-foot-actions">
-                <button
-                  type="button"
-                  className="fin-fs-btn"
-                  disabled={saving}
-                  onClick={onClose}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  form="fee-structure-form"
-                  className="fin-fs-btn"
-                  disabled={saving}
-                >
-                  {saving ? "Saving…" : "Save draft"}
-                </button>
-                <button
-                  type="button"
-                  className="fin-fs-btn is-primary"
-                  disabled={saving}
-                  onClick={() => setConfirmOpen(true)}
-                >
-                  <i className="bi bi-lock" aria-hidden="true" />
-                  <span>Finalize &amp; lock</span>
-                </button>
-              </div>
-            </footer>
-          </>
-        )}
-      </dialog>
-
-      {confirmOpen && (
-        <ConfirmLockDialog
-          title={`Finalize ${
-            applyAllSections
-              ? `${structure.grade} (${siblingDraftSections.map((s) => s.section_id).join(", ")})`
-              : `${structure.grade} · ${structure.section}`
-          }?`}
-          message={`Once finalized, these fee components and fixed prices will be permanently locked for ${yearLabel} and cannot be edited.`}
-          confirmLabel="Confirm & lock"
-          busy={saving}
-          onCancel={() => setConfirmOpen(false)}
-          onConfirm={() => {
-            setConfirmOpen(false);
-            onSave(draftComponents, applyAllSections, true);
-          }}
-        />
-      )}
-    </>
-  );
-}
-
-function FeeStructureTab({
-  year,
-  academicYears,
-  classes,
-  onYearChange,
-  onSaved,
-}) {
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [filters, setFilters] = useState({ status: "all", class_id: "all" });
-  const [editingId, setEditingId] = useState(null);
-  const [lockTarget, setLockTarget] = useState(null);
-  const [saving, setSaving] = useState(false);
-  const [confirmYearModal, setConfirmYearModal] = useState(false);
-  const [drawerError, setDrawerError] = useState("");
-  const [notice, setNotice] = useState("");
+  }, [filterOpen]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -612,6 +113,7 @@ function FeeStructureTab({
     return () => controller.abort();
   }, [year]);
 
+  // Data processing
   const structures = useMemo(() => data?.structures || [], [data]);
   const finalizedCount = structures.filter((item) => item.finalized).length;
   const draftCount = structures.length - finalizedCount;
@@ -656,7 +158,46 @@ function FeeStructureTab({
       )
     : [];
   const yearLabel = academicYears.find((y) => y.id === year)?.label || year;
+  const yearOptions = academicYears.map((item) => ({
+    value: item.id,
+    label: item.label,
+  }));
+  const filterKey = `${year}|${filters.status}|${filters.class_id}`;
+  const activeFilterCount =
+    (filters.status !== "all" ? 1 : 0) + (filters.class_id !== "all" ? 1 : 0);
 
+  const lockDialog = confirmYearModal
+    ? {
+        kind: "year",
+        title: `Finalize ${yearLabel} fee structures?`,
+        message: `Once finalized, fee components and fixed prices for all classes and sections in ${yearLabel} will be permanently locked and cannot be edited.`,
+        confirmLabel: `Finalize ${yearLabel}`,
+      }
+    : lockTarget
+      ? {
+          kind: "row",
+          title: `Finalize ${lockTarget.grade} · ${lockTarget.section}?`,
+          message: `Once finalized, these fee components and fixed prices will be permanently locked for ${yearLabel} and cannot be edited.`,
+          confirmLabel: "Confirm & lock",
+        }
+      : null;
+
+  // Event handlers
+  const handleConfirmDialogRef = (node) => {
+    if (node && !node.open) node.showModal();
+  };
+
+  const handleToggleFilters = () => {
+    if (filterOpen) {
+      setFilterOpen(false);
+      return;
+    }
+    const pos = placeFilters();
+    if (pos) {
+      setMenuStyle(pos);
+      setFilterOpen(true);
+    }
+  };
   const handleSave = async (draftComponents, applyAllSections, finalize) => {
     if (!editingStructure) return;
 
@@ -823,18 +364,10 @@ function FeeStructureTab({
     },
   ];
 
-  const yearOptions = academicYears.map((item) => ({
-    value: item.id,
-    label: item.label,
-  }));
-
-  if (loading) {
-    return <p className="fin-fs-loading">Loading fee structures…</p>;
-  }
-
-  const filterKey = `${year}|${filters.status}|${filters.class_id}`;
-
-  return (
+  // UI rendering
+  return loading ? (
+    <p className="fin-fs-loading">Loading fee structures…</p>
+  ) : (
     <div className="fin-structure">
       <div className="fin-fs-canvas">
         <section className="fin-fs-strip" aria-label="Academic year setup summary">
@@ -963,11 +496,124 @@ function FeeStructureTab({
                     searchable={false}
                   />
                 )}
-                <StructureFiltersButton
-                  classes={classes}
-                  filters={filters}
-                  onChange={setFilters}
-                />
+                <button
+                  ref={filterTriggerRef}
+                  type="button"
+                  className={`enq-filters-trigger${filterOpen ? " is-open" : ""}${
+                    activeFilterCount > 0 ? " is-set" : ""
+                  }`}
+                  aria-expanded={filterOpen}
+                  aria-haspopup="dialog"
+                  onClick={handleToggleFilters}
+                >
+                  <i className="bi bi-sliders2" aria-hidden="true" />
+                  <span>Filters</span>
+                  {activeFilterCount > 0 && (
+                    <span className="enq-filters-badge">{activeFilterCount}</span>
+                  )}
+                </button>
+
+                {filterOpen &&
+                  menuStyle &&
+                  createPortal(
+                    <div
+                      ref={filterPopoverRef}
+                      role="dialog"
+                      aria-label="Filter fee structures"
+                      className="enq-filters-popover"
+                      style={menuStyle}
+                    >
+                      <div className="enq-filters-head">
+                        <p className="enq-filters-title">Filters</p>
+                        {activeFilterCount > 0 && (
+                          <button
+                            type="button"
+                            className="enq-filters-reset"
+                            onClick={() =>
+                              setFilters({ status: "all", class_id: "all" })
+                            }
+                          >
+                            Reset
+                          </button>
+                        )}
+                      </div>
+
+                      <section className="enq-filters-group">
+                        <p className="enq-filters-label">Status</p>
+                        <div className="enq-filters-choices">
+                          {[
+                            { value: "all", label: "All statuses" },
+                            { value: "draft", label: "Draft" },
+                            { value: "finalized", label: "Finalized" },
+                          ].map((opt) => (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              className={`enq-filter-chip${
+                                filters.status === opt.value ? " is-active" : ""
+                              }`}
+                              onClick={() =>
+                                setFilters((prev) => ({
+                                  ...prev,
+                                  status: opt.value,
+                                }))
+                              }
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
+                        </div>
+                      </section>
+
+                      <section className="enq-filters-group">
+                        <p className="enq-filters-label">Class</p>
+                        <div className="enq-filters-choices">
+                          <button
+                            type="button"
+                            className={`enq-filter-chip${
+                              filters.class_id === "all" ? " is-active" : ""
+                            }`}
+                            onClick={() =>
+                              setFilters((prev) => ({
+                                ...prev,
+                                class_id: "all",
+                              }))
+                            }
+                          >
+                            All classes
+                          </button>
+                          {classes.map((grade) => (
+                            <button
+                              key={grade.id}
+                              type="button"
+                              className={`enq-filter-chip${
+                                filters.class_id === grade.id ? " is-active" : ""
+                              }`}
+                              onClick={() =>
+                                setFilters((prev) => ({
+                                  ...prev,
+                                  class_id: grade.id,
+                                }))
+                              }
+                            >
+                              {grade.label}
+                            </button>
+                          ))}
+                        </div>
+                      </section>
+
+                      <div className="enq-filters-foot">
+                        <button
+                          type="button"
+                          className="enq-filters-done"
+                          onClick={() => setFilterOpen(false)}
+                        >
+                          Done
+                        </button>
+                      </div>
+                    </div>,
+                    document.body,
+                  )}
               </div>
             }
             rows={filteredStructures}
@@ -1000,27 +646,65 @@ function FeeStructureTab({
         />
       )}
 
-      {confirmYearModal && (
-        <ConfirmLockDialog
-          title={`Finalize ${yearLabel} fee structures?`}
-          message={`Once finalized, fee components and fixed prices for all classes and sections in ${yearLabel} will be permanently locked and cannot be edited.`}
-          confirmLabel={`Finalize ${yearLabel}`}
-          busy={saving}
-          onCancel={() => setConfirmYearModal(false)}
-          onConfirm={handleFinalizeYear}
-        />
-      )}
-
-      {lockTarget && (
-        <ConfirmLockDialog
-          title={`Finalize ${lockTarget.grade} · ${lockTarget.section}?`}
-          message={`Once finalized, these fee components and fixed prices will be permanently locked for ${yearLabel} and cannot be edited.`}
-          confirmLabel="Confirm & lock"
-          busy={saving}
-          onCancel={() => setLockTarget(null)}
-          onConfirm={handleFinalizeRow}
-        />
-      )}
+      {lockDialog &&
+        createPortal(
+          <dialog
+            ref={handleConfirmDialogRef}
+            className="fin-fs-confirm-dialog"
+            aria-labelledby="fs-confirm-title"
+            onCancel={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              if (!saving) {
+                if (lockDialog.kind === "year") setConfirmYearModal(false);
+                else setLockTarget(null);
+              }
+            }}
+            onMouseDown={(event) => {
+              event.stopPropagation();
+              if (event.target === event.currentTarget && !saving) {
+                if (lockDialog.kind === "year") setConfirmYearModal(false);
+                else setLockTarget(null);
+              }
+            }}
+          >
+            <div className="fin-fs-confirm-body">
+              <span className="fin-fs-confirm-icon" aria-hidden="true">
+                <i className="bi bi-lock-fill" />
+              </span>
+              <div>
+                <h3 id="fs-confirm-title">{lockDialog.title}</h3>
+                <p>{lockDialog.message}</p>
+              </div>
+            </div>
+            <footer className="fin-fs-confirm-foot">
+              <button
+                type="button"
+                className="fin-fs-btn"
+                disabled={saving}
+                onClick={() => {
+                  if (lockDialog.kind === "year") setConfirmYearModal(false);
+                  else setLockTarget(null);
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="fin-fs-btn is-primary"
+                disabled={saving}
+                onClick={() => {
+                  if (lockDialog.kind === "year") handleFinalizeYear();
+                  else handleFinalizeRow();
+                }}
+              >
+                <i className="bi bi-lock-fill" aria-hidden="true" />
+                <span>{saving ? "Finalizing…" : lockDialog.confirmLabel}</span>
+              </button>
+            </footer>
+          </dialog>,
+          document.body,
+        )}
     </div>
   );
 }

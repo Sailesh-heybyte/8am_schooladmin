@@ -40,7 +40,7 @@ export default function BranchUserModal({
   onClose,
   onSaved,
 }) {
-  const isPinned = Boolean(me.branch_id);
+  // State management
   const [formData, setFormData] = useState(INITIAL_FORM_DATA);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -51,17 +51,19 @@ export default function BranchUserModal({
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState("");
 
+  // Effects
   useEffect(() => {
     if (!isOpen) return;
 
+    const pinned = Boolean(me.branch_id);
     setFormData({
       ...INITIAL_FORM_DATA,
-      branchId: isPinned ? me.branch_id : "",
+      branchId: pinned ? me.branch_id : "",
     });
     setError("");
     setIsSubmitting(false);
 
-    if (!isPinned) {
+    if (!pinned) {
       loadBranches();
     }
 
@@ -87,10 +89,18 @@ export default function BranchUserModal({
     return () => {
       isMounted = false;
     };
-  }, [isOpen, isPinned, me.branch_id, loadBranches]);
+  }, [isOpen, me.branch_id, loadBranches]);
 
-  if (!isOpen) return null;
+  // Data processing
+  const isPinned = Boolean(me.branch_id);
+  const isSaveDisabled =
+    isSubmitting ||
+    loading ||
+    (!isPinned && branchesLoading) ||
+    Boolean(loadError) ||
+    (!isPinned && Boolean(branchesError));
 
+  // Event handlers
   const handleChange = (field, value) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
@@ -211,19 +221,13 @@ export default function BranchUserModal({
     }
   };
 
-  const isSaveDisabled =
-    isSubmitting ||
-    loading ||
-    (!isPinned && branchesLoading) ||
-    Boolean(loadError) ||
-    (!isPinned && Boolean(branchesError));
-
   const requestClose = () => {
     if (isSubmitting) return;
     onClose();
   };
 
-  return (
+  // UI rendering
+  return !isOpen ? null : (
     <div className="add-user-overlay">
       <div className="add-user-modal" onMouseDown={(e) => e.stopPropagation()}>
         <div className="add-user-header">

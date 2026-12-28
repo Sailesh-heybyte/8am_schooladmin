@@ -1,11 +1,14 @@
 import { useEffect, useRef } from "react";
-import { money } from "../overviewData.js";
+
+import { money } from "./overviewData.js";
 
 import "./ReceiptModal.scss";
 
 function ReceiptModal({ receipt, onClose }) {
+  // State management
   const dialogRef = useRef(null);
 
+  // Effects
   useEffect(() => {
     const dialog = dialogRef.current;
     if (dialog && !dialog.open) dialog.showModal();
@@ -14,9 +17,8 @@ function ReceiptModal({ receipt, onClose }) {
     };
   }, []);
 
-  if (!receipt) return null;
-
-  const formattedDate = receipt.date
+  // Data processing
+  const formattedDate = receipt?.date
     ? new Date(
         receipt.date.length === 10 ? `${receipt.date}T00:00:00` : receipt.date,
       ).toLocaleDateString("en-IN", {
@@ -26,7 +28,8 @@ function ReceiptModal({ receipt, onClose }) {
       })
     : "—";
 
-  return (
+  // UI rendering
+  return !receipt ? null : (
     <dialog
       ref={dialogRef}
       className="fin-receipt-dialog"

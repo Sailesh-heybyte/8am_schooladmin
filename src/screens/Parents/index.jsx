@@ -12,11 +12,13 @@ import { useDebouncedLoading } from "../../hooks/useDebouncedLoading.js";
 import { getParents, setParentActive } from "../../api/parents.js";
 
 export default function Parents() {
+  // State management
   const { me } = useOutletContext();
 
   const [parents, setParents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [reloadTick, setReloadTick] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
   const [branchFilter, setBranchFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
@@ -28,15 +30,17 @@ export default function Parents() {
   const [openMenuParentId, setOpenMenuParentId] = useState(null);
   const [parentForDetails, setParentForDetails] = useState(null);
 
+  const showLoading = useDebouncedLoading(loading, 250);
+
+  // Effects
   useEffect(() => {
     let isMounted = true;
-    setLoading(true);
-    setError(null);
 
     getParents()
       .then((data) => {
         if (!isMounted) return;
         setParents(data);
+        setError(null);
       })
       .catch((err) => {
         if (!isMounted) return;
@@ -49,7 +53,7 @@ export default function Parents() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [reloadTick]);
 
   useEffect(() => {
     if (!openMenuParentId) return;
@@ -64,35 +68,7 @@ export default function Parents() {
     return () => document.removeEventListener("click", handleClickOutside);
   }, [openMenuParentId]);
 
-  const reloadParents = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await getParents();
-      setParents(data);
-    } catch (err) {
-      setError(err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleConfirmToggle = async () => {
-    if (!parentToToggle) return;
-    setIsToggling(true);
-    setToggleError("");
-
-    try {
-      await setParentActive(parentToToggle.id, !parentToToggle.isActive);
-      setParentToToggle(null);
-      await reloadParents();
-    } catch (err) {
-      setToggleError(err.message || "Failed to update parent status.");
-    } finally {
-      setIsToggling(false);
-    }
-  };
-
+  // Data processing
   const branchOptions = [
     ...new Set(parents.map((parent) => parent.branchName).filter(Boolean)),
   ].sort((a, b) => a.localeCompare(b));
@@ -101,12 +77,6 @@ export default function Parents() {
     searchQuery.trim() !== "" ||
     branchFilter !== "" ||
     statusFilter !== "";
-
-  const handleClear = () => {
-    setSearchQuery("");
-    setBranchFilter("");
-    setStatusFilter("");
-  };
 
   const filteredParents = parents.filter((parent) => {
     const search = searchQuery.trim().toLowerCase();
@@ -125,26 +95,49 @@ export default function Parents() {
     return matchesSearch && matchesBranch && matchesStatus;
   });
 
+  // Event handlers
+  const reloadParents = () => {
+    setLoading(true);
+    setError(null);
+    setReloadTick((prev) => prev + 1);
+  };
+
+  const handleConfirmToggle = async () => {
+    if (!parentToToggle) return;
+    setIsToggling(true);
+    setToggleError("");
+
+    try {
+      await setParentActive(parentToToggle.id, !parentToToggle.isActive);
+      setParentToToggle(null);
+      reloadParents();
+    } catch (err) {
+      setToggleError(err.message || "Failed to update parent status.");
+    } finally {
+      setIsToggling(false);
+    }
+  };
+
+  const handleClear = () => {
+    setSearchQuery("");
+    setBranchFilter("");
+    setStatusFilter("");
+  };
+
   const openCreate = () => {
     setIsModalOpen(true);
   };
 
-  const showLoading = useDebouncedLoading(loading, 250);
-
-  if (isPermissionDenied(error)) {
-    return (
-      <>
-        <PageTitle
-          title="Parents"
-          description="Manage parents and guardians."
-        />
-        <AccessRestricted resource="parents" onRetry={reloadParents} />
-      </>
-    );
-  }
-
-
-  return (
+  // UI rendering
+  return isPermissionDenied(error) ? (
+    <>
+      <PageTitle
+        title="Parents"
+        description="Manage parents and guardians."
+      />
+      <AccessRestricted resource="parents" onRetry={reloadParents} />
+    </>
+  ) : (
     <>
       <PageTitle
         title="Parents"

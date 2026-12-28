@@ -1,129 +1,13 @@
 import { useEffect, useState } from "react";
-
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 
 import FormImage from "./FormImage.jsx";
-import { RatingStars, ScaleSlider } from "./FieldControls.jsx";
-import { TimeChooser } from "./DateTimeFields.jsx";
+import TimeChooser from "./TimeChooser.jsx";
 
 import { getDefaultPlaceholder, isDisplayField } from "../../mocks/forms.js";
 import { readFormImage } from "../../utils/readFormImage.js";
 import { getOptionLetter, getScaleBounds } from "./formHelpers.js";
-
-function SortableCanvasField({
-  field,
-  questionNumber,
-  selected,
-  onSelect,
-  onRemove,
-  onChange,
-  onImageError,
-}) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({
-    id: field.id,
-  });
-
-  const handleSelect = (event) => {
-    event.stopPropagation();
-    onSelect();
-  };
-
-  const handleRemove = (event) => {
-    event.stopPropagation();
-    onRemove();
-  };
-
-  return (
-    <div
-      ref={setNodeRef}
-      className={`page-field-block builder-canvas-field${
-        selected ? " is-selected" : ""
-      }`}
-      style={{
-        transform: CSS.Transform.toString(transform),
-        transition,
-        opacity: isDragging ? 0.55 : 1,
-      }}
-      onClick={handleSelect}
-    >
-      <div className="builder-canvas-tools" onClick={stopCardClick}>
-        <button
-          type="button"
-          className="builder-drag-handle"
-          {...attributes}
-          {...listeners}
-        >
-          <i className="bi bi-grip-vertical"></i>
-        </button>
-        <button
-          type="button"
-          className="action-icon danger"
-          disabled={Boolean(field.admissionKey)}
-          title={
-            field.admissionKey ? "Standard Admissions field" : "Remove field"
-          }
-          onClick={handleRemove}
-        >
-          <i className="bi bi-trash"></i>
-        </button>
-      </div>
-      <div className="question-header">
-        {questionNumber && (
-          <span className="question-number-badge" aria-hidden="true">
-            {questionNumber}
-          </span>
-        )}
-        <div className="question-heading-group">
-          <CanvasInlineEdit
-            value={field.label}
-            placeholder={isDisplayField(field) ? "Caption" : "Question"}
-            className="question-title builder-canvas-heading"
-            displayClassName="question-title"
-            selected={selected}
-            requiredMark={field.required && !isDisplayField(field)}
-            onChange={(label) => onChange({ label })}
-          />
-          <CanvasInlineEdit
-            value={field.helpText}
-            placeholder="Help text"
-            className="question-description builder-canvas-help"
-            displayClassName="question-description"
-            selected={selected}
-            onChange={(helpText) => onChange({ helpText })}
-          />
-        </div>
-      </div>
-      <div className="question-body">
-        <CanvasFieldBody
-          field={field}
-          selected={selected}
-          onChange={onChange}
-          onSelect={onSelect}
-          onImageError={onImageError}
-        />
-      </div>
-      {!isDisplayField(field) && (
-        <label className="builder-required-row">
-          Required
-          <input
-            type="checkbox"
-            checked={field.required}
-            onClick={stopCardClick}
-            onChange={(event) => onChange({ required: event.target.checked })}
-          />
-        </label>
-      )}
-    </div>
-  );
-}
 
 const BUILDER_CHOICE_TYPES = new Set([
   "multiple_choice",
@@ -135,97 +19,56 @@ function stopCardClick(event) {
   event.stopPropagation();
 }
 
-function CanvasInlineEdit({
-  value,
-  placeholder,
-  className,
+function SortableCanvasField({
+  field,
+  questionNumber,
   selected,
-  displayClassName,
-  requiredMark = false,
+  onSelect,
+  onRemove,
   onChange,
+  onImageError,
 }) {
-  const [editing, setEditing] = useState(false);
+  // State management
+  const [editingInline, setEditingInline] = useState("");
+  const [editingOption, setEditingOption] = useState(-1);
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({
+    id: field.id,
+  });
 
+  // Effects
   useEffect(() => {
-    if (!selected) setEditing(false);
+    if (!selected) {
+      setEditingInline("");
+      setEditingOption(-1);
+    }
   }, [selected]);
 
-  const shownValue = value === placeholder ? "" : value;
-
-  const handleEdit = (event) => {
-    stopCardClick(event);
-    setEditing(true);
-  };
-
-  if (!editing) {
-    if (!shownValue && !placeholder) return null;
-    return (
-      <div
-        className={`${displayClassName}${shownValue ? "" : " is-empty"}`}
-        onClick={handleEdit}
-      >
-        {shownValue || placeholder}
-        {requiredMark && shownValue ? (
-          <span className="required-mark"> *</span>
-        ) : null}
-      </div>
-    );
-  }
-
-  return (
-    <input
-      autoFocus
-      className={className}
-      value={shownValue}
-      onClick={stopCardClick}
-      onChange={(event) => onChange(event.target.value)}
-      onBlur={() => setEditing(false)}
-      placeholder={placeholder}
-    />
-  );
-}
-
-function CanvasPreviewInput({ field, multiline = false }) {
+  // Data processing
+  const isDisplay = isDisplayField(field);
+  const labelPlaceholder = isDisplay ? "Caption" : "Question";
+  const shownLabel = field.label === labelPlaceholder ? "" : field.label;
+  const shownHelpText =
+    field.helpText === "Help text" ? "" : field.helpText;
   const previewPlaceholder =
     field.placeholder || getDefaultPlaceholder(field.type);
 
-  if (multiline) {
-    return (
-      <textarea
-        className="typeform-input typeform-textarea builder-answer-preview"
-        rows={1}
-        readOnly
-        tabIndex={-1}
-        value=""
-        placeholder={previewPlaceholder}
-      />
-    );
-  }
+  // Event handlers
+  const handleSelect = (event) => {
+    event.stopPropagation();
+    onSelect();
+  };
 
-  return (
-    <input
-      className="typeform-input builder-answer-preview"
-      type="text"
-      readOnly
-      tabIndex={-1}
-      value=""
-      placeholder={previewPlaceholder}
-    />
-  );
-}
-
-function CanvasFieldBody({
-  field,
-  selected,
-  onChange,
-  onSelect,
-  onImageError,
-}) {
-  const [editingOption, setEditingOption] = useState(-1);
-
-  useEffect(() => {
-    if (!selected) setEditingOption(-1);
-  }, [selected]);
+  const handleRemove = (event) => {
+    event.stopPropagation();
+    onRemove();
+  };
 
   const handleOptionChange = (event, index) =>
     onChange({
@@ -271,8 +114,9 @@ function CanvasFieldBody({
     onChange({ imageAlign: align });
   };
 
+  let bodyContent;
   if (field.type === "image") {
-    return (
+    bodyContent = (
       <div className="builder-image-preview">
         <FormImage field={field} resizable onResize={onChange} />
         <label className="builder-image-upload">
@@ -298,10 +142,8 @@ function CanvasFieldBody({
         </div>
       </div>
     );
-  }
-
-  if (BUILDER_CHOICE_TYPES.has(field.type)) {
-    return (
+  } else if (BUILDER_CHOICE_TYPES.has(field.type)) {
+    bodyContent = (
       <div className="choices-stack">
         {field.options.map((option, index) =>
           editingOption === index ? (
@@ -354,63 +196,95 @@ function CanvasFieldBody({
         </button>
       </div>
     );
-  }
-
-  if (field.type === "rating" || field.type === "linear_scale") {
+  } else if (field.type === "rating" || field.type === "linear_scale") {
     const { min, max } = getScaleBounds(field);
-
-    return (
+    bodyContent = (
       <div className="scale-stack">
         {field.type === "rating" ? (
-          <div className="builder-answer-preview">
-            <RatingStars max={max} value="" readOnly />
-          </div>
+          <>
+            <div className="builder-answer-preview">
+              <div className="rating-stars" role="radiogroup" aria-label="Rating">
+                {Array.from({ length: max }, (_, index) => (
+                  <button
+                    type="button"
+                    key={index + 1}
+                    className="rating-star"
+                    disabled
+                    tabIndex={-1}
+                    aria-label={`${index + 1} star${index > 0 ? "s" : ""}`}
+                    aria-checked={false}
+                    role="radio"
+                  >
+                    <i className="bi bi-star" aria-hidden="true"></i>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <label className="builder-inline-setting">
+              Maximum rating
+              <input
+                type="number"
+                min="3"
+                max="10"
+                value={field.ratingMax}
+                onClick={stopCardClick}
+                onChange={(event) => onChange({ ratingMax: event.target.value })}
+              />
+            </label>
+          </>
         ) : (
-          <div className="builder-answer-preview">
-            <ScaleSlider min={min} max={max} value="" readOnly />
-          </div>
-        )}
-        {field.type === "rating" && (
-          <label className="builder-inline-setting">
-            Maximum rating
-            <input
-              type="number"
-              min="3"
-              max="10"
-              value={field.ratingMax}
-              onClick={stopCardClick}
-              onChange={(event) => onChange({ ratingMax: event.target.value })}
-            />
-          </label>
-        )}
-        {field.type === "linear_scale" && (
-          <div className="builder-inline-settings">
-            <label>
-              From
-              <input
-                type="number"
-                value={field.scaleMin}
-                onClick={stopCardClick}
-                onChange={(event) => onChange({ scaleMin: event.target.value })}
-              />
-            </label>
-            <label>
-              To
-              <input
-                type="number"
-                value={field.scaleMax}
-                onClick={stopCardClick}
-                onChange={(event) => onChange({ scaleMax: event.target.value })}
-              />
-            </label>
-          </div>
+          <>
+            <div className="builder-answer-preview">
+              <div className="scale-slider">
+                <div className="scale-slider-value">–</div>
+                <input
+                  className="scale-slider-input"
+                  type="range"
+                  min={min}
+                  max={max}
+                  step="1"
+                  value={min}
+                  disabled
+                  tabIndex={-1}
+                  style={{ "--scale-progress": `${max === min ? 100 : 0}%` }}
+                  aria-label="Slider"
+                />
+                <div className="scale-slider-labels">
+                  <span>{min}</span>
+                  <span>{max}</span>
+                </div>
+              </div>
+            </div>
+            <div className="builder-inline-settings">
+              <label>
+                From
+                <input
+                  type="number"
+                  value={field.scaleMin}
+                  onClick={stopCardClick}
+                  onChange={(event) =>
+                    onChange({ scaleMin: event.target.value })
+                  }
+                />
+              </label>
+              <label>
+                To
+                <input
+                  type="number"
+                  value={field.scaleMax}
+                  onClick={stopCardClick}
+                  onChange={(event) =>
+                    onChange({ scaleMax: event.target.value })
+                  }
+                />
+              </label>
+            </div>
+          </>
         )}
       </div>
     );
-  }
-
-  if (field.type === "file_upload") {
-    return (
+  } else if (field.type === "file_upload") {
+    bodyContent = (
       <div className="file-upload-field">
         <div className="file-dropzone">
           <span className="dropzone-icon" aria-hidden="true">
@@ -433,14 +307,19 @@ function CanvasFieldBody({
         />
       </div>
     );
-  }
-
-  if (field.type === "paragraph") {
-    return <CanvasPreviewInput field={field} multiline />;
-  }
-
-  if (field.type === "date") {
-    return (
+  } else if (field.type === "paragraph") {
+    bodyContent = (
+      <textarea
+        className="typeform-input typeform-textarea builder-answer-preview"
+        rows={1}
+        readOnly
+        tabIndex={-1}
+        value=""
+        placeholder={previewPlaceholder}
+      />
+    );
+  } else if (field.type === "date") {
+    bodyContent = (
       <div className="date-picker-field builder-answer-preview">
         <div className="date-picker-control">
           <input
@@ -457,18 +336,133 @@ function CanvasFieldBody({
         </div>
       </div>
     );
-  }
-
-  if (field.type === "time") {
-    return (
+  } else if (field.type === "time") {
+    bodyContent = (
       <div className="builder-answer-preview">
         <TimeChooser value="" readOnly />
       </div>
     );
+  } else {
+    bodyContent = (
+      <input
+        className="typeform-input builder-answer-preview"
+        type="text"
+        readOnly
+        tabIndex={-1}
+        value=""
+        placeholder={previewPlaceholder}
+      />
+    );
   }
 
-  return <CanvasPreviewInput field={field} />;
+  // UI rendering
+  return (
+    <div
+      ref={setNodeRef}
+      className={`page-field-block builder-canvas-field${
+        selected ? " is-selected" : ""
+      }`}
+      style={{
+        transform: CSS.Transform.toString(transform),
+        transition,
+        opacity: isDragging ? 0.55 : 1,
+      }}
+      onClick={handleSelect}
+    >
+      <div className="builder-canvas-tools" onClick={stopCardClick}>
+        <button
+          type="button"
+          className="builder-drag-handle"
+          {...attributes}
+          {...listeners}
+        >
+          <i className="bi bi-grip-vertical"></i>
+        </button>
+        <button
+          type="button"
+          className="action-icon danger"
+          disabled={Boolean(field.admissionKey)}
+          title={
+            field.admissionKey ? "Standard Admissions field" : "Remove field"
+          }
+          onClick={handleRemove}
+        >
+          <i className="bi bi-trash"></i>
+        </button>
+      </div>
+      <div className="question-header">
+        {questionNumber && (
+          <span className="question-number-badge" aria-hidden="true">
+            {questionNumber}
+          </span>
+        )}
+        <div className="question-heading-group">
+          {editingInline === "label" ? (
+            <input
+              autoFocus
+              className="question-title builder-canvas-heading"
+              value={shownLabel}
+              onClick={stopCardClick}
+              onChange={(event) => onChange({ label: event.target.value })}
+              onBlur={() => setEditingInline("")}
+              placeholder={labelPlaceholder}
+            />
+          ) : (
+            <div
+              className={`question-title${shownLabel ? "" : " is-empty"}`}
+              onClick={(event) => {
+                stopCardClick(event);
+                onSelect?.();
+                setEditingInline("label");
+              }}
+            >
+              {shownLabel || labelPlaceholder}
+              {field.required && !isDisplay && shownLabel ? (
+                <span className="required-mark"> *</span>
+              ) : null}
+            </div>
+          )}
+
+          {editingInline === "helpText" ? (
+            <input
+              autoFocus
+              className="question-description builder-canvas-help"
+              value={shownHelpText}
+              onClick={stopCardClick}
+              onChange={(event) => onChange({ helpText: event.target.value })}
+              onBlur={() => setEditingInline("")}
+              placeholder="Help text"
+            />
+          ) : (
+            <div
+              className={`question-description${
+                shownHelpText ? "" : " is-empty"
+              }`}
+              onClick={(event) => {
+                stopCardClick(event);
+                onSelect?.();
+                setEditingInline("helpText");
+              }}
+            >
+              {shownHelpText || "Help text"}
+            </div>
+          )}
+        </div>
+      </div>
+      <div className="question-body">{bodyContent}</div>
+      {!isDisplay && (
+        <label className="builder-required-row">
+          Required
+          <input
+            type="checkbox"
+            checked={field.required}
+            onClick={stopCardClick}
+            onChange={(event) => onChange({ required: event.target.checked })}
+          />
+        </label>
+      )}
+    </div>
+  );
 }
 
-export { CanvasInlineEdit };
 export default SortableCanvasField;

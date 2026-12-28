@@ -9,15 +9,13 @@ import {
 
 import "./EnquiryStatusControl.scss";
 
-/**
- * Minimal clickable status pill for table rows; opens a lightweight "Move to" popover.
- */
-export function EnquiryStatusPill({
+function EnquiryStatusPill({
   value,
   onChange,
   disabled = false,
   ariaLabel = "Change lead status",
 }) {
+  // State management
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [menuStyle, setMenuStyle] = useState(null);
@@ -26,9 +24,7 @@ export function EnquiryStatusPill({
   const menuRef = useRef(null);
   const menuId = useId();
 
-  const status = normalizeEnquiryStatus(value);
-  const label = enquiryStatusLabel(status);
-
+  // Effects
   const computePosition = useCallback(() => {
     const el = triggerRef.current;
     if (!el) return null;
@@ -50,18 +46,10 @@ export function EnquiryStatusPill({
     };
   }, []);
 
-  const openMenu = () => {
-    if (disabled) return;
-    const pos = computePosition();
-    if (!pos) return;
-    const idx = ENQUIRY_STATUSES.findIndex((item) => item.value === status);
-    setActiveIndex(idx >= 0 ? idx : 0);
-    setMenuStyle(pos);
-    setOpen(true);
-  };
-
   useEffect(() => {
     if (!open) return undefined;
+
+    const currentStatus = normalizeEnquiryStatus(value);
 
     const handlePointerDown = (event) => {
       if (
@@ -95,7 +83,7 @@ export function EnquiryStatusPill({
       } else if (event.key === "Enter") {
         event.preventDefault();
         const picked = ENQUIRY_STATUSES[activeIndex];
-        if (picked && picked.value !== status) {
+        if (picked && picked.value !== currentStatus) {
           onChange?.(picked.value);
         }
         setOpen(false);
@@ -113,8 +101,24 @@ export function EnquiryStatusPill({
       window.removeEventListener("scroll", handleReposition, true);
       window.removeEventListener("resize", handleReposition);
     };
-  }, [open, activeIndex, computePosition, onChange, status]);
+  }, [open, activeIndex, computePosition, onChange, value]);
 
+  // Data processing
+  const status = normalizeEnquiryStatus(value);
+  const label = enquiryStatusLabel(status);
+
+  // Event handlers
+  const openMenu = () => {
+    if (disabled) return;
+    const pos = computePosition();
+    if (!pos) return;
+    const idx = ENQUIRY_STATUSES.findIndex((item) => item.value === status);
+    setActiveIndex(idx >= 0 ? idx : 0);
+    setMenuStyle(pos);
+    setOpen(true);
+  };
+
+  // UI rendering
   return (
     <>
       <button
@@ -196,74 +200,4 @@ export function EnquiryStatusPill({
   );
 }
 
-/**
- * Minimal hairline 3-step lead temperature track for the detail drawer.
- */
-export function EnquiryStatusTrack({
-  value,
-  onChange,
-  disabled = false,
-  ariaLabel = "Lead status",
-}) {
-  const status = normalizeEnquiryStatus(value);
-  const activeIndex = Math.max(
-    0,
-    ENQUIRY_STATUSES.findIndex((item) => item.value === status),
-  );
-
-  const handleKeyDown = (event) => {
-    if (disabled) return;
-    if (event.key === "ArrowRight" || event.key === "ArrowDown") {
-      event.preventDefault();
-      const next =
-        ENQUIRY_STATUSES[(activeIndex + 1) % ENQUIRY_STATUSES.length];
-      onChange?.(next.value);
-    } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
-      event.preventDefault();
-      const prev =
-        ENQUIRY_STATUSES[
-          (activeIndex - 1 + ENQUIRY_STATUSES.length) %
-            ENQUIRY_STATUSES.length
-        ];
-      onChange?.(prev.value);
-    }
-  };
-
-  return (
-    <div
-      className={`enq-track tone-${status}${disabled ? " is-disabled" : ""}`}
-      role="radiogroup"
-      aria-label={ariaLabel}
-      onKeyDown={handleKeyDown}
-    >
-      <div className="enq-track-rail" aria-hidden="true">
-        <span
-          className="enq-track-fill"
-          style={{ width: `${(activeIndex / (ENQUIRY_STATUSES.length - 1)) * 100}%` }}
-        />
-      </div>
-      {ENQUIRY_STATUSES.map((option, index) => {
-        const selected = option.value === status;
-        const passed = index <= activeIndex;
-        return (
-          <button
-            key={option.value}
-            type="button"
-            role="radio"
-            aria-checked={selected}
-            disabled={disabled}
-            className={`enq-track-step is-${option.value}${
-              passed ? " is-done" : ""
-            }${selected ? " is-current" : ""}`}
-            onClick={() => {
-              if (!selected && !disabled) onChange?.(option.value);
-            }}
-          >
-            <span className="enq-track-node" aria-hidden="true" />
-            <span className="enq-track-label">{option.label}</span>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
+export default EnquiryStatusPill;

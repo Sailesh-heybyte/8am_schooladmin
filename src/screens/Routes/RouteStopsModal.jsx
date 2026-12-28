@@ -12,9 +12,7 @@ import {
   SortableContext,
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
-  useSortable,
 } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
 
 import {
   getRoute,
@@ -25,87 +23,7 @@ import {
 import { getStops } from "../../api/stops.js";
 import "../Roles/RoleModal.scss";
 import TypeAhead from "../../components/TypeAhead.jsx";
-
-function SortableStopRow({
-  stop,
-  index,
-  total,
-  disabled,
-  onMoveUp,
-  onMoveDown,
-  onRemove,
-}) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: stop.id, disabled });
-
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-    opacity: isDragging ? 0.4 : 1,
-    zIndex: isDragging ? 999 : "auto",
-  };
-
-  return (
-    <div
-      ref={setNodeRef}
-      style={style}
-      className={`route-stop-item ${isDragging ? "dragging" : ""}`}
-    >
-      <button
-        type="button"
-        className="stop-grip"
-        title="Drag to reorder"
-        disabled={disabled}
-        {...attributes}
-        {...listeners}
-      >
-        <i className="bi bi-grip-vertical"></i>
-      </button>
-
-      <span className="stop-seq">{index + 1}</span>
-
-      <span className="stop-title">{stop.stopName}</span>
-
-      <div className="stop-actions">
-        <button
-          type="button"
-          className="stop-btn arrow"
-          title="Move up"
-          onClick={() => onMoveUp(index)}
-          disabled={disabled || index === 0}
-        >
-          <i className="bi bi-arrow-up"></i>
-        </button>
-
-        <button
-          type="button"
-          className="stop-btn arrow"
-          title="Move down"
-          onClick={() => onMoveDown(index)}
-          disabled={disabled || index === total - 1}
-        >
-          <i className="bi bi-arrow-down"></i>
-        </button>
-
-        <button
-          type="button"
-          className="stop-btn remove"
-          title="Remove stop from route"
-          onClick={() => onRemove(stop)}
-          disabled={disabled}
-        >
-          <i className="bi bi-x-lg"></i>
-        </button>
-      </div>
-    </div>
-  );
-}
+import SortableStopRow from "./SortableStopRow.jsx";
 
 export default function RouteStopsModal({
   isOpen,
@@ -173,20 +91,21 @@ export default function RouteStopsModal({
     };
   }, [isOpen, route?.id]);
 
-  if (!isOpen || !route) return null;
-
+  // Data processing
   const currentIds = orderedStops.map((s) => s.id);
   const hasUnsavedOrder =
     currentIds.length === initialStopIds.length &&
     currentIds.length > 0 &&
     currentIds.some((id, idx) => id !== initialStopIds[idx]);
 
-  const availableStopsToAdd = allStops.filter(
-    (s) =>
-      s.branchId === route.branchId &&
-      (!s.routeId || s.routeId === route.id) &&
-      !orderedStops.some((os) => os.id === s.id)
-  );
+  const availableStopsToAdd = route
+    ? allStops.filter(
+        (s) =>
+          s.branchId === route.branchId &&
+          (!s.routeId || s.routeId === route.id) &&
+          !orderedStops.some((os) => os.id === s.id),
+      )
+    : [];
 
   const isBusy = loading || isAdding || isSavingOrder || isRemoving;
 
@@ -293,7 +212,8 @@ export default function RouteStopsModal({
     }
   };
 
-  return (
+  // UI rendering
+  return !isOpen || !route ? null : (
     <div className="add-user-overlay" onMouseDown={!isBusy ? handleClose : undefined}>
       <div
         className="add-user-modal route-stops-modal-container is-wide"

@@ -2,13 +2,32 @@ import { useState } from "react";
 
 import { toYmd } from "./responseHelpers.js";
 
+const CALENDAR_MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+const CALENDAR_WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"];
+
 function ResponsesDateCalendar({ from, to, activeField, onSelect }) {
+  // State management
   const [cursor, setCursor] = useState(() => {
     const selected = activeField === "to" ? to : from;
     const initial = selected ? new Date(`${selected}T00:00:00`) : new Date();
     return new Date(initial.getFullYear(), initial.getMonth(), 1);
   });
 
+  // Data processing
   const year = cursor.getFullYear();
   const month = cursor.getMonth();
   const firstWeekday = new Date(year, month, 1).getDay();
@@ -19,6 +38,7 @@ function ResponsesDateCalendar({ from, to, activeField, onSelect }) {
     ...Array.from({ length: daysInMonth }, (_, index) => index + 1),
   ];
 
+  // UI rendering
   return (
     <div className="responses-calendar" role="dialog" aria-label="Choose date">
       <div className="responses-calendar-nav">
@@ -83,22 +103,5 @@ function ResponsesDateCalendar({ from, to, activeField, onSelect }) {
     </div>
   );
 }
-
-const CALENDAR_MONTHS = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
-
-const CALENDAR_WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"];
 
 export default ResponsesDateCalendar;

@@ -1,11 +1,7 @@
 import { useState } from "react";
 
-import { TrendSection, SourceDonut } from "./OverviewCharts.jsx";
-
 import { enquiryDay } from "../../mocks/admissions.js";
 import { enquiryStatusLabel } from "../../api/enquiries.js";
-import { formatYmd } from "./formatDate.js";
-import { sum, percent } from "./admissionHelpers.js";
 import { isThisWeek } from "../FormResponses/responseHelpers.js";
 
 import "./OverviewTab.scss";
@@ -16,6 +12,86 @@ const PERIODS = [
   { key: "year", label: "This year" },
 ];
 
+const DONUT_COLORS = [
+  "var(--ov-blue)",
+  "var(--ov-navy)",
+  "var(--ov-orange)",
+  "var(--ov-green)",
+  "var(--ov-muted)",
+];
+
+const sum = (values) => values.reduce((a, b) => a + b, 0);
+
+const percent = (value, total) => (total ? Math.round((100 * value) / total) : 0);
+
+function buildTrendPath(values, peak) {
+  if (values.length === 1) return `M0 ${136 - (values[0] * 124) / peak}`;
+  const step = 600 / (values.length - 1);
+  const y = (i) => 136 - (values[i] * 124) / peak;
+  return values.reduce((path, _, i) => {
+    const mid = (i - 0.5) * step;
+    return i
+      ? `${path} C${mid} ${y(i - 1)} ${mid} ${y(i)} ${step * i} ${y(i)}`
+      : `M0 ${y(0)}`;
+  }, "");
+}
+
+function formatYmd(value) {
+  if (!value) return "—";
+  const match = String(value).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return value;
+  return `${match[3]}/${match[2]}/${match[1]}`;
+}
+
+function buildDailySeries(records, dayCount) {
+  const days = Array.from({ length: dayCount }, (_, i) =>
+    enquiryDay(dayCount - 1 - i),
+  );
+  const labels = days.map((day) => {
+    const date = new Date(day + "T12:00");
+    return dayCount <= 7
+      ? date.toLocaleDateString("en-GB", { weekday: "short" })
+      : date.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  });
+  const totalSeries = days.map(
+    (day) => records.filter((row) => row.received === day).length,
+  );
+  const hotSeries = days.map(
+    (day) =>
+      records.filter((row) => row.received === day && row.status === "hot")
+        .length,
+  );
+  return {
+    labels,
+    totalSeries,
+    hotSeries,
+    subtitle: `Received per day, last ${dayCount} days`,
+  };
+}
+
+function buildMonthlySeries(records, year) {
+  const labels = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+  const yearRecords = records.filter((row) => row.received.startsWith(year));
+  const totalSeries = labels.map(
+    (_, i) =>
+      yearRecords.filter((row) => Number(row.received.slice(5, 7)) === i + 1)
+        .length,
+  );
+  const hotSeries = labels.map(
+    (_, i) =>
+      yearRecords.filter(
+        (row) =>
+          Number(row.received.slice(5, 7)) === i + 1 && row.status === "hot",
+      ).length,
+  );
+  return {
+    labels,
+    totalSeries,
+    hotSeries,
+    subtitle: `Received per month, ${year}`,
+  };
+}
+
 function OverviewTab({
   records,
   loading,
@@ -24,29 +100,11 @@ function OverviewTab({
   onViewEnquiries,
   open,
 }) {
+  // State management
   const [period, setPeriod] = useState("30d");
+  const [hoverIndex, setHoverIndex] = useState(null);
 
-  if (loading) {
-    return (
-      <div className="adm-overview">
-        <div className="ov-canvas ov-state">Loading overview…</div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="adm-overview">
-        <div className="ov-canvas ov-state" role="alert">
-          <span>{error}</span>
-          <button type="button" className="ov-btn" onClick={onRetry}>
-            Retry
-          </button>
-        </div>
-      </div>
-    );
-  }
-
+  // Data processing
   const today = enquiryDay(0);
   const year = today.slice(0, 4);
   const cutoff30 = enquiryDay(29);
@@ -67,63 +125,12 @@ function OverviewTab({
     isThisWeek(row.submittedAt),
   ).length;
 
-  const buildDailySeries = (dayCount) => {
-    const days = Array.from({ length: dayCount }, (_, i) =>
-      enquiryDay(dayCount - 1 - i),
-    );
-    const labels = days.map((day) => {
-      const date = new Date(day + "T12:00");
-      return dayCount <= 7
-        ? date.toLocaleDateString("en-GB", { weekday: "short" })
-        : date.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-    });
-    const totalSeries = days.map(
-      (day) => records.filter((row) => row.received === day).length,
-    );
-    const hotSeries = days.map(
-      (day) =>
-        records.filter((row) => row.received === day && row.status === "hot")
-          .length,
-    );
-    return {
-      labels,
-      totalSeries,
-      hotSeries,
-      subtitle: `Received per day, last ${dayCount} days`,
-    };
-  };
-
-  const buildMonthlySeries = () => {
-    const labels = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(
-      " ",
-    );
-    const yearRecords = records.filter((row) => row.received.startsWith(year));
-    const totalSeries = labels.map(
-      (_, i) =>
-        yearRecords.filter((row) => Number(row.received.slice(5, 7)) === i + 1)
-          .length,
-    );
-    const hotSeries = labels.map(
-      (_, i) =>
-        yearRecords.filter(
-          (row) =>
-            Number(row.received.slice(5, 7)) === i + 1 && row.status === "hot",
-        ).length,
-    );
-    return {
-      labels,
-      totalSeries,
-      hotSeries,
-      subtitle: `Received per month, ${year}`,
-    };
-  };
-
   const trend =
     period === "7d"
-      ? buildDailySeries(7)
+      ? buildDailySeries(records, 7)
       : period === "30d"
-        ? buildDailySeries(30)
-        : buildMonthlySeries();
+        ? buildDailySeries(records, 30)
+        : buildMonthlySeries(records, year);
 
   const sourceMap = new Map();
   scoped.forEach((row) => {
@@ -158,11 +165,30 @@ function OverviewTab({
     { key: "dead", label: "Dead Lead", count: deadCount, tone: "is-dead" },
   ];
 
+  const trendCount = Math.max(1, trend.labels.length);
+  const trendPeak = Math.max(1, ...trend.totalSeries, ...trend.hotSeries);
+  const totalPath = buildTrendPath(trend.totalSeries, trendPeak);
+  const hotPath = buildTrendPath(trend.hotSeries, trendPeak);
+  const trendStepWidth = 100 / trendCount;
+  const activeTrendIndex =
+    hoverIndex !== null && hoverIndex < trend.labels.length ? hoverIndex : null;
+
   const recentRows = records.slice(0, 5);
 
+  // UI rendering
   return (
     <div className="adm-overview">
-      <div className="ov-canvas">
+      {loading ? (
+        <div className="ov-canvas ov-state">Loading overview…</div>
+      ) : error ? (
+        <div className="ov-canvas ov-state" role="alert">
+          <span>{error}</span>
+          <button type="button" className="ov-btn" onClick={onRetry}>
+            Retry
+          </button>
+        </div>
+      ) : (
+        <div className="ov-canvas">
         <header className="ov-header">
           <div>
             <h2>Overview</h2>
@@ -228,7 +254,116 @@ function OverviewTab({
           </div>
         </div>
 
-        <TrendSection {...trend} />
+        <section className="ov-section">
+          <header className="ov-section-head">
+            <div>
+              <h3>Enquiry trend</h3>
+              <p>{trend.subtitle}</p>
+            </div>
+            <div className="ov-legend">
+              <span>
+                <i style={{ "--c": "var(--ov-blue)" }} />
+                All enquiries <b>{sum(trend.totalSeries)}</b>
+              </span>
+              <span>
+                <i className="is-dashed" style={{ "--c": "var(--ov-orange)" }} />
+                Hot leads <b>{sum(trend.hotSeries)}</b>
+              </span>
+            </div>
+          </header>
+
+          <div className="ov-chart">
+            <div className="ov-yaxis" aria-hidden="true">
+              <span>{trendPeak}</span>
+              <span>{Math.round(trendPeak / 2)}</span>
+              <span>0</span>
+            </div>
+            <div
+              className="ov-plot-area"
+              onMouseLeave={() => setHoverIndex(null)}
+            >
+              <svg
+                viewBox="0 0 600 144"
+                preserveAspectRatio="none"
+                role="img"
+                aria-label={trend.labels
+                  .map((label, i) => `${label}: ${trend.totalSeries[i]} enquiries`)
+                  .join(", ")}
+              >
+                {[12, 74, 136].map((y) => (
+                  <line key={y} x1="0" x2="600" y1={y} y2={y} />
+                ))}
+                <path d={`${totalPath} L600 144 H0 Z`} className="ov-area-fill" />
+                <path d={totalPath} className="ov-line-total" />
+                <path d={hotPath} className="ov-line-hot" />
+                {activeTrendIndex !== null && (
+                  <line
+                    x1={(activeTrendIndex / Math.max(1, trendCount - 1)) * 600}
+                    x2={(activeTrendIndex / Math.max(1, trendCount - 1)) * 600}
+                    y1="12"
+                    y2="136"
+                    className="ov-cursor-line"
+                  />
+                )}
+              </svg>
+
+              <div className="ov-hit-grid">
+                {trend.labels.map((label, i) => (
+                  <div
+                    key={label + i}
+                    className="ov-hit-col"
+                    style={{ width: `${trendStepWidth}%` }}
+                    onMouseEnter={() => setHoverIndex(i)}
+                  />
+                ))}
+              </div>
+
+              {activeTrendIndex !== null && (
+                <div
+                  className="ov-tooltip"
+                  style={{
+                    left: `${
+                      trendCount > 1
+                        ? Math.min(
+                            86,
+                            Math.max(
+                              14,
+                              (activeTrendIndex / (trendCount - 1)) * 100,
+                            ),
+                          )
+                        : 50
+                    }%`,
+                  }}
+                >
+                  <strong>{trend.labels[activeTrendIndex]}</strong>
+                  <span>
+                    <em>All</em>
+                    <b>{trend.totalSeries[activeTrendIndex]}</b>
+                  </span>
+                  <span>
+                    <em>Hot</em>
+                    <b>{trend.hotSeries[activeTrendIndex]}</b>
+                  </span>
+                </div>
+              )}
+
+              <div className="ov-xaxis">
+                {trend.labels.map((label, i) => {
+                  const hide =
+                    trend.labels.length > 14 &&
+                    i !== 0 &&
+                    i !== trend.labels.length - 1 &&
+                    i % 5 !== 0;
+                  return (
+                    <span key={label + i} className={hide ? "is-hidden" : ""}>
+                      {label}
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </section>
 
         <div className="ov-grid-3">
           <section className="ov-section">
@@ -282,7 +417,62 @@ function OverviewTab({
                 <p>By source</p>
               </div>
             </header>
-            <SourceDonut items={sources} total={scoped.length} />
+            <div className="ov-donut-wrap">
+              {scoped.length > 0 ? (
+                <>
+                  <div className="ov-donut">
+                    <svg viewBox="0 0 100 100" aria-hidden="true">
+                      {sources.map(
+                        ([label, count], i) =>
+                          count > 0 && (
+                            <circle
+                              key={label}
+                              cx="50"
+                              cy="50"
+                              r="42"
+                              fill="none"
+                              strokeWidth="10"
+                              stroke={DONUT_COLORS[i % DONUT_COLORS.length]}
+                              pathLength="100"
+                              transform="rotate(-90 50 50)"
+                              strokeDasharray={`${Math.max(
+                                1,
+                                (count * 100) / scoped.length - 1.2,
+                              )} 100`}
+                              strokeDashoffset={
+                                (-sum(
+                                  sources.slice(0, i).map((item) => item[1]),
+                                ) *
+                                  100) /
+                                scoped.length
+                              }
+                            />
+                          ),
+                      )}
+                    </svg>
+                    <div className="ov-donut-center">
+                      <strong>{scoped.length}</strong>
+                      <span>total</span>
+                    </div>
+                  </div>
+                  <ul className="ov-legend-list">
+                    {sources.map(([label, count], i) => (
+                      <li key={label}>
+                        <i
+                          style={{
+                            "--c": DONUT_COLORS[i % DONUT_COLORS.length],
+                          }}
+                        />
+                        <span>{label}</span>
+                        <b>{count}</b>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : (
+                <p className="ov-empty-note">No enquiries in this period.</p>
+              )}
+            </div>
           </section>
 
           <section className="ov-section">
@@ -376,6 +566,7 @@ function OverviewTab({
           )}
         </section>
       </div>
+      )}
     </div>
   );
 }

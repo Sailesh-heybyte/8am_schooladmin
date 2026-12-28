@@ -33,77 +33,8 @@ export default function ParentDetailsModal({ isOpen, parentId, onClose }) {
     };
   }, [isOpen, parentId]);
 
-  if (!isOpen) return null;
-
-  const renderBody = () => {
-    if (loading) {
-      return (
-        <div className="profile-modal-body">
-          <p className="empty-permissions">Loading parent...</p>
-        </div>
-      );
-    }
-
-    if (error) {
-      return (
-        <div className="profile-modal-body">
-          <p className="empty-permissions is-error">
-            {error}
-          </p>
-        </div>
-      );
-    }
-
-    if (!parent) return null;
-
-    return (
-      <div className="profile-modal-body">
-        <div className="profile-section">
-          <h3 className="profile-section-title">Parent Details</h3>
-          <div className="profile-account-grid">
-            <div className="profile-field">
-              <span className="field-label">Full Name</span>
-              <strong className="field-value">{parent.fullName || "-"}</strong>
-            </div>
-
-            <div className="profile-field">
-              <span className="field-label">Phone</span>
-              <span className="field-value">
-                {parent.phone || <span className="muted-cell">-</span>}
-              </span>
-            </div>
-
-            <div className="profile-field">
-              <span className="field-label">Branch</span>
-              <span className="field-value">
-                {parent.branchName ? (
-                  parent.branchName
-                ) : (
-                  <span className="muted-cell">Not assigned</span>
-                )}
-              </span>
-            </div>
-
-            <div className="profile-field">
-              <span className="field-label">Status</span>
-              <div className="field-badge">
-                <StatusBadge
-                  status={parent.isActive ? "Active" : "Inactive"}
-                />
-              </div>
-            </div>
-            
-            <div className="profile-field">
-              <span className="field-label">Created</span>
-              <span className="field-value">{parent.createdAt || "-"}</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  };
-
-  return (
+  // UI rendering
+  return !isOpen ? null : (
     <div className="profile-modal-overlay" onMouseDown={onClose}>
       <div
         className="profile-modal"
@@ -123,7 +54,61 @@ export default function ParentDetailsModal({ isOpen, parentId, onClose }) {
           </button>
         </div>
 
-        {renderBody()}
+        {loading ? (
+          <div className="profile-modal-body">
+            <p className="empty-permissions">Loading parent...</p>
+          </div>
+        ) : error ? (
+          <div className="profile-modal-body">
+            <p className="empty-permissions is-error">
+              {error}
+            </p>
+          </div>
+        ) : parent ? (
+          <div className="profile-modal-body">
+            <div className="profile-section">
+              <h3 className="profile-section-title">Parent Details</h3>
+              <div className="profile-account-grid">
+                <div className="profile-field">
+                  <span className="field-label">Full Name</span>
+                  <strong className="field-value">{parent.fullName || "-"}</strong>
+                </div>
+
+                <div className="profile-field">
+                  <span className="field-label">Phone</span>
+                  <span className="field-value">
+                    {parent.phone || <span className="muted-cell">-</span>}
+                  </span>
+                </div>
+
+                <div className="profile-field">
+                  <span className="field-label">Branch</span>
+                  <span className="field-value">
+                    {parent.branchName ? (
+                      parent.branchName
+                    ) : (
+                      <span className="muted-cell">Not assigned</span>
+                    )}
+                  </span>
+                </div>
+
+                <div className="profile-field">
+                  <span className="field-label">Status</span>
+                  <div className="field-badge">
+                    <StatusBadge
+                      status={parent.isActive ? "Active" : "Inactive"}
+                    />
+                  </div>
+                </div>
+
+                <div className="profile-field">
+                  <span className="field-label">Created</span>
+                  <span className="field-value">{parent.createdAt || "-"}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : null}
 
         <div className="profile-modal-footer">
           <button type="button" className="modal-cancel" onClick={onClose}>

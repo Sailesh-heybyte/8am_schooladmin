@@ -27,9 +27,7 @@ export default function RouteModal({
   onClose,
   onSaved,
 }) {
-  const isEditMode = Boolean(route?.id);
-  const isPinned = Boolean(me.branch_id);
-
+  // State management
   const [routeName, setRouteName] = useState("");
   const [branchId, setBranchId] = useState("");
   const [isActive, setIsActive] = useState(true);
@@ -44,6 +42,7 @@ export default function RouteModal({
   const [pickerStep, setPickerStep] = useState(null);
   const [isGuidedFlow, setIsGuidedFlow] = useState(false);
 
+  // Effects
   useEffect(() => {
     if (!isOpen) return;
 
@@ -57,7 +56,7 @@ export default function RouteModal({
       setEndLng(route.endLng !== null ? String(route.endLng) : "");
     } else {
       setRouteName("");
-      setBranchId(isPinned ? me.branch_id : "");
+      setBranchId(me.branch_id || "");
       setIsActive(true);
       setStartLat("");
       setStartLng("");
@@ -68,18 +67,19 @@ export default function RouteModal({
     setIsSubmitting(false);
     setPickerStep(null);
     setIsGuidedFlow(false);
-  }, [isOpen, route, isPinned, me.branch_id]);
+  }, [isOpen, route, me.branch_id]);
 
   useEffect(() => {
-    if (!isOpen) return;
-    if (route) return;
-    if (isPinned) return;
+    if (!isOpen || route || me.branch_id) return;
 
     loadBranches();
-  }, [isOpen, route, isPinned, loadBranches]);
+  }, [isOpen, route, me.branch_id, loadBranches]);
 
-  if (!isOpen) return null;
+  // Data processing
+  const isEditMode = Boolean(route?.id);
+  const isPinned = Boolean(me.branch_id);
 
+  // Event handlers
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
@@ -177,7 +177,8 @@ export default function RouteModal({
     onClose();
   };
 
-  return (
+  // UI rendering
+  return !isOpen ? null : (
     <div className="add-user-overlay">
       <div className="add-user-modal" onMouseDown={(e) => e.stopPropagation()}>
         <div className="add-user-header">

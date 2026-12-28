@@ -57,11 +57,6 @@ export const getStops = async () => {
   return data.map(toUiStop);
 };
 
-export const getStop = async (id) => {
-  const data = await apiCall(`/routing/stops/${id}`);
-  return toUiStop(data);
-};
-
 export const createStop = (data) =>
   apiCall("/routing/stops", {
     method: "POST",

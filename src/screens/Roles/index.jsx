@@ -10,39 +10,45 @@ import { useDebouncedLoading } from "../../hooks/useDebouncedLoading.js";
 import { getRoles } from "../../api/roles.js";
 
 export default function Roles() {
+  // State management
   const { me } = useOutletContext();
   const [roles, setRoles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [reloadTick, setReloadTick] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
   const [scopeFilter, setScopeFilter] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [roleToEdit, setRoleToEdit] = useState(null);
 
-  const fetchRoles = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await getRoles();
-      setRoles(data);
-    } catch (err) {
-      setError(err);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const showLoading = useDebouncedLoading(loading, 250);
 
+  // Effects
   useEffect(() => {
-    fetchRoles();
-  }, []);
+    let isMounted = true;
 
+    getRoles()
+      .then((data) => {
+        if (!isMounted) return;
+        setRoles(data);
+        setError(null);
+      })
+      .catch((err) => {
+        if (!isMounted) return;
+        setError(err);
+      })
+      .finally(() => {
+        if (isMounted) setLoading(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [reloadTick]);
+
+  // Data processing
   const isFilterActive =
     searchQuery.trim() !== "" || scopeFilter !== "";
-
-  const handleClear = () => {
-    setSearchQuery("");
-    setScopeFilter("");
-  };
 
   const filteredRoles = roles.filter((role) => {
     const search = searchQuery.trim().toLowerCase();
@@ -58,6 +64,18 @@ export default function Roles() {
     return matchesSearch && matchesScope;
   });
 
+  // Event handlers
+  const fetchRoles = () => {
+    setLoading(true);
+    setError(null);
+    setReloadTick((prev) => prev + 1);
+  };
+
+  const handleClear = () => {
+    setSearchQuery("");
+    setScopeFilter("");
+  };
+
   const openCreate = () => {
     setRoleToEdit(null);
     setIsModalOpen(true);
@@ -68,22 +86,16 @@ export default function Roles() {
     setIsModalOpen(true);
   };
 
-  const showLoading = useDebouncedLoading(loading, 250);
-
-  if (isPermissionDenied(error)) {
-    return (
-      <>
-        <PageTitle
-          title="Roles & Permissions"
-          description="Create roles and control exactly what each team member can access."
-        />
-        <AccessRestricted resource="roles" onRetry={fetchRoles} />
-      </>
-    );
-  }
-
-
-  return (
+  // UI rendering
+  return isPermissionDenied(error) ? (
+    <>
+      <PageTitle
+        title="Roles & Permissions"
+        description="Create roles and control exactly what each team member can access."
+      />
+      <AccessRestricted resource="roles" onRetry={fetchRoles} />
+    </>
+  ) : (
     <>
       <PageTitle
         title="Roles & Permissions"

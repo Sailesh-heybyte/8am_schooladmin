@@ -18,9 +18,7 @@ export default function StudentModal({
   onClose,
   onSaved,
 }) {
-  const isEditMode = Boolean(student?.id);
-  const isPinned = Boolean(me.branch_id);
-
+  // State management
   const [fullName, setFullName] = useState("");
   const [admissionNumber, setAdmissionNumber] = useState("");
   const [branchId, setBranchId] = useState("");
@@ -40,6 +38,7 @@ export default function StudentModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
 
+  // Effects
   useEffect(() => {
     if (!isOpen) return;
 
@@ -74,7 +73,7 @@ export default function StudentModal({
     } else {
       setFullName("");
       setAdmissionNumber("");
-      setBranchId(isPinned ? me.branch_id : "");
+      setBranchId(me.branch_id || "");
       setHomeLatitude("");
       setHomeLongitude("");
       setHomeAddress("");
@@ -86,12 +85,12 @@ export default function StudentModal({
     }
     setError("");
     setIsSubmitting(false);
-  }, [isOpen, student, isPinned, me.branch_id]);
+  }, [isOpen, student, me.branch_id]);
 
   useEffect(() => {
-    if (!isOpen || isEditMode) return;
+    if (!isOpen || Boolean(student?.id)) return;
 
-    if (!isPinned) {
+    if (!me.branch_id) {
       loadBranches();
     }
     setParentsLoading(true);
@@ -107,14 +106,17 @@ export default function StudentModal({
       .finally(() => {
         setParentsLoading(false);
       });
-  }, [isOpen, isEditMode, isPinned, loadBranches]);
+  }, [isOpen, student?.id, me.branch_id, loadBranches]);
 
-  if (!isOpen) return null;
-
+  // Data processing
+  const isEditMode = Boolean(student?.id);
+  const isPinned = Boolean(me.branch_id);
   const parentOptions = parents.map((p) => ({
     value: p.id,
     label: p.phone ? `${p.fullName} · ${p.phone}` : p.fullName,
   }));
+
+  // Event handlers
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -215,7 +217,8 @@ export default function StudentModal({
     onClose();
   };
 
-  return (
+  // UI rendering
+  return !isOpen ? null : (
     <div className="add-user-overlay">
       <div className="add-user-modal" onMouseDown={(e) => e.stopPropagation()}>
         <div className="add-user-header">

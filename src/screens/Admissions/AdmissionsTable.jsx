@@ -3,6 +3,18 @@ import { useEffect, useRef, useState } from "react";
 import "./AdmissionsTable.scss";
 import "../../components/DataTable.scss";
 
+const COLLATOR = new Intl.Collator("en", {
+  numeric: true,
+  sensitivity: "base",
+});
+
+const isAction = (col) => col.key === "actions";
+
+function sortValue(row, key) {
+  if (key === "joined") return Date.parse(row.joined);
+  return row[key] ?? "";
+}
+
 function AdmissionsTable({
   rows,
   columns,
@@ -15,10 +27,10 @@ function AdmissionsTable({
   onRowOpen,
   searchKeys = [],
 }) {
+  // State management
   const [sort, setSort] = useState(null);
   const [query, setQuery] = useState("");
   const [hidden, setHidden] = useState([]);
-
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(10);
   const [sizeMenuOpen, setSizeMenuOpen] = useState(false);
@@ -26,6 +38,7 @@ function AdmissionsTable({
   const scroll = useRef(null);
   const sizeMenuRef = useRef(null);
 
+  // Effects
   useEffect(() => {
     if (!sizeMenuOpen) return undefined;
     const handlePointerDown = (event) => {
@@ -42,6 +55,7 @@ function AdmissionsTable({
     };
   }, [sizeMenuOpen]);
 
+  // Data processing
   const data = columns.filter((col) => !isAction(col));
   const actions = columns.find(isAction);
   const visible = data.filter((col) => !hidden.includes(col.key));
@@ -64,7 +78,7 @@ function AdmissionsTable({
       const left = sortValue(a, sort.key);
       const right = sortValue(b, sort.key);
       const result =
-        typeof left === "number" ? left - right : collator.compare(left, right);
+        typeof left === "number" ? left - right : COLLATOR.compare(left, right);
       return sort.asc ? result : -result;
     });
   }
@@ -75,9 +89,10 @@ function AdmissionsTable({
   const current = filtered.slice(start, start + size);
   const first = Math.max(0, Math.min(active - 2, pages - 5));
 
+  // Event handlers
   const handlePageChange = (index) => {
     setPage(index);
-    scroll.current.scrollTop = 0;
+    if (scroll.current) scroll.current.scrollTop = 0;
   };
 
   const handleSort = (key) => {
@@ -98,8 +113,9 @@ function AdmissionsTable({
   };
 
   const handleColumnsBlur = (event) => {
-    if (!event.currentTarget.contains(event.relatedTarget))
+    if (!event.currentTarget.contains(event.relatedTarget)) {
       event.currentTarget.open = false;
+    }
   };
 
   const handleColumnToggle = (col) => {
@@ -131,6 +147,7 @@ function AdmissionsTable({
     setSizeMenuOpen(false);
   };
 
+  // UI rendering
   return (
     <section className="adm-table" data-unit={unit}>
       <div className="adm-tools">
@@ -318,18 +335,6 @@ function AdmissionsTable({
       </footer>
     </section>
   );
-}
-
-const collator = new Intl.Collator("en", {
-  numeric: true,
-  sensitivity: "base",
-});
-
-const isAction = (col) => col.key === "actions";
-
-function sortValue(row, key) {
-  if (key === "joined") return Date.parse(row.joined);
-  return row[key] ?? "";
 }
 
 export default AdmissionsTable;

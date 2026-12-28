@@ -12,8 +12,7 @@ export default function StopModal({
   onClose,
   onSaved,
 }) {
-  const isEditMode = Boolean(stop?.id);
-  const isPinned = Boolean(me.branch_id);
+  // State management
   const [stopName, setStopName] = useState("");
   const [latitude, setLatitude] = useState("");
   const [longitude, setLongitude] = useState("");
@@ -24,6 +23,7 @@ export default function StopModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
 
+  // Effects
   useEffect(() => {
     if (!isOpen) return;
 
@@ -45,23 +45,24 @@ export default function StopModal({
       setStopName("");
       setLatitude("");
       setLongitude("");
-      setBranchId(isPinned ? me.branch_id : "");
+      setBranchId(me.branch_id || "");
       setIsActive(true);
     }
     setError("");
     setIsSubmitting(false);
-  }, [isOpen, stop, isPinned, me.branch_id]);
+  }, [isOpen, stop, me.branch_id]);
 
   useEffect(() => {
-    if (!isOpen) return;
-    if (stop) return;
-    if (isPinned) return;
+    if (!isOpen || stop || me.branch_id) return;
 
     loadBranches();
-  }, [isOpen, stop, isPinned, loadBranches]);
+  }, [isOpen, stop, me.branch_id, loadBranches]);
 
-  if (!isOpen) return null;
+  // Data processing
+  const isEditMode = Boolean(stop?.id);
+  const isPinned = Boolean(me.branch_id);
 
+  // Event handlers
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
@@ -139,7 +140,8 @@ export default function StopModal({
     onClose();
   };
 
-  return (
+  // UI rendering
+  return !isOpen ? null : (
     <div className="add-user-overlay">
       <div className="add-user-modal" onMouseDown={(e) => e.stopPropagation()}>
         <div className="add-user-header">

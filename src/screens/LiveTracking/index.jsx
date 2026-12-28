@@ -12,22 +12,30 @@ import { getBuses } from "../../api/buses.js";
 import "./LiveTracking.scss";
 
 export default function LiveTracking() {
+  // State management
   const { me } = useOutletContext();
 
   const [buses, setBuses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [reloadTick, setReloadTick] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
   const [branchFilter, setBranchFilter] = useState("");
   const [driverFilter, setDriverFilter] = useState("");
   const [trackedBus, setTrackedBus] = useState(null);
 
+  const showLoading = useDebouncedLoading(loading, 250);
+
+  // Effects
   useEffect(() => {
     let isMounted = true;
 
     getBuses()
       .then((data) => {
-        if (isMounted) setBuses(data);
+        if (isMounted) {
+          setBuses(data);
+          setError(null);
+        }
       })
       .catch((err) => {
         if (isMounted) setError(err);
@@ -39,23 +47,9 @@ export default function LiveTracking() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [reloadTick]);
 
-  const reloadBuses = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await getBuses();
-      setBuses(data);
-    } catch (err) {
-      setError(err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const showLoading = useDebouncedLoading(loading, 250);
-
+  // Data processing
   const myBuses = useMemo(
     () =>
       buses.filter(
@@ -74,12 +68,6 @@ export default function LiveTracking() {
 
   const isFilterActive =
     searchQuery.trim() !== "" || branchFilter !== "" || driverFilter !== "";
-
-  const handleClear = () => {
-    setSearchQuery("");
-    setBranchFilter("");
-    setDriverFilter("");
-  };
 
   const filteredBuses = useMemo(() => {
     const search = searchQuery.trim().toLowerCase();
@@ -105,18 +93,6 @@ export default function LiveTracking() {
       return matchesSearch && matchesBranch && matchesDriver;
     });
   }, [myBuses, searchQuery, branchFilter, driverFilter]);
-
-  if (isPermissionDenied(error)) {
-    return (
-      <>
-        <PageTitle
-          title="Live Tracking"
-          description="Select an active bus to track its location and live trip in real time."
-        />
-        <AccessRestricted resource="buses" onRetry={reloadBuses} />
-      </>
-    );
-  }
 
   const isMultiBranch = me.branch_id === null;
 
@@ -201,7 +177,29 @@ export default function LiveTracking() {
     return values;
   });
 
-  return (
+  // Event handlers
+  const reloadBuses = () => {
+    setLoading(true);
+    setError(null);
+    setReloadTick((prev) => prev + 1);
+  };
+
+  const handleClear = () => {
+    setSearchQuery("");
+    setBranchFilter("");
+    setDriverFilter("");
+  };
+
+  // UI rendering
+  return isPermissionDenied(error) ? (
+    <>
+      <PageTitle
+        title="Live Tracking"
+        description="Select an active bus to track its location and live trip in real time."
+      />
+      <AccessRestricted resource="buses" onRetry={reloadBuses} />
+    </>
+  ) : (
     <>
       <PageTitle
         title="Live Tracking"

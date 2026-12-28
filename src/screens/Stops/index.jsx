@@ -5,131 +5,20 @@ import DataTable from "../../components/DataTable.jsx";
 import StatusBadge from "../../components/StatusBadge.jsx";
 import TypeAhead from "../../components/TypeAhead.jsx";
 import StopModal from "./StopModal.jsx";
+import StopDetailsModal from "./StopDetailsModal.jsx";
 import AccessRestricted from "../../components/AccessRestricted.jsx";
 import { isPermissionDenied } from "../../utils/errors.js";
 import { useDebouncedLoading } from "../../hooks/useDebouncedLoading.js";
 import { getStops } from "../../api/stops.js";
-import "../SchoolAdmin/popups/ProfileModal.scss";
-
-function StopDetailsModal({ isOpen, stop, onClose }) {
-  if (!isOpen || !stop) return null;
-
-  return (
-    <div className="profile-modal-overlay" onMouseDown={onClose}>
-      <div
-        className="profile-modal"
-        onMouseDown={(e) => e.stopPropagation()}
-      >
-        <div className="profile-modal-header">
-          <div>
-            <h2>Stop Details</h2>
-            <p>View stop coordinates, route and branch information.</p>
-          </div>
-          <button
-            type="button"
-            className="profile-modal-close"
-            onClick={onClose}
-          >
-            <i className="bi bi-x"></i>
-          </button>
-        </div>
-
-        <div className="profile-modal-body">
-          <div className="profile-section">
-            <h3 className="profile-section-title">Stop Information</h3>
-            <div className="profile-account-grid">
-              <div className="profile-field">
-                <span className="field-label">Stop Name</span>
-                <strong className="field-value">{stop.stopName || "-"}</strong>
-              </div>
-
-              <div className="profile-field">
-                <span className="field-label">Latitude</span>
-                <span className="field-value">
-                  {stop.latitude !== null && stop.latitude !== undefined ? (
-                    stop.latitude
-                  ) : (
-                    <span className="muted-cell">-</span>
-                  )}
-                </span>
-              </div>
-
-              <div className="profile-field">
-                <span className="field-label">Longitude</span>
-                <span className="field-value">
-                  {stop.longitude !== null && stop.longitude !== undefined ? (
-                    stop.longitude
-                  ) : (
-                    <span className="muted-cell">-</span>
-                  )}
-                </span>
-              </div>
-
-              <div className="profile-field">
-                <span className="field-label">Route</span>
-                <span className="field-value">
-                  {stop.routeName ? (
-                    stop.routeName
-                  ) : (
-                    <span className="muted-cell">Not on a route</span>
-                  )}
-                </span>
-              </div>
-
-              <div className="profile-field">
-                <span className="field-label">Sequence</span>
-                <span className="field-value">
-                  {stop.sequence !== null && stop.sequence !== undefined ? (
-                    stop.sequence
-                  ) : (
-                    <span className="muted-cell">-</span>
-                  )}
-                </span>
-              </div>
-
-              <div className="profile-field">
-                <span className="field-label">Branch</span>
-                <span className="field-value">
-                  {stop.branchName ? (
-                    stop.branchName
-                  ) : (
-                    <span className="muted-cell">Not assigned</span>
-                  )}
-                </span>
-              </div>
-
-              <div className="profile-field">
-                <span className="field-label">Status</span>
-                <div className="field-badge">
-                  <StatusBadge status={stop.isActive ? "Active" : "Inactive"} />
-                </div>
-              </div>
-
-
-              <div className="profile-field">
-                <span className="field-label">Created</span>
-                <span className="field-value">{stop.createdAt || "-"}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="profile-modal-footer">
-          <button type="button" className="modal-cancel" onClick={onClose}>
-            Close
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 export default function Stops() {
+  // State management
   const { me } = useOutletContext();
 
   const [stops, setStops] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [reloadTick, setReloadTick] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
   const [branchFilter, setBranchFilter] = useState("");
   const [routeFilter, setRouteFilter] = useState("");
@@ -140,15 +29,17 @@ export default function Stops() {
   const [stopForDetails, setStopForDetails] = useState(null);
   const [openMenuStopId, setOpenMenuStopId] = useState(null);
 
+  const showLoading = useDebouncedLoading(loading, 250);
+
+  // Effects
   useEffect(() => {
     let isMounted = true;
-    setLoading(true);
-    setError(null);
 
     getStops()
       .then((data) => {
         if (!isMounted) return;
         setStops(data);
+        setError(null);
       })
       .catch((err) => {
         if (!isMounted) return;
@@ -161,7 +52,7 @@ export default function Stops() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [reloadTick]);
 
   useEffect(() => {
     if (!openMenuStopId) return;
@@ -176,19 +67,7 @@ export default function Stops() {
     return () => document.removeEventListener("click", handleClickOutside);
   }, [openMenuStopId]);
 
-  const reloadStops = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await getStops();
-      setStops(data);
-    } catch (err) {
-      setError(err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
+  // Data processing
   const branchOptions = [
     ...new Set(stops.map((stop) => stop.branchName).filter(Boolean)),
   ].sort((a, b) => a.localeCompare(b));
@@ -202,13 +81,6 @@ export default function Stops() {
     branchFilter !== "" ||
     routeFilter !== "" ||
     statusFilter !== "";
-
-  const handleClear = () => {
-    setSearchQuery("");
-    setBranchFilter("");
-    setRouteFilter("");
-    setStatusFilter("");
-  };
 
   const filteredStops = stops.filter((stop) => {
     const search = searchQuery.trim().toLowerCase();
@@ -231,6 +103,20 @@ export default function Stops() {
     return matchesSearch && matchesBranch && matchesRoute && matchesStatus;
   });
 
+  // Event handlers
+  const reloadStops = () => {
+    setLoading(true);
+    setError(null);
+    setReloadTick((prev) => prev + 1);
+  };
+
+  const handleClear = () => {
+    setSearchQuery("");
+    setBranchFilter("");
+    setRouteFilter("");
+    setStatusFilter("");
+  };
+
   const openCreate = () => {
     setStopToEdit(null);
     setIsModalOpen(true);
@@ -241,22 +127,16 @@ export default function Stops() {
     setIsModalOpen(true);
   };
 
-  const showLoading = useDebouncedLoading(loading, 250);
-
-  if (isPermissionDenied(error)) {
-    return (
-      <>
-        <PageTitle
-          title="Stops"
-          description="Manage bus stops and locations."
-        />
-        <AccessRestricted resource="routing stops" onRetry={reloadStops} />
-      </>
-    );
-  }
-
-
-  return (
+  // UI rendering
+  return isPermissionDenied(error) ? (
+    <>
+      <PageTitle
+        title="Stops"
+        description="Manage bus stops and locations."
+      />
+      <AccessRestricted resource="routing stops" onRetry={reloadStops} />
+    </>
+  ) : (
     <>
       <PageTitle
         title="Stops"

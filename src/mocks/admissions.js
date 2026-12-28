@@ -230,22 +230,3 @@ export function updateMockEnquiryStatus(id, status) {
   localStorage.setItem(STATUS_STORAGE_KEY, JSON.stringify(statusMap));
   return { id, status };
 }
-
-// Legacy exports kept for existing form/action references.
-export const stages = [
-  "Interested",
-  "Application Started",
-  "Application Submitted",
-  "Fee Pending",
-];
-export const counselors = ["Neha Rao", "Ravi Shah", "Priya Das"];
-export const methods = ["Phone", "WhatsApp", "Email", "In person"];
-export const outcomes = [
-  "Not contacted",
-  "No answer",
-  "Call back later",
-  "Interested",
-  "Campus visit scheduled",
-  "Campus visited",
-  "Not interested",
-];

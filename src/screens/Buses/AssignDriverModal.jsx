@@ -46,8 +46,7 @@ export default function AssignDriverModal({
     };
   }, [isOpen, bus]);
 
-  if (!isOpen || !bus) return null;
-
+  // Event handlers
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
@@ -84,7 +83,8 @@ export default function AssignDriverModal({
     onClose();
   };
 
-  return (
+  // UI rendering
+  return !isOpen || !bus ? null : (
     <div className="add-user-overlay">
       <div
         className="add-user-modal is-medium"

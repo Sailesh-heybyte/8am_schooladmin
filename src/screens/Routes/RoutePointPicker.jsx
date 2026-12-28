@@ -12,12 +12,12 @@ export default function RoutePointPicker({
   onConfirm,
   onBack,
 }) {
+  // State management
   const [lat, setLat] = useState(initialLat);
   const [lng, setLng] = useState(initialLng);
-  const isStart = step === "start";
-  const hasPoint = lat !== "" && lng !== "";
-
   const onBackRef = useRef(onBack);
+
+  // Effects
   useEffect(() => {
     onBackRef.current = onBack;
   });
@@ -29,6 +29,11 @@ export default function RoutePointPicker({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
+  // Data processing
+  const isStart = step === "start";
+  const hasPoint = lat !== "" && lng !== "";
+
+  // UI rendering
   return createPortal(
     <div className="route-point-picker" role="dialog" aria-modal="true">
       <div className="route-point-picker-top">

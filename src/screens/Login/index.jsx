@@ -12,6 +12,7 @@ function takeLoginNotice() {
 }
 
 export default function Login({ onLoginSuccess }) {
+  // State management
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -22,6 +23,7 @@ export default function Login({ onLoginSuccess }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
+  // Event handlers
   const handleLogin = async (event) => {
     event.preventDefault();
     setError("");
@@ -48,6 +50,7 @@ export default function Login({ onLoginSuccess }) {
     }
   };
 
+  // UI rendering
   return (
     <div className="login-page">
       <section className="login-panel">

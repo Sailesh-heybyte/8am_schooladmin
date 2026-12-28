@@ -12,11 +12,13 @@ import { useDebouncedLoading } from "../../hooks/useDebouncedLoading.js";
 import { getBuses, unassignDriver } from "../../api/buses.js";
 
 export default function Buses() {
+  // State management
   const { me } = useOutletContext();
 
   const [buses, setBuses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [reloadTick, setReloadTick] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
   const [branchFilter, setBranchFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
@@ -29,15 +31,17 @@ export default function Buses() {
   const [isUnassigning, setIsUnassigning] = useState(false);
   const [unassignError, setUnassignError] = useState("");
 
+  const showLoading = useDebouncedLoading(loading, 250);
+
+  // Effects
   useEffect(() => {
     let isMounted = true;
-    setLoading(true);
-    setError(null);
 
     getBuses()
       .then((data) => {
         if (!isMounted) return;
         setBuses(data);
+        setError(null);
       })
       .catch((err) => {
         if (!isMounted) return;
@@ -50,37 +54,9 @@ export default function Buses() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [reloadTick]);
 
-  const reloadBuses = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await getBuses();
-      setBuses(data);
-    } catch (err) {
-      setError(err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleConfirmUnassign = async () => {
-    if (!busToUnassign) return;
-    setIsUnassigning(true);
-    setUnassignError("");
-
-    try {
-      await unassignDriver(busToUnassign.id);
-      setBusToUnassign(null);
-      await reloadBuses();
-    } catch (err) {
-      setUnassignError(err.message || "Failed to unassign driver.");
-    } finally {
-      setIsUnassigning(false);
-    }
-  };
-
+  // Data processing
   const branchOptions = [
     ...new Set(buses.map((bus) => bus.branchName).filter(Boolean)),
   ].sort((a, b) => a.localeCompare(b));
@@ -90,13 +66,6 @@ export default function Buses() {
     branchFilter !== "" ||
     statusFilter !== "" ||
     driverFilter !== "";
-
-  const handleClear = () => {
-    setSearchQuery("");
-    setBranchFilter("");
-    setStatusFilter("");
-    setDriverFilter("");
-  };
 
   const filteredBuses = buses.filter((bus) => {
     const search = searchQuery.trim().toLowerCase();
@@ -123,6 +92,36 @@ export default function Buses() {
     return matchesSearch && matchesBranch && matchesStatus && matchesDriver;
   });
 
+  // Event handlers
+  const reloadBuses = () => {
+    setLoading(true);
+    setError(null);
+    setReloadTick((prev) => prev + 1);
+  };
+
+  const handleConfirmUnassign = async () => {
+    if (!busToUnassign) return;
+    setIsUnassigning(true);
+    setUnassignError("");
+
+    try {
+      await unassignDriver(busToUnassign.id);
+      setBusToUnassign(null);
+      reloadBuses();
+    } catch (err) {
+      setUnassignError(err.message || "Failed to unassign driver.");
+    } finally {
+      setIsUnassigning(false);
+    }
+  };
+
+  const handleClear = () => {
+    setSearchQuery("");
+    setBranchFilter("");
+    setStatusFilter("");
+    setDriverFilter("");
+  };
+
   const openCreate = () => {
     setBusToEdit(null);
     setIsModalOpen(true);
@@ -133,22 +132,16 @@ export default function Buses() {
     setIsModalOpen(true);
   };
 
-  const showLoading = useDebouncedLoading(loading, 250);
-
-  if (isPermissionDenied(error)) {
-    return (
-      <>
-        <PageTitle
-          title="Buses"
-          description="Manage school buses and fleet assignments."
-        />
-        <AccessRestricted resource="buses" onRetry={reloadBuses} />
-      </>
-    );
-  }
-
-
-  return (
+  // UI rendering
+  return isPermissionDenied(error) ? (
+    <>
+      <PageTitle
+        title="Buses"
+        description="Manage school buses and fleet assignments."
+      />
+      <AccessRestricted resource="buses" onRetry={reloadBuses} />
+    </>
+  ) : (
     <>
       <PageTitle
         title="Buses"

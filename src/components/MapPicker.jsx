@@ -39,7 +39,7 @@ export default function MapPicker({
   pinTone = "",
   initialCenter = null,
 }) {
-  const isCenterMode = mode === "center";
+  // State management
   const hostRef = useRef(null);
   const mapRef = useRef(null);
   const libraryRef = useRef(null);
@@ -48,100 +48,28 @@ export default function MapPicker({
   const pointsRef = useRef(points);
   const disabledRef = useRef(disabled);
   const activeKeyRef = useRef(points[0].key);
-  const isCenterModeRef = useRef(isCenterMode);
+  const isCenterModeRef = useRef(mode === "center");
   const initialCenterRef = useRef(initialCenter);
   const lastReportedRef = useRef(null);
+  const lastQueryRef = useRef("");
 
   const [activeKey, setActiveKey] = useState(points[0].key);
   const [status, setStatus] = useState("loading");
-  const isReady = status === "ready";
   const [searchText, setSearchText] = useState("");
   const [results, setResults] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
   const [searchError, setSearchError] = useState("");
   const [highlighted, setHighlighted] = useState(-1);
   const [isListOpen, setIsListOpen] = useState(false);
-  const lastQueryRef = useRef("");
 
+  // Effects
   useEffect(() => {
     onChangeRef.current = onChange;
     pointsRef.current = points;
     disabledRef.current = disabled;
     activeKeyRef.current = activeKey;
+    isCenterModeRef.current = mode === "center";
   });
-
-  const syncMarkers = () => {
-    const map = mapRef.current;
-    const maplibregl = libraryRef.current;
-    if (!map || !isReady) return;
-
-    if (isCenterModeRef.current) {
-      const position = toPosition(pointsRef.current[0]);
-      const last = lastReportedRef.current;
-      const cameFromMap =
-        position &&
-        last &&
-        Math.abs(position[0] - last[0]) < 1e-6 &&
-        Math.abs(position[1] - last[1]) < 1e-6;
-      if (position && !cameFromMap) {
-        lastReportedRef.current = position;
-        map.jumpTo({ center: position });
-      }
-      return;
-    }
-
-    const positions = [];
-    pointsRef.current.forEach((point, index) => {
-      const position = toPosition(point);
-      let marker = markersRef.current[point.key];
-
-      if (!position) {
-        if (marker) {
-          marker.remove();
-          delete markersRef.current[point.key];
-        }
-        return;
-      }
-      positions.push(position);
-
-      if (!marker) {
-        const isSingle = pointsRef.current.length === 1;
-        const element = document.createElement("div");
-        element.className = `map-marker ${
-          isSingle ? "map-marker-single" : `map-marker-${index}`
-        }`;
-        element.textContent = isSingle ? "" : point.label[0];
-        element.setAttribute("aria-label", point.label);
-        marker = new maplibregl.Marker({
-          element,
-          draggable: !disabledRef.current,
-        })
-          .setLngLat(position)
-          .addTo(map);
-        marker.on("dragend", () => {
-          const { lat, lng } = marker.getLngLat();
-          onChangeRef.current(point.key, round(lat), round(lng));
-        });
-        markersRef.current[point.key] = marker;
-      } else {
-        marker.setLngLat(position);
-        marker.setDraggable(!disabledRef.current);
-      }
-    });
-
-    map.getSource("picker-line").setData({
-      type: "FeatureCollection",
-      features:
-        positions.length > 1
-          ? [
-              {
-                type: "Feature",
-                geometry: { type: "LineString", coordinates: positions },
-              },
-            ]
-          : [],
-    });
-  };
 
   useEffect(() => {
     let cancelled = false;
@@ -252,7 +180,76 @@ export default function MapPicker({
   }, []);
 
   useEffect(() => {
-    syncMarkers();
+    const map = mapRef.current;
+    const maplibregl = libraryRef.current;
+    if (!map || status !== "ready") return;
+
+    if (isCenterModeRef.current) {
+      const position = toPosition(pointsRef.current[0]);
+      const last = lastReportedRef.current;
+      const cameFromMap =
+        position &&
+        last &&
+        Math.abs(position[0] - last[0]) < 1e-6 &&
+        Math.abs(position[1] - last[1]) < 1e-6;
+      if (position && !cameFromMap) {
+        lastReportedRef.current = position;
+        map.jumpTo({ center: position });
+      }
+      return;
+    }
+
+    const positions = [];
+    pointsRef.current.forEach((point, index) => {
+      const position = toPosition(point);
+      let marker = markersRef.current[point.key];
+
+      if (!position) {
+        if (marker) {
+          marker.remove();
+          delete markersRef.current[point.key];
+        }
+        return;
+      }
+      positions.push(position);
+
+      if (!marker) {
+        const isSingle = pointsRef.current.length === 1;
+        const element = document.createElement("div");
+        element.className = `map-marker ${
+          isSingle ? "map-marker-single" : `map-marker-${index}`
+        }`;
+        element.textContent = isSingle ? "" : point.label[0];
+        element.setAttribute("aria-label", point.label);
+        marker = new maplibregl.Marker({
+          element,
+          draggable: !disabledRef.current,
+        })
+          .setLngLat(position)
+          .addTo(map);
+        marker.on("dragend", () => {
+          const { lat, lng } = marker.getLngLat();
+          onChangeRef.current(point.key, round(lat), round(lng));
+        });
+        markersRef.current[point.key] = marker;
+      } else {
+        marker.setLngLat(position);
+        marker.setDraggable(!disabledRef.current);
+      }
+    });
+
+    map.getSource("picker-line").setData({
+      type: "FeatureCollection",
+      features:
+        positions.length > 1
+          ? [
+              {
+                type: "Feature",
+                geometry: { type: "LineString", coordinates: positions },
+              },
+            ]
+          : [],
+    });
   });
 
   useEffect(() => {
@@ -294,6 +291,11 @@ export default function MapPicker({
     };
   }, [searchText]);
 
+  // Data processing
+  const isCenterMode = mode === "center";
+  const isReady = status === "ready";
+
+  // Event handlers
   const choosePlace = (place) => {
     setIsListOpen(false);
     setSearchText(place.label);
@@ -309,6 +311,7 @@ export default function MapPicker({
     }
   };
 
+  // UI rendering
   return (
     <div className="map-picker">
       {points.length > 1 && (

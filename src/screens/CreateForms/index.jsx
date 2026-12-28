@@ -22,11 +22,13 @@ import "./FormFillView.scss";
 import "./FormBuilder.scss";
 
 function CreateForms() {
+  // State management
   const navigate = useNavigate();
 
   const [forms, setForms] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [reloadTick, setReloadTick] = useState(0);
   const [selectedFormId, setSelectedFormId] = useState("");
 
   const [isBuilderOpen, setIsBuilderOpen] = useState(false);
@@ -43,20 +45,7 @@ function CreateForms() {
 
   const showLoading = useDebouncedLoading(loading, 250);
 
-  // Form loading
-  const loadForms = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await getForms();
-      setForms(data);
-    } catch (err) {
-      setError(err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
+  // Effects
   useEffect(() => {
     let isMounted = true;
 
@@ -64,6 +53,7 @@ function CreateForms() {
       .then((data) => {
         if (!isMounted) return;
         setForms(data);
+        setError(null);
       })
       .catch((err) => {
         if (!isMounted) return;
@@ -76,7 +66,7 @@ function CreateForms() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [reloadTick]);
 
   useEffect(() => {
     if (!copiedFormId) return undefined;
@@ -84,6 +74,7 @@ function CreateForms() {
     return () => window.clearTimeout(timeoutId);
   }, [copiedFormId]);
 
+  // Data processing
   const formOptions = useMemo(
     () =>
       forms.map((form) => ({
@@ -98,7 +89,12 @@ function CreateForms() {
     return forms.filter((form) => String(form.id) === String(selectedFormId));
   }, [forms, selectedFormId]);
 
-  // Form actions
+  // Event handlers
+  const loadForms = () => {
+    setLoading(true);
+    setError(null);
+    setReloadTick((prev) => prev + 1);
+  };
   const handleCreate = () => {
     setFormIdToEdit(null);
     setIsBuilderOpen(true);
@@ -135,19 +131,19 @@ function CreateForms() {
     }
   };
 
-  const handlePublished = async (savedForm) => {
+  const handlePublished = (savedForm) => {
     setIsBuilderOpen(false);
     setFormIdToEdit(null);
     setError(null);
     setSelectedFormId("");
-    await loadForms();
+    loadForms();
     setShareForm(savedForm);
   };
 
-  const handleBuilderClose = async () => {
+  const handleBuilderClose = () => {
     setIsBuilderOpen(false);
     setFormIdToEdit(null);
-    await loadForms();
+    loadForms();
   };
 
   const handleDelete = async () => {
@@ -161,7 +157,7 @@ function CreateForms() {
       if (String(selectedFormId) === String(formToDelete.id)) {
         setSelectedFormId("");
       }
-      await loadForms();
+      loadForms();
     } catch (err) {
       setDeleteError(err.message);
     } finally {
@@ -169,6 +165,7 @@ function CreateForms() {
     }
   };
 
+  // UI rendering
   return (
     <div className="create-forms-screen">
       <PageTitle

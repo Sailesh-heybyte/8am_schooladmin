@@ -32,9 +32,8 @@ export default function StudentParentsModal({ isOpen, student, onClose }) {
     };
   }, [isOpen, student?.id]);
 
-  if (!isOpen || !student) return null;
-
-  return (
+  // UI rendering
+  return !isOpen || !student ? null : (
     <div className="profile-modal-overlay" onMouseDown={onClose}>
       <div
         className="profile-modal is-wide"

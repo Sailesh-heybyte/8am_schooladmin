@@ -11,9 +11,7 @@ export default function DriverModal({
   onClose,
   onSaved,
 }) {
-  const isEditMode = Boolean(driver?.id);
-  const isPinned = Boolean(me.branch_id);
-
+  // State management
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [licenseNumber, setLicenseNumber] = useState("");
@@ -24,6 +22,7 @@ export default function DriverModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
 
+  // Effects
   useEffect(() => {
     if (!isOpen) return;
 
@@ -40,22 +39,23 @@ export default function DriverModal({
       setPhone("");
       setLicenseNumber("");
       setLicenseExpiry("");
-      setBranchId(isPinned ? me.branch_id : "");
+      setBranchId(me.branch_id || "");
     }
     setError("");
     setIsSubmitting(false);
-  }, [isOpen, driver, isPinned, me.branch_id]);
+  }, [isOpen, driver, me.branch_id]);
 
   useEffect(() => {
-    if (!isOpen) return;
-    if (driver) return;
-    if (isPinned) return;
+    if (!isOpen || driver || me.branch_id) return;
 
     loadBranches();
-  }, [isOpen, driver, isPinned, loadBranches]);
+  }, [isOpen, driver, me.branch_id, loadBranches]);
 
-  if (!isOpen) return null;
+  // Data processing
+  const isEditMode = Boolean(driver?.id);
+  const isPinned = Boolean(me.branch_id);
 
+  // Event handlers
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
@@ -127,7 +127,8 @@ export default function DriverModal({
     onClose();
   };
 
-  return (
+  // UI rendering
+  return !isOpen ? null : (
     <div className="add-user-overlay">
       <div
         className="add-user-modal"

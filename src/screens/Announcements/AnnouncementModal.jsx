@@ -4,6 +4,7 @@ import { getRoutes } from "../../api/routes.js";
 import { createAnnouncement } from "../../api/announcements.js";
 
 export default function AnnouncementModal({ me, onClose, onSaved }) {
+  // State management
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [routes, setRoutes] = useState([]);
@@ -13,8 +14,7 @@ export default function AnnouncementModal({ me, onClose, onSaved }) {
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const isPinned = Boolean(me.branch_id);
-
+  // Effects
   useEffect(() => {
     let isMounted = true;
 
@@ -37,6 +37,12 @@ export default function AnnouncementModal({ me, onClose, onSaved }) {
     };
   }, []);
 
+  // Data processing
+  const isPinned = Boolean(me.branch_id);
+  const allSelected =
+    routes.length > 0 && selectedRouteIds.length === routes.length;
+
+  // Event handlers
   const requestClose = () => {
     if (isSubmitting) return;
     onClose();
@@ -47,9 +53,6 @@ export default function AnnouncementModal({ me, onClose, onSaved }) {
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
     );
   };
-
-  const allSelected =
-    routes.length > 0 && selectedRouteIds.length === routes.length;
 
   const toggleSelectAll = () => {
     setSelectedRouteIds(allSelected ? [] : routes.map((route) => route.id));
@@ -88,6 +91,7 @@ export default function AnnouncementModal({ me, onClose, onSaved }) {
     }
   };
 
+  // UI rendering
   return (
     <div className="add-user-overlay">
       <div

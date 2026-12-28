@@ -2,6 +2,7 @@ import { formatDateTime } from "../../utils/helpers.js";
 import { DEFAULT_FORM_TITLE, formatAnswer } from "./responseHelpers.js";
 
 function ResponseDetailModal({ form, response, fields, onClose }) {
+  // UI rendering
   return (
     <div className="add-user-overlay" onMouseDown={onClose}>
       <div

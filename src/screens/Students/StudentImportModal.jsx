@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import TypeAhead from "../../components/TypeAhead.jsx";
+import ImportRowForm from "./ImportRowForm.jsx";
 import { useBranches } from "../../context/BranchesContext.jsx";
 import { importStudents } from "../../api/students.js";
 import { readImportFile, downloadCsv } from "../../utils/importFile.js";
@@ -131,7 +132,7 @@ const describeValidationError = (item) => {
 };
 
 export default function StudentImportModal({ me, onClose, onImported }) {
-  const isPinned = Boolean(me.branch_id);
+  // State management
   const { branches, branchesLoading, branchesError, loadBranches } = useBranches();
 
   const [fileName, setFileName] = useState("");
@@ -145,10 +146,13 @@ export default function StudentImportModal({ me, onClose, onImported }) {
   const [isImporting, setIsImporting] = useState(false);
   const [result, setResult] = useState(null);
 
+  // Effects
   useEffect(() => {
-    if (!isPinned) loadBranches();
-  }, [isPinned, loadBranches]);
+    if (!me.branch_id) loadBranches();
+  }, [me.branch_id, loadBranches]);
 
+  // Data processing
+  const isPinned = Boolean(me.branch_id);
   const needsRowBranch = !isPinned && hasBranchColumn;
   const needsAllBranch = !isPinned && !hasBranchColumn;
   const branchOptions = branches.map((b) => ({ value: b.id, label: b.branchName }));
@@ -301,46 +305,39 @@ export default function StudentImportModal({ me, onClose, onImported }) {
     if (!isImporting) onClose();
   };
 
-  if (result) {
-    return (
-      <div className="add-user-overlay" onMouseDown={onClose}>
-        <div className="add-user-modal import-modal is-small" onMouseDown={(e) => e.stopPropagation()}>
-          <div className="add-user-header">
-            <div>
-              <h2>Import complete</h2>
-              <p>The student list has been refreshed.</p>
-            </div>
-          </div>
-          <div className="add-user-body">
-            <ul className="import-result">
-              <li><strong>{result.studentsCreated}</strong> students added</li>
-              <li><strong>{result.parentsCreated}</strong> new parent logins created</li>
-              <li><strong>{result.parentsLinked}</strong> existing parents linked</li>
-            </ul>
-          </div>
-          <div className="add-user-footer">
-            <button type="button" className="modal-save" onClick={onClose}>
-              Done
-            </button>
+  // UI rendering
+  return result ? (
+    <div className="add-user-overlay" onMouseDown={onClose}>
+      <div className="add-user-modal import-modal is-small" onMouseDown={(e) => e.stopPropagation()}>
+        <div className="add-user-header">
+          <div>
+            <h2>Import complete</h2>
+            <p>The student list has been refreshed.</p>
           </div>
         </div>
+        <div className="add-user-body">
+          <ul className="import-result">
+            <li><strong>{result.studentsCreated}</strong> students added</li>
+            <li><strong>{result.parentsCreated}</strong> new parent logins created</li>
+            <li><strong>{result.parentsLinked}</strong> existing parents linked</li>
+          </ul>
+        </div>
+        <div className="add-user-footer">
+          <button type="button" className="modal-save" onClick={onClose}>
+            Done
+          </button>
+        </div>
       </div>
-    );
-  }
-
-  if (editingRow) {
-    return (
-      <ImportRowForm
-        row={{ ...editingRow, branchId: getRowBranchId(editingRow) }}
-        showBranch={needsRowBranch}
-        branchOptions={branchOptions}
-        onCancel={() => setEditingRow(null)}
-        onSave={saveEditedRow}
-      />
-    );
-  }
-
-  return (
+    </div>
+  ) : editingRow ? (
+    <ImportRowForm
+      row={{ ...editingRow, branchId: getRowBranchId(editingRow) }}
+      showBranch={needsRowBranch}
+      branchOptions={branchOptions}
+      onCancel={() => setEditingRow(null)}
+      onSave={saveEditedRow}
+    />
+  ) : (
     <div className="add-user-overlay" onMouseDown={close}>
       <div className="add-user-modal import-modal" onMouseDown={(e) => e.stopPropagation()}>
         <div className="add-user-header">
@@ -497,112 +494,6 @@ export default function StudentImportModal({ me, onClose, onImported }) {
             {isImporting
               ? "Importing..."
               : `Import ${rows.length} ${rows.length === 1 ? "student" : "students"}`}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function ImportRowForm({ row, showBranch, branchOptions, onCancel, onSave }) {
-  const [form, setForm] = useState(row);
-
-  const setField = (key) => (event) => {
-    setForm((current) => ({ ...current, [key]: event.target.value }));
-  };
-
-  const setBranch = (branchId) => {
-    const option = branchOptions.find((o) => o.value === branchId);
-    setForm((current) => ({
-      ...current,
-      branchId,
-      branchName: option ? option.label : current.branchName,
-    }));
-  };
-
-  const trimAll = (values) =>
-    Object.fromEntries(
-      Object.entries(values).map(([key, value]) => [
-        key,
-        typeof value === "string" ? value.trim() : value,
-      ]),
-    );
-
-  const field = (key, label, placeholder = "") => (
-    <div className="form-field">
-      <label htmlFor={`import-${key}`}>{label}</label>
-      <input
-        id={`import-${key}`}
-        type="text"
-        value={form[key]}
-        onChange={setField(key)}
-        placeholder={placeholder}
-      />
-    </div>
-  );
-
-  return (
-    <div className="add-user-overlay" onMouseDown={onCancel}>
-      <div className="add-user-modal import-modal is-small" onMouseDown={(e) => e.stopPropagation()}>
-        <div className="add-user-header">
-          <div>
-            <h2>Edit row</h2>
-            <p>Changes apply to the preview only. Nothing is saved until you import.</p>
-          </div>
-          <button type="button" className="add-user-close" onClick={onCancel}>
-            <i className="bi bi-x"></i>
-          </button>
-        </div>
-
-        <div className="add-user-body">
-          <div className="form-section">
-            <h3 className="form-section-title">Student</h3>
-            <div className="form-row">
-              {field("fullName", "Student Name *")}
-              {field("admissionNumber", "Admission Number *")}
-            </div>
-            {showBranch && (
-              <div className="form-row">
-                <div className="form-field">
-                  <label>Branch *</label>
-                  <TypeAhead
-                    options={branchOptions}
-                    value={form.branchId}
-                    onChange={setBranch}
-                    placeholder="Select a branch..."
-                    emptyMessage="No branches available"
-                    noMatchMessage="No branches found"
-                  />
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div className="form-section">
-            <h3 className="form-section-title">Parent 1</h3>
-            <div className="form-row">
-              {field("parent1Name", "Name *")}
-              {field("parent1Phone", "Phone (10 digits) *")}
-              {field("parent1Relationship", "Relationship")}
-            </div>
-          </div>
-
-          <div className="form-section">
-            <h3 className="form-section-title">Parent 2 (optional)</h3>
-            <div className="form-row">
-              {field("parent2Name", "Name")}
-              {field("parent2Phone", "Phone (10 digits)")}
-              {field("parent2Relationship", "Relationship")}
-            </div>
-          </div>
-        </div>
-
-        <div className="add-user-footer">
-          <button type="button" className="modal-cancel" onClick={onCancel}>
-            Cancel
-          </button>
-          <button type="button" className="modal-save" onClick={() => onSave(trimAll(form))}>
-            Save row
           </button>
         </div>
       </div>

@@ -22,4 +22,10 @@ function rate(paid, expected) {
   return expected ? Number(((paid / expected) * 100).toFixed(1)) : 0;
 }
 
-export { compact, money, rate, shortDate, total };
+function dayOffset(daysAgo) {
+  const date = new Date();
+  date.setDate(date.getDate() - daysAgo);
+  return date.toLocaleDateString("sv-SE");
+}
+
+export { compact, dayOffset, money, rate, shortDate, total };
