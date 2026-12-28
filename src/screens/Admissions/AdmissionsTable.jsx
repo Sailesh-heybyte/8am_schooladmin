@@ -3,11 +3,6 @@ import { useEffect, useRef, useState } from "react";
 import "./AdmissionsTable.scss";
 import "../../components/DataTable.scss";
 
-const COLLATOR = new Intl.Collator("en", {
-  numeric: true,
-  sensitivity: "base",
-});
-
 const isAction = (col) => col.key === "actions";
 
 function sortValue(row, key) {
@@ -78,7 +73,9 @@ function AdmissionsTable({
       const left = sortValue(a, sort.key);
       const right = sortValue(b, sort.key);
       const result =
-        typeof left === "number" ? left - right : COLLATOR.compare(left, right);
+        typeof left === "number" && typeof right === "number"
+          ? left - right
+          : String(left).toLowerCase().localeCompare(String(right).toLowerCase());
       return sort.asc ? result : -result;
     });
   }
