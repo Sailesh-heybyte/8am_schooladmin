@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import OverviewTab from "./OverviewTab.jsx";
@@ -22,21 +22,14 @@ function Finance() {
   // State management
   const location = useLocation();
   const navigate = useNavigate();
-  const [options, setOptions] = useState(null);
+  const [options] = useState(() => getMockOptions());
   const [yearId, setYearId] = useState("");
   const [refreshTick, setRefreshTick] = useState(0);
   const [receipt, setReceipt] = useState(null);
 
-  // Effects
-  useEffect(() => {
-    const data = getMockOptions();
-    setOptions(data);
-    setYearId((prev) => prev || data.year);
-  }, []);
-
   // Data processing
-  const currentYear = yearId || options?.year || "2026";
   const academicYears = options?.academic_years || [];
+  const currentYear = yearId || options?.year || academicYears[0]?.id || "";
   const classes = options?.classes || [];
   const paymentModes = options?.payment_modes || [];
   const segment = location.pathname.replace(/^\/finance\/?/, "").split("/")[0];

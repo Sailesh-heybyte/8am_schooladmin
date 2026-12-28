@@ -200,7 +200,7 @@ export default function DriverModal({
                     type="text"
                     value={licenseNumber}
                     onChange={(e) => setLicenseNumber(e.target.value)}
-                    placeholder="DL-2020-111"
+                    placeholder={`DL-${new Date().getFullYear()}-111`}
                     required
                     disabled={isSubmitting}
                   />

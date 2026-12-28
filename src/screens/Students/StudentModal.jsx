@@ -266,7 +266,7 @@ export default function StudentModal({
                     type="text"
                     value={admissionNumber}
                     onChange={(e) => setAdmissionNumber(e.target.value)}
-                    placeholder="ADM-2026-001"
+                    placeholder={`ADM-${new Date().getFullYear()}-001`}
                     required
                     disabled={isSubmitting}
                   />

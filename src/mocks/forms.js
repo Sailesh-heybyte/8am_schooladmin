@@ -5,6 +5,11 @@
 const STORAGE_KEY = "school_custom_forms";
 const ADMISSIONS_SEED_KEY = "school_admissions_mock_seeded_v1";
 
+export const academicYears = [0, 1, 2].map((offset) => {
+  const year = new Date().getFullYear() + offset;
+  return year + "–" + String(year + 1).slice(-2);
+});
+
 export const FORM_FIELD_TYPES = [
   {
     value: "short_answer",
@@ -166,7 +171,7 @@ const MOCK_ADMISSION_FORMS = [
   {
     id: "mock-form-admission-enquiry",
     publicId: "mockadm01",
-    title: "Admission Enquiry 2027–28",
+    title: `Admission Enquiry ${academicYears[1] || academicYears[0]}`,
     description: "Share student and parent details for admission counselling.",
     published: true,
     isAdmissions: true,
@@ -453,10 +458,6 @@ const admissionGrades = [
   "UKG",
   ...Array.from({ length: 12 }, (_, i) => "Class " + (i + 1)),
 ];
-export const academicYears = [0, 1, 2].map((offset) => {
-  const year = new Date().getFullYear() + offset;
-  return year + "–" + String(year + 1).slice(-2);
-});
 const admissionFields = [
   ["student", "Student Name"],
   ["parent", "Parent Name"],

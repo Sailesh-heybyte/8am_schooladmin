@@ -8,10 +8,22 @@ const PAYMENT_MODES = [
   "Cheque",
 ];
 
-const YEARS = [
-  { id: "2026", label: "2026–27" },
-  { id: "2025", label: "2025–26" },
-];
+function getCurrentAcademicStartYear(firstMonth = 3) {
+  const today = new Date();
+  return today.getFullYear() - Number(today.getMonth() < firstMonth);
+}
+
+const CURRENT_START_YEAR = getCurrentAcademicStartYear();
+const CURRENT_YEAR_ID = String(CURRENT_START_YEAR);
+const PREVIOUS_YEAR_ID = String(CURRENT_START_YEAR - 1);
+
+const YEARS = [0, 1].map((offset) => {
+  const startYear = CURRENT_START_YEAR - offset;
+  return {
+    id: String(startYear),
+    label: `${startYear}–${String(startYear + 1).slice(-2)}`,
+  };
+});
 
 const CLASSES = Array.from({ length: 10 }, (_, index) => {
   const gradeNumber = index + 1;
@@ -84,7 +96,7 @@ function ymdDaysAgo(daysAgo) {
 }
 
 function defaultComponentsForClass(gradeNum, yearId) {
-  const yearBump = yearId === "2026" ? 0 : -2000;
+  const yearBump = yearId === CURRENT_YEAR_ID ? 0 : -2000;
   const tuition = 22000 + gradeNum * 1500 + yearBump;
   const books = 2500 + Math.floor(gradeNum / 3) * 500;
   const lab = gradeNum >= 5 ? 3000 : 1500;
@@ -106,8 +118,8 @@ function buildInitialStore() {
       grade.sections.forEach((section) => {
         const key = `${year.id}:${grade.id}:${section.id}`;
         structures[key] = defaultComponentsForClass(gradeNum, year.id);
-        if (year.id === "2025") {
-          finalizedStructures[key] = "2025-06-01T09:00:00.000Z";
+        if (year.id === PREVIOUS_YEAR_ID) {
+          finalizedStructures[key] = `${PREVIOUS_YEAR_ID}-06-01T09:00:00.000Z`;
         }
       });
     });
@@ -140,8 +152,9 @@ function buildInitialStore() {
           section: section.label,
         });
 
-        // Seed realistic payment transactions for 2026–27
-        const components = structures[`2026:${grade.id}:${section.id}`] || [];
+        // Seed realistic payment transactions for the active academic year
+        const components =
+          structures[`${CURRENT_YEAR_ID}:${grade.id}:${section.id}`] || [];
         const total = components.reduce((s, c) => s + Number(c.amount || 0), 0);
         const mod = idx % 5;
 
@@ -151,8 +164,8 @@ function buildInitialStore() {
           const daysAgo = (idx * 3) % 24;
           transactions.push({
             id: `tx-${txCounter}`,
-            receipt_no: `RCP-2026-${txCounter}`,
-            year: "2026",
+            receipt_no: `RCP-${CURRENT_YEAR_ID}-${txCounter}`,
+            year: CURRENT_YEAR_ID,
             student_id: `stu-${idx + 1}`,
             admission,
             student: studentName,
@@ -172,8 +185,8 @@ function buildInitialStore() {
           if (mod === 1 && total - firstPart > 0) {
             transactions.push({
               id: `tx-${txCounter}`,
-              receipt_no: `RCP-2026-${txCounter}`,
-              year: "2026",
+              receipt_no: `RCP-${CURRENT_YEAR_ID}-${txCounter}`,
+              year: CURRENT_YEAR_ID,
               student_id: `stu-${idx + 1}`,
               admission,
               student: studentName,
@@ -196,8 +209,8 @@ function buildInitialStore() {
           const daysAgo = (idx * 2) % 18;
           transactions.push({
             id: `tx-${txCounter}`,
-            receipt_no: `RCP-2026-${txCounter}`,
-            year: "2026",
+            receipt_no: `RCP-${CURRENT_YEAR_ID}-${txCounter}`,
+            year: CURRENT_YEAR_ID,
             student_id: `stu-${idx + 1}`,
             admission,
             student: studentName,
@@ -246,8 +259,9 @@ function readStore() {
     if (!parsed.finalizedStructures) {
       parsed.finalizedStructures = {};
       Object.keys(parsed.structures).forEach((key) => {
-        if (key.startsWith("2025:")) {
-          parsed.finalizedStructures[key] = "2025-06-01T09:00:00.000Z";
+        if (key.startsWith(`${PREVIOUS_YEAR_ID}:`)) {
+          parsed.finalizedStructures[key] =
+            `${PREVIOUS_YEAR_ID}-06-01T09:00:00.000Z`;
         }
       });
       localStorage.setItem(STORE_KEY, JSON.stringify(parsed));
