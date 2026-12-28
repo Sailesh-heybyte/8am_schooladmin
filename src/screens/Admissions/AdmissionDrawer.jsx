@@ -4,7 +4,7 @@ import {
   ENQUIRY_STATUSES,
   enquiryStatusLabel,
   normalizeEnquiryStatus,
-} from "../../api/enquiries.js";
+} from "../../mocks/admissions.js";
 import { formatDateTime } from "../../utils/helpers.js";
 
 import "./EnquiryStatusControl.scss";

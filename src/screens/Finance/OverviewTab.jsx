@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 import SelectDropdown from "../../components/SelectDropdown.jsx";
-import { getFinanceOverview } from "../../api/financeCollections.js";
+import { getMockFinanceOverview } from "../../mocks/financeStore.js";
 import { compact, dayOffset, money } from "./overviewData.js";
 
 import "./OverviewTab.scss";
@@ -90,22 +90,13 @@ function OverviewTab({
 
   // Effects
   useEffect(() => {
-    const controller = new AbortController();
-    const load = async () => {
-      try {
-        const res = await getFinanceOverview(year, controller.signal);
-        if (!controller.signal.aborted) {
-          setData(res);
-          setError("");
-        }
-      } catch (err) {
-        if (!controller.signal.aborted) {
-          setError(err.message || "Unable to load Finance overview.");
-        }
-      }
-    };
-    load();
-    return () => controller.abort();
+    try {
+      const res = getMockFinanceOverview(year);
+      setData(res);
+      setError("");
+    } catch (err) {
+      setError(err.message || "Unable to load Finance overview.");
+    }
   }, [year, refreshTick, retryTick]);
 
   // Data processing

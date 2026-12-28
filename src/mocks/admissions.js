@@ -1,6 +1,74 @@
 import { academicYears } from "./forms.js";
+import { toYmd } from "../screens/FormResponses/responseHelpers.js";
 
 const STATUS_STORAGE_KEY = "8am.admissions.enquiry_status.v1";
+
+export const ENQUIRY_STATUSES = [
+  { value: "dead", label: "Dead Lead", shortLabel: "Dead" },
+  { value: "cold", label: "Cold Lead", shortLabel: "Cold" },
+  { value: "hot", label: "Hot Lead", shortLabel: "Hot" },
+];
+
+export function normalizeEnquiryStatus(value) {
+  const raw = String(value || "")
+    .trim()
+    .toLowerCase();
+  if (raw === "dead" || raw === "dead lead") return "dead";
+  if (raw === "hot" || raw === "hot lead") return "hot";
+  return "cold";
+}
+
+export function enquiryStatusLabel(value) {
+  const normalized = normalizeEnquiryStatus(value);
+  return (
+    ENQUIRY_STATUSES.find((item) => item.value === normalized)?.label ||
+    "Cold Lead"
+  );
+}
+
+function toAnswersList(item) {
+  if (Array.isArray(item.answers)) {
+    return item.answers.map((entry) =>
+      Array.isArray(entry)
+        ? [entry[0], entry[1] ?? ""]
+        : [entry?.label || "Question", entry?.value ?? ""],
+    );
+  }
+  if (item.answers && typeof item.answers === "object") {
+    return Object.entries(item.answers);
+  }
+  return [
+    ["Student Name", item.student_name ?? item.student ?? ""],
+    ["Parent Name", item.parent_name ?? item.parent ?? ""],
+    ["Phone Number", item.phone ?? item.phone_number ?? ""],
+    ["Email", item.email ?? ""],
+    ["Applying Class", item.applying_class ?? item.grade ?? ""],
+    ["Academic Year", item.academic_year ?? item.year ?? ""],
+    ["Area", item.area ?? item.address ?? ""],
+    ...(item.notes ? [["Notes", item.notes]] : []),
+  ];
+}
+
+function toUiEnquiry(item) {
+  const submittedAt =
+    item.submittedAt || item.submitted_at || item.created_at || "";
+  return {
+    id: item.id,
+    student: item.student || item.student_name || "Unnamed student",
+    parent: item.parent || item.parent_name || "",
+    phone: item.phone || item.phone_number || "",
+    email: item.email || "",
+    grade: item.grade || item.applying_class || "",
+    year: item.year || item.academic_year || "",
+    area: item.area || item.address || "",
+    source: item.source || "Website",
+    form: item.form || item.form_title || item.source || "Enquiry",
+    status: normalizeEnquiryStatus(item.status),
+    submittedAt,
+    received: item.received || toYmd(submittedAt),
+    answers: toAnswersList(item),
+  };
+}
 const DEFAULT_YEAR = academicYears[1] || academicYears[0];
 
 export function enquiryDay(daysAgo) {
@@ -213,20 +281,31 @@ export function getMockEnquiries(params = {}) {
   return MOCK_ENQUIRIES.map((item) => ({
     ...item,
     status: statusMap[item.id] || item.status,
-  })).filter((item) => {
-    if (params.source && params.source !== "all" && item.source !== params.source) {
-      return false;
-    }
-    if (params.status && params.status !== "all" && item.status !== params.status) {
-      return false;
-    }
-    return true;
-  });
+  }))
+    .filter((item) => {
+      if (
+        params.source &&
+        params.source !== "all" &&
+        item.source !== params.source
+      ) {
+        return false;
+      }
+      if (
+        params.status &&
+        params.status !== "all" &&
+        item.status !== params.status
+      ) {
+        return false;
+      }
+      return true;
+    })
+    .map(toUiEnquiry);
 }
 
 export function updateMockEnquiryStatus(id, status) {
+  const normalized = normalizeEnquiryStatus(status);
   const statusMap = readStatusMap();
-  statusMap[id] = status;
+  statusMap[id] = normalized;
   localStorage.setItem(STATUS_STORAGE_KEY, JSON.stringify(statusMap));
-  return { id, status };
+  return { id, status: normalized };
 }

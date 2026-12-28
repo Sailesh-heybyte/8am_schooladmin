@@ -5,7 +5,7 @@ import {
   ENQUIRY_STATUSES,
   enquiryStatusLabel,
   normalizeEnquiryStatus,
-} from "../../api/enquiries.js";
+} from "../../mocks/admissions.js";
 
 import "./EnquiryStatusControl.scss";
 

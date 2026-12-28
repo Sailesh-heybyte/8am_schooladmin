@@ -6,10 +6,10 @@ import RowActions from "../Admissions/RowActions.jsx";
 import SelectDropdown from "../../components/SelectDropdown.jsx";
 import FeeStructureDrawer from "./FeeStructureDrawer.jsx";
 import {
-  finalizeFeeStructures,
-  getFeeStructures,
-  saveFeeStructure,
-} from "../../api/financeCollections.js";
+  finalizeMockFeeStructures,
+  getMockFeeStructures,
+  saveMockFeeStructure,
+} from "../../mocks/financeStore.js";
 import { money } from "./overviewData.js";
 import { downloadExcel, toExcelFileName } from "../../utils/exportExcel.js";
 
@@ -93,24 +93,15 @@ function FeeStructureTab({
   }, [filterOpen]);
 
   useEffect(() => {
-    const controller = new AbortController();
-    const load = async () => {
-      try {
-        const res = await getFeeStructures(year, controller.signal);
-        if (!controller.signal.aborted) {
-          setData(res);
-          setError("");
-        }
-      } catch (err) {
-        if (!controller.signal.aborted) {
-          setError(err.message || "Unable to load fee structures.");
-        }
-      } finally {
-        if (!controller.signal.aborted) setLoading(false);
-      }
-    };
-    load();
-    return () => controller.abort();
+    try {
+      const res = getMockFeeStructures(year);
+      setData(res);
+      setError("");
+    } catch (err) {
+      setError(err.message || "Unable to load fee structures.");
+    } finally {
+      setLoading(false);
+    }
   }, [year]);
 
   // Data processing
@@ -215,7 +206,7 @@ function FeeStructureTab({
     setDrawerError("");
     setNotice("");
     try {
-      const updated = await saveFeeStructure({
+      const updated = saveMockFeeStructure({
         year,
         class_id: editingStructure.class_id,
         section_ids: sectionIds,
@@ -245,7 +236,7 @@ function FeeStructureTab({
     setError("");
     setNotice("");
     try {
-      const updated = await finalizeFeeStructures({ year });
+      const updated = finalizeMockFeeStructures({ year });
       setData(updated);
       setConfirmYearModal(false);
       setNotice(
@@ -274,7 +265,7 @@ function FeeStructureTab({
     setError("");
     setNotice("");
     try {
-      const updated = await finalizeFeeStructures({
+      const updated = finalizeMockFeeStructures({
         year,
         targets: [
           { class_id: lockTarget.class_id, section_id: lockTarget.section_id },

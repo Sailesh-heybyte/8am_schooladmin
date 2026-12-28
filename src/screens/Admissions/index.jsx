@@ -4,7 +4,10 @@ import OverviewTab from "./OverviewTab.jsx";
 import EnquiriesTab from "./EnquiriesTab.jsx";
 import AdmissionDrawer from "./AdmissionDrawer.jsx";
 
-import { getEnquiries, updateEnquiryStatus } from "../../api/enquiries.js";
+import {
+  getMockEnquiries,
+  updateMockEnquiryStatus,
+} from "../../mocks/admissions.js";
 
 import "./Admissions.scss";
 import "./EnquiriesTab.scss";
@@ -26,26 +29,15 @@ function Admissions() {
 
   // Effects
   useEffect(() => {
-    const controller = new AbortController();
-
-    const fetchEnquiries = async () => {
-      try {
-        const list = await getEnquiries({}, controller.signal);
-        if (!controller.signal.aborted) {
-          setRecords(list);
-          setError("");
-        }
-      } catch (err) {
-        if (!controller.signal.aborted) {
-          setError(err.message || "Unable to load enquiries.");
-        }
-      } finally {
-        if (!controller.signal.aborted) setLoading(false);
-      }
-    };
-
-    fetchEnquiries();
-    return () => controller.abort();
+    try {
+      const list = getMockEnquiries({});
+      setRecords(list);
+      setError("");
+    } catch (err) {
+      setError(err.message || "Unable to load enquiries.");
+    } finally {
+      setLoading(false);
+    }
   }, [retryCount]);
 
   // Data processing
@@ -89,7 +81,7 @@ function Admissions() {
     );
 
     try {
-      await updateEnquiryStatus(row.id, nextStatus);
+      updateMockEnquiryStatus(row.id, nextStatus);
     } catch (err) {
       setRecords((prev) =>
         prev.map((item) =>

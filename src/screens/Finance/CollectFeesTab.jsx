@@ -3,11 +3,11 @@ import { createPortal } from "react-dom";
 
 import SelectDropdown from "../../components/SelectDropdown.jsx";
 import {
-  collectStudentFee,
-  getCollectSectionStudents,
-  getCollectStudentDetail,
-  lookupCollectStudents,
-} from "../../api/financeCollections.js";
+  collectMockStudentFee,
+  getMockSectionStudents,
+  getMockStudentFeeDetail,
+  lookupMockStudents,
+} from "../../mocks/financeStore.js";
 import { money } from "./overviewData.js";
 
 import "./CollectFeesTab.scss";
@@ -53,7 +53,6 @@ function CollectFeesTab({
 
   const searchBoxRef = useRef(null);
   const dropdownRef = useRef(null);
-  const lookupReqRef = useRef(null);
 
   // Effects
   const placeSuggestions = useCallback(() => {
@@ -94,35 +93,22 @@ function CollectFeesTab({
 
   useEffect(() => {
     if (!selectedStudentId) return undefined;
-    const controller = new AbortController();
 
-    const load = async () => {
-      try {
-        const res = await getCollectStudentDetail(
-          year,
-          selectedStudentId,
-          controller.signal,
-        );
-        if (!controller.signal.aborted) {
-          setDetail(res);
-          setPayment((prev) => ({
-            ...prev,
-            amount:
-              res.summary.balance > 0 ? String(res.summary.balance) : "",
-          }));
-          setError("");
-        }
-      } catch (err) {
-        if (!controller.signal.aborted) {
-          setError(err.message || "Unable to load student fee details.");
-        }
-      } finally {
-        if (!controller.signal.aborted) setLoadingDetail(false);
-      }
-    };
+    try {
+      const res = getMockStudentFeeDetail(year, selectedStudentId);
+      setDetail(res);
+      setPayment((prev) => ({
+        ...prev,
+        amount: res.summary.balance > 0 ? String(res.summary.balance) : "",
+      }));
+      setError("");
+    } catch (err) {
+      setError(err.message || "Unable to load student fee details.");
+    } finally {
+      setLoadingDetail(false);
+    }
 
-    load();
-    return () => controller.abort();
+    return undefined;
   }, [year, selectedStudentId]);
 
   // Data processing
@@ -169,9 +155,8 @@ function CollectFeesTab({
     setSelectedStudentId(studentId);
   };
 
-  const handleQueryChange = async (value) => {
+  const handleQueryChange = (value) => {
     setQuery(value);
-    lookupReqRef.current?.abort();
 
     const term = value.trim();
     if (!term) {
@@ -180,29 +165,23 @@ function CollectFeesTab({
       return;
     }
 
-    const controller = new AbortController();
-    lookupReqRef.current = controller;
     placeSuggestions();
 
     try {
-      const list = await lookupCollectStudents(year, term, controller.signal);
-      if (!controller.signal.aborted) {
-        setSuggestions(list);
-        setDropdownOpen(true);
-      }
+      const list = lookupMockStudents(year, term);
+      setSuggestions(list);
+      setDropdownOpen(true);
     } catch {
-      if (!controller.signal.aborted) {
-        setSuggestions([]);
-      }
+      setSuggestions([]);
     }
   };
 
-  const handleSearchSubmit = async (event) => {
+  const handleSearchSubmit = (event) => {
     event.preventDefault();
     const term = query.trim();
     if (!term) return;
     try {
-      const list = await lookupCollectStudents(year, term);
+      const list = lookupMockStudents(year, term);
       setSuggestions(list);
       const exact = list.find(
         (item) => item.admission.toLowerCase() === term.toLowerCase(),
@@ -220,9 +199,9 @@ function CollectFeesTab({
     }
   };
 
-  const loadSectionList = async (cid, sid) => {
+  const loadSectionList = (cid, sid) => {
     try {
-      const res = await getCollectSectionStudents(year, cid, sid);
+      const res = getMockSectionStudents(year, cid, sid);
       setSectionStudents(res.accounts || []);
     } catch {
       setSectionStudents([]);
@@ -268,7 +247,7 @@ function CollectFeesTab({
     setSubmitting(true);
     setError("");
     try {
-      const res = await collectStudentFee({
+      const res = collectMockStudentFee({
         year,
         student_id: detail.student.id,
         amount: numeric,

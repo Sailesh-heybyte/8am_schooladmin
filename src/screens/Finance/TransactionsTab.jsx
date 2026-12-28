@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 
 import AdmissionsTable from "../Admissions/AdmissionsTable.jsx";
 import SelectDropdown from "../../components/SelectDropdown.jsx";
-import { getFinanceTransactions } from "../../api/financeCollections.js";
+import { getMockTransactions } from "../../mocks/financeStore.js";
 import { money } from "./overviewData.js";
 import { downloadExcel, toExcelFileName } from "../../utils/exportExcel.js";
 import { isSameDay, isThisWeek } from "../FormResponses/responseHelpers.js";
@@ -108,24 +108,15 @@ function TransactionsTab({
   }, [filterOpen]);
 
   useEffect(() => {
-    const controller = new AbortController();
-    const load = async () => {
-      try {
-        const list = await getFinanceTransactions(year, {}, controller.signal);
-        if (!controller.signal.aborted) {
-          setRows(list);
-          setError("");
-        }
-      } catch (err) {
-        if (!controller.signal.aborted) {
-          setError(err.message || "Unable to load transactions.");
-        }
-      } finally {
-        if (!controller.signal.aborted) setLoading(false);
-      }
-    };
-    load();
-    return () => controller.abort();
+    try {
+      const list = getMockTransactions(year, {});
+      setRows(list);
+      setError("");
+    } catch (err) {
+      setError(err.message || "Unable to load transactions.");
+    } finally {
+      setLoading(false);
+    }
   }, [year, refreshTick]);
 
   // Data processing

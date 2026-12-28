@@ -1,10 +1,15 @@
 import { useState } from "react";
 
-import { enquiryDay } from "../../mocks/admissions.js";
-import { enquiryStatusLabel } from "../../api/enquiries.js";
+import { enquiryStatusLabel } from "../../mocks/admissions.js";
 import { isThisWeek } from "../FormResponses/responseHelpers.js";
 
 import "./OverviewTab.scss";
+
+function enquiryDay(daysAgo) {
+  const date = new Date();
+  date.setDate(date.getDate() - daysAgo);
+  return date.toLocaleDateString("sv-SE");
+}
 
 const PERIODS = [
   { key: "7d", label: "7 days" },

@@ -5,7 +5,7 @@ import AdmissionsTable from "./AdmissionsTable.jsx";
 import RowActions from "./RowActions.jsx";
 import EnquiryStatusPill from "./EnquiryStatusPill.jsx";
 
-import { ENQUIRY_STATUSES, enquiryStatusLabel } from "../../api/enquiries.js";
+import { ENQUIRY_STATUSES, enquiryStatusLabel } from "../../mocks/admissions.js";
 import { formatDateTime } from "../../utils/helpers.js";
 import { downloadExcel, toExcelFileName } from "../../utils/exportExcel.js";
 import { isSameDay, isThisWeek } from "../FormResponses/responseHelpers.js";

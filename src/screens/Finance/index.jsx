@@ -7,7 +7,7 @@ import TransactionsTab from "./TransactionsTab.jsx";
 import FeeStructureTab from "./FeeStructureTab.jsx";
 import ReceiptModal from "./ReceiptModal.jsx";
 
-import { getFinanceOptions } from "../../api/financeCollections.js";
+import { getMockOptions } from "../../mocks/financeStore.js";
 
 import "./Finance.scss";
 
@@ -29,15 +29,9 @@ function Finance() {
 
   // Effects
   useEffect(() => {
-    let active = true;
-    getFinanceOptions().then((data) => {
-      if (!active) return;
-      setOptions(data);
-      setYearId((prev) => prev || data.year);
-    });
-    return () => {
-      active = false;
-    };
+    const data = getMockOptions();
+    setOptions(data);
+    setYearId((prev) => prev || data.year);
   }, []);
 
   // Data processing
